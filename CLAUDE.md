@@ -130,9 +130,17 @@ backend/
 ### Run (from `backend/`)
 ```bash
 npm run dev               # nodemon dev server on :4000, against Neon
+npm run dev:test          # same server against a Neon BRANCH (backend/.env.test) — safe to tap anything
 npx prisma generate       # after a schema edit
 npx prisma migrate status # what's applied vs pending on Neon
 ```
+
+**Testing write flows:** `npm run dev:test` runs the API against a Neon branch named in
+`backend/.env.test` (`TEST_DATABASE_URL=` the branch's pooled string; setup steps at the top of
+`scripts/dev-test.js`), then set `DEV_USES_LOCAL_BACKEND = true` in `frontend/src/config/apiConfig.js`.
+It refuses to start if that URL is production's server, overrides every DB variable (Prisma reads
+`POSTGRES_PRISMA_URL`, not `DATABASE_URL`) and turns device push off — the copy holds real users'
+push tokens. Uploads still go to the shared Vercel Blob store.
 
 **Migrations are not applied by the Vercel build** — it only runs
 `prisma generate`. A schema change reaches Neon only when someone runs

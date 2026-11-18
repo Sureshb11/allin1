@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "nodemon --watch src --exec node src/index.js",
+    "dev:test": "nodemon --watch src --watch scripts --exec node scripts/dev-test.js",
     "start": "node src/index.js",
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
