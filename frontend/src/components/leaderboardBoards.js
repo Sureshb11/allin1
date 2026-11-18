@@ -49,11 +49,11 @@ export const BOARDS = [
   { category: 'PARTICIPATION', key: 'inningsBat', title: 'Most Innings Batted', icon: 'cricket', value: (r) => r.inningsBat, unit: 'inn', cols: [['M', 'matches'], ['Balls', 'ballsFaced'], ['Inn', 'inningsBat']] },
   { category: 'PARTICIPATION', key: 'inningsBowl', title: 'Most Innings Bowled', icon: 'bowling', value: (r) => r.inningsBowl, unit: 'inn', cols: [['M', 'matches'], ['Ov', 'oversBowl'], ['Inn', 'inningsBowl']] },
   { category: 'PARTICIPATION', key: 'oversBowl', title: 'Most Overs Bowled', icon: 'baseball-diamond-outline', value: (r) => r.oversBowl, unit: 'ov', cols: [['M', 'matches'], ['Inn', 'inningsBowl'], ['Ov', 'oversBowl']] },
-  { category: 'PARTICIPATION', key: 'ballsFaced', title: 'Most Balls Faced', icon: 'baseball-outline', value: (r) => r.ballsFaced, unit: 'balls', cols: [['M', 'matches'], ['Inn', 'inningsBat'], ['Balls', 'ballsFaced']] },
+  { category: 'PARTICIPATION', key: 'ballsFaced', title: 'Most Balls Faced', icon: 'baseball', value: (r) => r.ballsFaced, unit: 'balls', cols: [['M', 'matches'], ['Inn', 'inningsBat'], ['Balls', 'ballsFaced']] },
 
   // AWARDS & RECORDS
   { category: 'AWARDS & RECORDS', key: 'fastest50', title: 'Fastest Fifty', icon: 'timer-outline', value: (r) => r.fastest50, unit: 'balls', cols: [['M', 'matches'], ['Inn', 'innings'], ['Balls', 'fastest50']] },
-  { category: 'AWARDS & RECORDS', key: 'fastest100', title: 'Fastest Century', icon: 'timer-star-outline', value: (r) => r.fastest100, unit: 'balls', cols: [['M', 'matches'], ['Inn', 'innings'], ['Balls', 'fastest100']] },
+  { category: 'AWARDS & RECORDS', key: 'fastest100', title: 'Fastest Century', icon: 'timer-outline', value: (r) => r.fastest100, unit: 'balls', cols: [['M', 'matches'], ['Inn', 'innings'], ['Balls', 'fastest100']] },
   { category: 'OTHERS', key: 'motm', title: 'Player of the Match', icon: 'medal-outline', value: (r) => r.count, unit: 'awards', cols: [] },
   { category: 'OTHERS', key: 'captainWins', title: 'Most Wins as Captain', icon: 'crown-outline', value: (r) => r.wins, unit: 'wins', cols: [] },
 ];

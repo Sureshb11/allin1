@@ -18,9 +18,10 @@ import { teamNamePairStyle } from '../utils/teamNameSize';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
 import { makeControls } from '../theme/controls';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 
 import EmptyState from '../components/EmptyState';
+import { useTransferScorer } from '../components/TransferScorerSheet';
 import { fmtDate } from '../utils/format';
 // Single-accent: team avatars are the deep green (white initials read on it),
 // matching the hexagons on the home feed.
@@ -142,6 +143,10 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
   const styles = useThemedStyles(makeStyles);
   const STATUS_META = makeStatusMeta(DS);
   const meta = STATUS_META[m.status] || STATUS_META.scheduled;
+  // Once handed over you're no longer the scorer: drop the Resume/Transfer row
+  // straight away rather than leaving buttons that would now be refused.
+  const [handedOver, setHandedOver] = useState(false);
+  const transfer = useTransferScorer(() => setHandedOver(true));
   const t1Name = sideName(m, 1);
   const t2Name = sideName(m, 2);
     
@@ -181,7 +186,10 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
       elevation: 6
     };
   });
+  // The transfer sheet sits BESIDE the Pressable, not inside it: Pressable takes
+  // a render-function child only when it's the only child.
   return (
+    <>
     <Pressable onPress={() => onPress(m)}>
       {({ pressed }) => (
         <Reanimated.View style={[styles.card, m.status === 'live' ? breathingStyle : {}, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
@@ -241,7 +249,7 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
             </View>
           ) : null}
 
-          {isScorer && (m.status === 'scheduled' || m.status === 'live') && (
+          {isScorer && !handedOver && (m.status === 'scheduled' || m.status === 'live') && (
             <View style={{ padding: 12, paddingTop: 4, flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity 
                 onPress={() => m.status === 'live' ? onResume(m) : onStart(m)} 
@@ -254,7 +262,9 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
               </TouchableOpacity>
               {m.status === 'live' && (
                 <TouchableOpacity
-                  onPress={() => {}} 
+                  onPress={() => transfer.open(m.id)}
+                  disabled={transfer.busy}
+                  accessibilityRole="button" accessibilityLabel="Transfer scoring to another player"
                   style={{ paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 8, backgroundColor: 'transparent', borderWidth: 1, borderColor: DS.faint }}
                 >
                   <Icon name="swap-horizontal" size={16} color={DS.textMuted} />
@@ -266,6 +276,8 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
         </Reanimated.View>
       )}
     </Pressable>
+    {transfer.sheet}
+    </>
   );
 }
 
@@ -331,6 +343,7 @@ export default function MyMatchesScreen({ navigation }) {
   const [matches, setMatches]   = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading]   = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useLayoutEffect(() => {
     // Hide the native stack header — this screen has its own branded top bar
@@ -345,8 +358,10 @@ export default function MyMatchesScreen({ navigation }) {
       // across every sport — not every match in the database.
       // Scope to the active sport — cricket matches must not list under football.
       const res = await legendsApi.getCircleMatches({ sport: getSelectedSport().sport?.id });
+      // A failed load read as "No matches found" — tell the two apart.
+      setLoadError(!res.success);
       if (res.success) setMatches(res.data || []);
-    } catch (e) {}
+    } catch (e) { setLoadError(true); }
     finally { setLoading(false); }
   };
 
@@ -425,20 +440,6 @@ export default function MyMatchesScreen({ navigation }) {
             <BrandLogo scale={0.8} />
           </View>
         </View>
-      {/* Toss & Play Banner */}
-      <View style={styles.tossPlayBanner}>
-        <View style={styles.tossPlayIconWrap}>
-          <Icon name="cricket" size={28} color={DS.white} />
-        </View>
-        <View style={styles.tossPlayTextWrap}>
-          <Text style={styles.tossPlayTitle}>TOSS & PLAY</Text>
-          <Text style={styles.tossPlaySub}>Ball-by-ball live scoring</Text>
-        </View>
-        <TouchableOpacity style={styles.tossPlayBtn} activeOpacity={0.8}>
-          <Text style={styles.tossPlayBtnText}>GO</Text>
-          <Icon name="chevron-right" size={18} color={DS.white} />
-        </TouchableOpacity>
-      </View>
 
         <MatchSkeleton DS={DS} />
       </View>
@@ -506,10 +507,11 @@ export default function MyMatchesScreen({ navigation }) {
       {/* Swipe left/right anywhere on the list steps the filter row, the same
           as Home, My Teams and Tournaments. */}
       <GestureDetector gesture={filterSwipe}>
+        <Reanimated.View style={[{ flex: 1 }, filterSwipe.contentStyle]}>
         <Reanimated.View 
           key={status}
           style={{ flex: 1 }}
-          entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
+          entering={filterEntering(swipeDir.current)}
         >
           <FlatList
             {...hideTabBar}
@@ -534,9 +536,15 @@ export default function MyMatchesScreen({ navigation }) {
           />
         )}
         ListEmptyComponent={
-          <EmptyState icon="cricket" title="No matches found" subtitle="Check back later" />
+          loadError && matches.length === 0 ? (
+            <EmptyState icon="cloud-off-outline" title="Couldn't load matches" subtitle="Check your connection and try again."
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); loadMatches(); } }} />
+          ) : (
+            <EmptyState icon="cricket" title="No matches found" subtitle={query ? 'Try a different search' : 'Matches your teams play will show up here'} />
+          )
         }
       />
+        </Reanimated.View>
         </Reanimated.View>
       </GestureDetector>
 

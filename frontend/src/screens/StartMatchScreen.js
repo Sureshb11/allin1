@@ -51,7 +51,7 @@ const makeK = (c) => ({
 const BALL_TYPES = [
   { id: 'leather', label: 'Leather', icon: 'cricket' },
   { id: 'tennis', label: 'Tennis',  icon: 'tennis-ball' },
-  { id: 'indoor', label: 'Box Cricket',  icon: 'stadium-outline' },
+  { id: 'indoor', label: 'Box Cricket',  icon: 'stadium' },
 ];
 
 // Quick fixture slots, computed relative to now. Includes near-term options so

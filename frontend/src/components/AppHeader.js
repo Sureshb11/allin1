@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, Image, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
@@ -9,6 +9,7 @@ import { useUnreadCount } from '../utils/unreadCount';
 import { useUnreadChats } from '../utils/unreadChats';
 import BrandLogo from './BrandLogo';
 import HexAvatar from './HexAvatar';
+import ExploreMenu from './ExploreMenu';
 import { Text } from 'react-native';
 
 export default function AppHeader({ onComposePress, showCompose = false, transparent = false }) {
@@ -29,8 +30,10 @@ export default function AppHeader({ onComposePress, showCompose = false, transpa
   const insets = useSafeAreaInsets();
   const unread = useUnreadCount();
   const unreadChats = useUnreadChats();
+  const [exploreOpen, setExploreOpen] = useState(false);
 
   return (
+    <>
     <View style={[styles.topBar, {
       paddingTop: insets.top + 12,
       borderBottomColor: isDark ? 'transparent' : DS.border,
@@ -57,18 +60,22 @@ export default function AppHeader({ onComposePress, showCompose = false, transpa
       {/* Right Icons */}
       <View style={styles.topActions}>
         {/* Compose Icon or Spacer */}
-        {showCompose ? (
-          <TouchableOpacity 
-            hitSlop={8} 
-            onPress={onComposePress}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: DS.surfaceHigh, paddingHorizontal: 14, paddingVertical: 7, borderRadius: 18, borderWidth: 1, borderColor: DS.lime + '40' }}
-          >
-            <Icon name="plus" size={16} color={DS.lime} />
-            <Text style={{ color: DS.lime, fontWeight: '800', fontSize: 13, letterSpacing: 0.5 }}>Post</Text>
+        {/* An icon, in the accent, like the row beside it. It was a "+ Post"
+            pill, and with the Explore button added the row no longer fit a
+            375pt phone. */}
+        {showCompose && (
+          <TouchableOpacity hitSlop={8} onPress={onComposePress}
+            accessibilityRole="button" accessibilityLabel="New post">
+            <Icon name="plus-circle-outline" size={25} color={DS.lime} />
           </TouchableOpacity>
-        ) : (
-          <View style={{ width: 24 }} />
         )}
+
+        {/* Explore — the secondary features (marketplace, news, coaching…)
+            that had no way in. Here so it's on every tab. */}
+        <TouchableOpacity hitSlop={8} onPress={() => setExploreOpen(true)}
+          accessibilityRole="button" accessibilityLabel="Explore more features">
+          <Icon name="view-grid-outline" size={23} color={DS.textPrimary} />
+        </TouchableOpacity>
 
         {/* Chats — sits next to notifications because it's the same kind of
             thing: something waiting for you. Shared header, so every screen
@@ -104,6 +111,9 @@ export default function AppHeader({ onComposePress, showCompose = false, transpa
 
       </View>
     </View>
+    {/* Outside the row: the bar is space-between, so even an empty child would shift the icons. */}
+    <ExploreMenu visible={exploreOpen} onClose={() => setExploreOpen(false)} />
+    </>
   );
 }
 

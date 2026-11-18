@@ -192,7 +192,7 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-          <EmptyState icon="podium-remove" title="Leaderboard not available" />
+          <EmptyState icon="podium" title="Leaderboard not available" />
           } />
 
         }

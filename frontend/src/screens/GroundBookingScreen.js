@@ -22,7 +22,7 @@ import legendsApi from '../services/LegendsApi';
 
 import { showToast } from '../components/Toast';
 import EmptyState, { LoadingState } from '../components/EmptyState';
-import { localISODate, fmtDate } from '../utils/format';
+import { localISODate, fmtDate, fmtPrice } from '../utils/format';
 const SLOT_ICONS = { Morning: 'weather-sunny', Afternoon: 'white-balance-sunny', Evening: 'weather-sunset' };
 
 function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
@@ -31,7 +31,7 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
       {/* Header */}
       <View style={styles.cardHeader}>
         <View style={styles.groundIconWrap}>
-          <Icon name="stadium-outline" size={20} color={DS.lime} />
+          <Icon name="stadium" size={20} color={DS.lime} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={styles.groundName}>{item.name}</Text>
@@ -48,12 +48,13 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
         </View>
       </View>
 
-      {/* Price */}
+      {/* Price — only when the ground has one; "₹0 per session" read as free. */}
+      {item.price > 0 && (
       <View style={styles.priceRow}>
-        <Icon name="currency-inr" size={16} color={DS.lime} />
-        <Text style={styles.priceValue}>{item.price}</Text>
+        <Text style={styles.priceValue}>{fmtPrice(item.price)}</Text>
         <Text style={styles.priceSub}> per session</Text>
       </View>
+      )}
 
       {/* Facilities */}
       {item.facilities.length > 0 &&
@@ -106,7 +107,10 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
         setGrounds((res.data || []).map((g) => ({
           id: g.id,
           name: g.name,
-          location: g.location,
+          // location/price are the old columns. Grounds added through today's
+          // form carry area/city/address, so fall back to those or the card
+          // shows a blank location.
+          location: g.location || [g.area, g.city].filter(Boolean).join(', ') || g.address || '',
           price: g.price || 0,
           facilities: Array.isArray(g.facilities) ? g.facilities : [],
           availability: ['Morning', 'Afternoon', 'Evening'],
@@ -158,7 +162,7 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
         renderItem={({ item }) => <GroundCard item={item} onBook={bookGround} />}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-        <EmptyState icon="stadium-outline" title="No grounds available" subtitle="Check back soon" />
+        <EmptyState icon="stadium" title="No grounds available" subtitle="Check back soon" />
         } />
       
     </View>);

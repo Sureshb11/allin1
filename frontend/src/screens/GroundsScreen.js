@@ -20,7 +20,7 @@ import { uploadImage, pickAndUploadImage } from '../utils/imageUpload';
 import MapView, { Marker, Callout } from 'react-native-maps';
 
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 import Reanimated, { useAnimatedRef, useSharedValue, scrollTo, withTiming, SlideInRight, SlideInLeft, FadeInDown } from 'react-native-reanimated';
 import AnimatedPressable from '../components/AnimatedPressable';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
@@ -36,7 +36,8 @@ import { getSelectedSport } from '../utils/selectedSport';
 
 import { showToast } from '../components/Toast';
 import KeyboardSafe from '../components/KeyboardSafe';
-import { fmtPrice } from '../utils/format';
+import { fmtPrice, fmtTime } from '../utils/format';
+import DateTimePicker from '@react-native-community/datetimepicker';
 // Module scope, not inside the skeleton's render body. Declared there it was a
 // new component type every render, so React remounted every bar instead of
 // updating it — which restarts the shimmer, so the one continuous sweep this
@@ -567,6 +568,53 @@ const GroundField = ({ label, value, onChangeText, placeholder, multiline, keybo
 // fired as an Alert when you tried to leave a step. Three cards say the same
 // thing without hiding two thirds of the form behind a button, and the fields
 // are the ones the design brief lists rather than the twenty the wizard grew.
+// Opening hours are kept as "HH:MM" (what the API stores). The Opens/Closes
+// fields used to have empty onPress handlers, so a ground's hours were stuck
+// at the 06:00–22:00 default with no way to change them.
+const hhmmToDate = (v) => {
+  const [h, m] = String(v || '').split(':').map(Number);
+  const d = new Date();
+  d.setHours(Number.isFinite(h) ? h : 6, Number.isFinite(m) ? m : 0, 0, 0);
+  return d;
+};
+const dateToHHMM = (d) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
+const GroundTimeField = ({ label, value, onChange }) => {
+  const DS = useTheme().colors;
+  const [show, setShow] = useState(false);
+  const [draft, setDraft] = useState(() => hhmmToDate(value));
+  const openPicker = () => { setDraft(hhmmToDate(value)); setShow(true); };
+  return (
+    <>
+      <TimeField label={label} value={value ? fmtTime(hhmmToDate(value)) : ''} placeholder="Set time" onPress={openPicker} />
+      {show && Platform.OS === 'android' && (
+        <DateTimePicker value={draft} mode="time" display="default"
+          onChange={(e, d) => { setShow(false); if (e.type === 'set' && d) onChange(dateToHHMM(d)); }} />
+      )}
+      {Platform.OS === 'ios' && (
+        <Modal visible={show} transparent animationType="fade" onRequestClose={() => setShow(false)}>
+          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={() => setShow(false)}>
+            <Pressable onPress={() => {}} style={{ backgroundColor: DS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 30 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.faint }}>
+                <TouchableOpacity onPress={() => setShow(false)} hitSlop={10} accessibilityRole="button">
+                  <Text style={{ fontSize: 15, fontWeight: '600', color: DS.textMuted }}>Cancel</Text>
+                </TouchableOpacity>
+                <Text style={{ fontSize: 16, fontWeight: '800', color: DS.textPrimary }}>{label}</Text>
+                <TouchableOpacity onPress={() => { onChange(dateToHHMM(draft)); setShow(false); }} hitSlop={10} accessibilityRole="button">
+                  <Text style={{ fontSize: 15, fontWeight: '800', color: DS.lime }}>Done</Text>
+                </TouchableOpacity>
+              </View>
+              <DateTimePicker value={draft} mode="time" display="spinner" minuteInterval={15}
+                themeVariant={DS.mode === 'dark' ? 'dark' : 'light'} textColor={DS.textPrimary}
+                onChange={(e, d) => { if (d) setDraft(d); }} style={{ alignSelf: 'center' }} />
+            </Pressable>
+          </Pressable>
+        </Modal>
+      )}
+    </>
+  );
+};
+
 const SportConfigSection = ({ sport, configDef, state, updateState }) => {
   const DS = useTheme().colors;
   const meta = sportMeta(sport);
@@ -627,10 +675,10 @@ const SportConfigSection = ({ sport, configDef, state, updateState }) => {
 
       <View style={{ marginTop: 16, flexDirection: 'row', gap: 16 }}>
         <View style={{ flex: 1 }}>
-          <TimeField label="Opens" value={state.openTime} onPress={() => {}} />
+          <GroundTimeField label="Opens" value={state.openTime} onChange={(v) => updateState(sport, 'openTime', v)} />
         </View>
         <View style={{ flex: 1 }}>
-          <TimeField label="Closes" value={state.closeTime} onPress={() => {}} />
+          <GroundTimeField label="Closes" value={state.closeTime} onChange={(v) => updateState(sport, 'closeTime', v)} />
         </View>
       </View>
     </SectionCard>
@@ -781,7 +829,7 @@ const AddGroundForm = ({ onSubmit, onCancel, initialLocation, DS }) => {
       />
 
       <DrawerScroll>
-        <SectionCard title="The ground" icon="stadium-outline">
+        <SectionCard title="The ground" icon="stadium">
           <ImagePickerField
             label="Photos"
             images={imageUris}
@@ -806,7 +854,7 @@ const AddGroundForm = ({ onSubmit, onCancel, initialLocation, DS }) => {
             placeholder="Street, landmark, pin code" last={!lat} />
           {!!lat && (
             <LocationField label="Map location" value={`${lat.toFixed(5)}, ${lng.toFixed(5)}`}
-              helper="Taken from where you tapped the map" onPress={() => {}} last />
+              helper="Taken from where you tapped the map" last />
           )}
         </SectionCard>
         
@@ -1229,10 +1277,11 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
         </View>
       ) : (
         <GestureDetector gesture={filterSwipe}>
+          <Reanimated.View style={[{ flex: 1 }, filterSwipe.contentStyle]}>
           <Reanimated.View 
             key={type}
             style={{ flex: 1 }}
-            entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
+            entering={filterEntering(swipeDir.current)}
           >
             <Animated.FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               data={grounds}
@@ -1279,6 +1328,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
                 </View>
               }
             />
+          </Reanimated.View>
           </Reanimated.View>
         </GestureDetector>
       )}

@@ -18,12 +18,12 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { useHideTabBarOnScroll } from '../components/AutoHideTabBar';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, { FadeInRight, FadeInLeft, useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
-import useFilterSwipe from '../utils/useFilterSwipe';
+import useFilterSwipe, { filterEntering } from '../utils/useFilterSwipe';
 
 import KeyboardSafe from '../components/KeyboardSafe';
-import { LoadingState } from '../components/EmptyState';
+import EmptyState, { LoadingState } from '../components/EmptyState';
 import ScreenHeader from '../components/ScreenHeader';
-import { fmtDate, fmtTime, fmtNumber } from '../utils/format';
+import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN } from '../utils/format';
 const TABS = ['Overview', 'Points Table', 'Schedule', 'Leaderboard'];
 
 // Create Tournament asks for ten sections' worth of detail. This screen showed
@@ -44,7 +44,6 @@ const TIEBREAK_LABELS = {
   points: 'Points', nrr: 'Net Run Rate', h2h: 'Head-to-head', wins: 'Wins', boundaries: 'Boundary count',
 };
 const REG_TYPE_LABELS = { open: 'Open to any team', invite: 'Invite only', approval: 'Approval required' };
-const CURRENCY_SIGN = { INR: '₹', USD: '$', GBP: '£', AUD: '$', AED: 'د.إ', LKR: 'Rs', PKR: 'Rs', BDT: '৳', NZD: '$', ZAR: 'R' };
 
 const fmtDay = (d) => fmtDate(d, { year: true });
 const joinWith = (...parts) => parts.filter(Boolean).join(', ');
@@ -642,7 +641,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             value: `${(tournament.teams || []).length} / ${tournament.maxTeams || '—'}` },
           { icon: 'calendar-range', label: 'Dates', value: dateRange },
           { icon: 'currency-inr', label: 'Prize Pool',
-            value: tournament.prizePool ? `${sign}${fmtNumber(tournament.prizePool, String(tournament.prizePool))}` : null },
+            value: tournament.prizePool ? fmtMoney(tournament.prizePool, entry.currency, String(tournament.prizePool)) : null },
           { icon: 'cricket', label: 'Ball', value: tournament.ballType },
         ].filter((c) => c.value).map(({ icon, label, value }) => (
           <View key={label} style={styles.infoCard}>
@@ -861,43 +860,10 @@ export default function TournamentDetailScreen({ route, navigation }) {
         </View>
       )}
 
-      {/* Resources (Media & Rules PDF side-by-side) */}
-      <View style={styles.section}>
-        <View style={styles.detailHead}>
-          <Icon name="folder-open-outline" size={15} color={DS.lime} />
-          <Text style={[styles.sectionTitle, { marginBottom: 0 }]}>Resources</Text>
-        </View>
-        <View style={styles.resourcesRow}>
-          <TouchableOpacity
-            style={styles.resourceCard}
-            activeOpacity={0.85}
-            onPress={() => Alert.alert(
-              "Tournament Gallery",
-              "No photos or videos have been uploaded for this tournament yet. Once the tournament begins, media will appear here."
-            )}
-          >
-            <Icon name="image-multiple" size={18} color={DS.lime} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.resourceTitle}>Gallery</Text>
-              <Text style={styles.resourceSub}>View media</Text>
-            </View>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={styles.resourceCard}
-            activeOpacity={0.85}
-            onPress={() => Linking.openURL('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf').catch(() => {
-              showToast('Could not open rulebook PDF.', 'error');
-            })}
-          >
-            <Icon name="file-document-outline" size={18} color={DS.lime} />
-            <View style={{ flex: 1 }}>
-              <Text style={styles.resourceTitle}>Rulebook</Text>
-              <Text style={styles.resourceSub}>Download PDF</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
-      </View>
-
+      {/* There was a "Resources" section here: a Gallery card that always said
+          nothing had been uploaded, and a Rulebook card that opened a dummy PDF
+          from w3.org for every tournament. Neither had anything behind it — the
+          real rules are listed under Match rules above. */}
       {/* Registered Teams */}
       {((tournament.teams || []).length > 0 || ['upcoming', 'ongoing'].includes(tournament.status)) && (
         <View style={styles.section}>
@@ -1139,10 +1105,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
     return (
       <ScrollView {...hideTabBar} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
         {pointsTable.length === 0 ? (
-          <View style={styles.empty}>
-            <Icon name="table-large" size={36} color={DS.textMuted} />
-            <Text style={styles.emptyText}>No results recorded yet</Text>
-          </View>
+          <EmptyState icon="table-large" title="No results recorded yet" subtitle="The table fills in as fixtures are scored." />
         ) : (
           sortedGroups.map(groupName => (
             <View key={groupName} style={{ marginBottom: 24 }}>
@@ -1160,7 +1123,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 <Text style={[styles.ptNum, styles.ptHeaderText]}>W</Text>
                 <Text style={[styles.ptNum, styles.ptHeaderText]}>L</Text>
                 <Text style={[styles.ptNum, styles.ptHeaderText]}>Pts</Text>
-                <Text style={[styles.ptNum, styles.ptHeaderText]}>{tbKey}</Text>
+                <Text style={[styles.ptNum, styles.ptTb, styles.ptHeaderText]}>{tbKey}</Text>
               </View>
               
               {groups[groupName].map((row, idx) => {
@@ -1191,7 +1154,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                   <Text style={styles.ptNum}>{row.won}</Text>
                   <Text style={styles.ptNum}>{row.lost}</Text>
                   <Text style={[styles.ptNum, { fontWeight: '700', color: DS.textPrimary }]}>{row.points}</Text>
-                  <Text style={[styles.ptNum, { color: tbPositive(row) ? DS.lime : DS.coral }]}>
+                  <Text numberOfLines={1} style={[styles.ptNum, styles.ptTb, { color: tbPositive(row) ? DS.lime : DS.coral }]}>
                     {tbValue(row)}
                   </Text>
                 </View>
@@ -1410,11 +1373,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
         : m.round && !m.round.startsWith('Group ') && m.round !== 'Fixtures');
     if (!ko.length) {
       return (
-        <View style={styles.empty}>
-          <Icon name="tournament" size={36} color={DS.textMuted} />
-          <Text style={styles.emptyText}>No knockout bracket yet</Text>
-          <Text style={[styles.emptyText, { fontSize: 12, marginTop: 4 }]}>Generate a knockout schedule to see the bracket.</Text>
-        </View>
+        <EmptyState icon="tournament" title="No knockout bracket yet" subtitle="Generate a knockout schedule to see the bracket." />
       );
     }
     const byRound = {};
@@ -1479,13 +1438,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
     const minorAwards = awards.filter((a) => a.kind !== 'series');
     if (!batsmen.length && !bowlers.length) {
       return (
-        <View style={styles.empty}>
-          <Icon name="chart-box-outline" size={36} color={DS.textMuted} />
-          <Text style={styles.emptyText}>No stats yet</Text>
-          <Text style={[styles.emptyText, { fontSize: 12, marginTop: 4 }]}>
-            Play a fixture through “Start Match & Score” to build the leaderboard.
-          </Text>
-        </View>
+        <EmptyState icon="chart-box-outline" title="No stats yet" subtitle="Play a fixture through “Start Match & Score” to build the leaderboard." />
       );
     }
     return (
@@ -1648,14 +1601,16 @@ export default function TournamentDetailScreen({ route, navigation }) {
       </View>
 
       <GestureDetector gesture={tabSwipe}>
+        <Reanimated.View style={[{ flex: 1 }, tabSwipe.contentStyle]}>
         <Reanimated.View
           key={activeTab}
-          entering={(forward ? FadeInRight : FadeInLeft).duration(200)}
+          entering={filterEntering((forward ? 1 : -1))}
           style={styles.tabBody}>
           {activeTab === 'Overview' && renderOverview()}
           {activeTab === 'Points Table' && renderPointsTable()}
           {activeTab === 'Schedule' && renderSchedule()}
           {activeTab === 'Leaderboard' && renderLeaders()}
+        </Reanimated.View>
         </Reanimated.View>
       </GestureDetector>
 
@@ -1952,10 +1907,6 @@ const makeStyles = (DS) => StyleSheet.create({
   prizeCell: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: DS.surfaceHigh, padding: 10, borderRadius: 12 },
   prizeLabel: { fontSize: 9, fontWeight: '800', color: DS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
   prizeVal: { fontSize: 13, fontWeight: '800', color: DS.textPrimary, marginTop: 1 },
-  resourcesRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
-  resourceCard: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: DS.surfaceHigh, padding: 12, borderRadius: 12 },
-  resourceTitle: { fontSize: 13, fontWeight: '800', color: DS.textPrimary },
-  resourceSub: { fontSize: 10, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
   eyebrowText: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 1.2 },
   headerTitle: { fontSize: 26, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.3 },
@@ -2039,6 +1990,8 @@ const makeStyles = (DS) => StyleSheet.create({
   ptTeamName: { fontSize: 12, color: DS.textPrimary },
   ptNum: { width: 36, textAlign: 'center', fontSize: 12, color: DS.textPrimary, fontVariant: ['tabular-nums'] },
   ptBold: { fontWeight: '700', color: DS.lime },
+  // The tie-break column holds "+1.498" — wider than the 36pt count columns, or it wraps.
+  ptTb: { width: 50 },
   ptRowQualified: { borderLeftWidth: 3, borderLeftColor: DS.lime },
   formRow: { flexDirection: 'row', gap: 3, marginTop: 3 },
   formDot: { width: 14, height: 14, borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
@@ -2148,7 +2101,7 @@ const makeStyles = (DS) => StyleSheet.create({
   teamSelectRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: DS.line },
   teamSelectName: { fontSize: 16, fontWeight: '700', color: DS.textPrimary },
   empty: { alignItems: 'center', paddingTop: 40 },
-  emptyText: { fontSize: 14, fontWeight: '600', color: DS.textMuted, marginTop: 10 },
+  emptyText: { fontSize: 14, fontWeight: '600', color: DS.textMuted, marginTop: 10, textAlign: 'center' },
   formatBtn: { flex: 1, backgroundColor: DS.surfaceHighest, paddingVertical: 12, borderRadius: 12, alignItems: 'center' },
   formatBtnActive: { backgroundColor: DS.lime },
   formatBtnText: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },

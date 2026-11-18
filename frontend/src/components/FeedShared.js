@@ -769,6 +769,7 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activePost, setActivePost] = useState(null);
+  const [topBarH, setTopBarH] = useState(116);
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeText, setComposeText] = useState('');
   const [composeImage, setComposeImage] = useState(null);
@@ -1159,8 +1160,12 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
     <View style={s.root}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
-      {/* top bar */}
-      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, backgroundColor: DS.surfaceLow + 'E6', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.border }}>
+      {/* top bar — overlaid on the list, so the list is padded by its MEASURED
+          height. It used a fixed 80, but the bar includes the status-bar inset
+          (~115pt on a Dynamic Island phone), so "From Your Circle" and its
+          See all sat underneath it at the top of the feed. */}
+      <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== topBarH) setTopBarH(h); }}
+        style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, backgroundColor: DS.surfaceLow + 'E6', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.border }}>
         <AppHeader showCompose onComposePress={() => setComposeOpen(true)} transparent={true} />
       </View>
 
@@ -1191,7 +1196,7 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
         // Was declared twice on this list — the second one won, so paddingBottom
         // was a flat 24 and the tab-bar clearance it was meant to carry never
         // applied. The last post sat behind the dock. Both intents, once.
-        contentContainerStyle={{ paddingBottom: tabClear + 24, paddingTop: 80 }} />
+        contentContainerStyle={{ paddingBottom: tabClear + 24, paddingTop: topBarH }} />
 
 
       <CommentsSheet post={sheetPost} onClose={() => setActivePost(null)} onAdd={addComment} />

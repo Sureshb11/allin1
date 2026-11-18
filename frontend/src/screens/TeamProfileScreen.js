@@ -29,7 +29,7 @@ import TeamStats from '../components/TeamStats';
 import { makeControls, controlColors } from '../theme/controls';
 import { teamNameSize } from '../utils/teamNameSize';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 import { pickAndUploadImage } from '../utils/imageUpload';
 import { showToast } from '../components/Toast';
 import { useCurrentUser } from '../utils/currentUser';
@@ -163,10 +163,14 @@ const TeamProfileScreen = ({ navigation, route }) => {
   const lineX = useSharedValue(0);
   const lineW = useSharedValue(0);
   const linePlaced = useRef(false);
+  const tabRowRef = useRef(null);
 
   useEffect(() => {
     const l = tabLayout[tab];
     if (!l) return;
+    // Seven tabs don't fit: keep the selected one centred in the row, or a swipe
+    // to Standings/Honours/Gallery lands on a tab you can't see is selected.
+    tabRowRef.current?.scrollTo({ x: Math.max(0, l.x + l.width / 2 - SCREEN_W / 2), animated: linePlaced.current });
     // First placement is instant. Animating from zero would slide the underline
     // in from the left edge every time the screen opens.
     const move = (sv, to) => {
@@ -658,7 +662,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
       {/* ── Tabs ── */}
       {/* The Pavilion filter bar, not this screen's own pill. Counts ride on the
           two tabs that have a number worth knowing before you open them. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}
+      <ScrollView ref={tabRowRef} horizontal showsHorizontalScrollIndicator={false}
                   style={styles.tabRow} contentContainerStyle={[C.filterBar, { flexDirection: 'row', marginBottom: 0 }]}>
         {tabs.map(([key, label, icon]) => {
           const on = tab === key;
@@ -697,9 +701,10 @@ const TeamProfileScreen = ({ navigation, route }) => {
           runs. Direction-aware: swipe forward and the new tab comes in from the
           right, back and it comes from the left — which is what makes a step
           read as movement rather than a swap. */}
+      <Reanimated.View style={tabSwipe.contentStyle}>
       <Reanimated.View
         key={tab}
-        entering={(forward ? FadeInRight : FadeInLeft).duration(220)}
+        entering={filterEntering((forward ? 1 : -1))}
         style={styles.section}>
         {tab === 'squad' && (
           <SquadTab
@@ -736,6 +741,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
           <GalleryTab photos={data.gallery || []} isAdmin={isAdmin} styles={styles} DS={DS}
             onAdd={addPhoto} onRemove={removePhoto} busy={busy} />
         )}
+      </Reanimated.View>
       </Reanimated.View>
       </GestureDetector>
 
@@ -1211,9 +1217,11 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   cover: { width: '100%', height: 150 },
   coverEmpty: { backgroundColor: DS.surfaceHigh },
+  // Same row as the back arrow (top 48, 36 tall). At top 12 it sat in the status
+  // bar, over the clock/battery, and fought it for taps.
   coverEditBtn: {
-    position: 'absolute', right: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 20,
+    position: 'absolute', right: 12, top: 48, height: 36, flexDirection: 'row', alignItems: 'center', gap: 5,
+    backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 12, borderRadius: 18,
   },
   coverEditTxt: { color: '#fff', fontSize: 12, fontWeight: '700' },
 

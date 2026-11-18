@@ -5,7 +5,7 @@ import { useHideTabBarOnScroll, useTabBarClearance } from "../components/AutoHid
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, Animated, RefreshControl, Image } from 'react-native';
 import Reanimated, { useAnimatedRef, useSharedValue, scrollTo, FadeIn, FadeInDown, SlideInRight, SlideInLeft, SlideOutRight, SlideInDown, LinearTransition, useAnimatedStyle, runOnJS, runOnUI, withRepeat, withSequence, withTiming, withDelay, withSpring, interpolateColor } from 'react-native-reanimated';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import HexAvatar from '../components/HexAvatar';
 import AnimatedPressable from '../components/AnimatedPressable';
@@ -360,7 +360,8 @@ const DynamicIsland = React.forwardRef((props, ref) => {
       { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
-      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />  {/* the island is always black; a light-mode green vanishes on it */}
+      {/* the island is always black; a light-mode green vanishes on it */}
+      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{msg}</Text>
     </Reanimated.View>
   );
@@ -983,9 +984,10 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                 config yet. Skip all board-dependent rendering and show the
                 "Rankings not available yet" empty state directly. */}
             {noBoards ? (
-              <EmptyState icon="podium-remove" title="Rankings not available yet" subtitle="We don't have enough match data to rank players for this sport yet. Play some matches and the leaderboard will fill in." />
+              <EmptyState icon="podium" title="Rankings not available yet" subtitle="We don't have enough match data to rank players for this sport yet. Play some matches and the leaderboard will fill in." />
             ) : (
-            <Reanimated.View key={`${tab}:${board?.id ?? 'empty'}`} entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}>
+            <Reanimated.View style={swipe.contentStyle}>
+            <Reanimated.View key={`${tab}:${board?.id ?? 'empty'}`} entering={filterEntering(swipeDir.current)}>
               {/* Podium only when the board is unsearched and deep enough for one —
                   a filtered result of two isn't a podium, and mid-search the top
                   three of your matches aren't the top three of anything. */}
@@ -1028,6 +1030,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                   );
                 })
               )}
+            </Reanimated.View>
             </Reanimated.View>
             )}
           </Animated.ScrollView>

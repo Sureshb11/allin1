@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Modal, LayoutAnimation } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, Modal, LayoutAnimation, Pressable as RNPressable } from 'react-native';
 import Reanimated, { ZoomIn, SlideInRight, SlideInLeft, useSharedValue, useAnimatedStyle, useAnimatedRef, scrollTo, withTiming, withSpring, interpolate, LinearTransition } from 'react-native-reanimated';
 import Svg, { Polyline, Polygon, Circle, Line, Text as SvgText, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import ViewShot from 'react-native-view-shot';
@@ -265,30 +265,22 @@ function StatCell({ s, i, styles }) {
   const touchY = useSharedValue(0);
   const isFlipped = useSharedValue(0);
 
-  const panGesture = Gesture.Pan()
-    .manualActivation(true)
-    .onTouchesDown((e) => {
-      'worklet';
-      touchX.value = e.allTouches[0].x;
-      touchY.value = e.allTouches[0].y;
-      isPressed.value = withTiming(1, { duration: 150 });
-    })
-    .onTouchesMove((e) => {
-      'worklet';
-      touchX.value = e.allTouches[0].x;
-      touchY.value = e.allTouches[0].y;
-    })
-    .onTouchesUp(() => {
-      'worklet';
-      isPressed.value = withTiming(0, { duration: 300 });
-    });
-
-  const tapGesture = Gesture.Tap().onEnd(() => {
-    'worklet';
+  // Press glow + tap-to-flip, on RN's own Pressable — NOT gesture-handler.
+  // These tiles fill most of My Stats, and as an RNGH Pan(manualActivation) +
+  // Tap they sat in BEGAN for the whole touch, which held the Pavilion pager's
+  // native swipe: swiping My Stats → Leather did nothing anywhere over them.
+  // A native scroll/page swipe cancels a Pressable press (onPressOut, no
+  // onPress), so the pager and the page scroll keep the drag; a press still
+  // glows where you touched and a tap still flips.
+  const onPressIn = (e) => {
+    touchX.value = e.nativeEvent.locationX;
+    touchY.value = e.nativeEvent.locationY;
+    isPressed.value = withTiming(1, { duration: 150 });
+  };
+  const onPressOut = () => { isPressed.value = withTiming(0, { duration: 300 }); };
+  const onPress = () => {
     isFlipped.value = withSpring(isFlipped.value ? 0 : 1, { damping: 14, stiffness: 120 });
-  });
-
-  const composedGesture = Gesture.Simultaneous(panGesture, tapGesture);
+  };
 
   const spotlightStyle = useAnimatedStyle(() => ({
     position: 'absolute',
@@ -334,8 +326,11 @@ function StatCell({ s, i, styles }) {
   });
 
   return (
-    <GestureDetector gesture={composedGesture}>
-      <Reanimated.View entering={ZoomIn.delay(i * 75).springify().damping(12)} style={{ width: '31%', aspectRatio: 0.9 }}>
+    <RNPressable
+      onPressIn={onPressIn} onPressOut={onPressOut} onPress={onPress}
+      accessibilityRole="button" accessibilityLabel={`${s.label}: ${s.value}`} accessibilityHint="Flips the tile"
+      style={{ width: '31%', aspectRatio: 0.9 }}>
+      <Reanimated.View entering={ZoomIn.delay(i * 75).springify().damping(12)} style={{ width: '100%', height: '100%' }}>
         <Reanimated.View style={[styles.cell, { overflow: 'hidden', width: '100%', height: '100%' }, frontStyle]}>
           <Reanimated.View style={spotlightStyle} pointerEvents="none" />
           <CountingText style={[styles.cellVal, i === 0 && styles.cellValLead]} numberOfLines={1} value={s.value} burstOnFinish={i === 0} />
@@ -363,7 +358,7 @@ function StatCell({ s, i, styles }) {
           )}
         </Reanimated.View>
       </Reanimated.View>
-    </GestureDetector>
+    </RNPressable>
   );
 }
 

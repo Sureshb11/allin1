@@ -5,6 +5,46 @@ import { setEntitlements } from '../utils/entitlements';
 
 const TOKEN_KEY = 'll_auth_token';
 
+// Turn a server error into something a person can read.
+//
+// Most routes validate with zod and answer `{ error: e.message }` — and a zod
+// message is the issue list as JSON, so a failed save showed a toast reading
+// `[{"code":"too_small","minimum":1,…}]`. That comes back as "Title is required".
+const fieldName = (path) => {
+  const key = [...(path || [])].reverse().find((k) => typeof k === 'string');
+  if (!key) return 'This field';
+  const words = key.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_-]+/g, ' ').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+export function readableError(msg) {
+  if (typeof msg !== 'string') return msg;
+  const t = msg.trim();
+  if (t[0] !== '[') return msg;
+  let issues;
+  try { issues = JSON.parse(t); } catch { return msg; }
+  const i = Array.isArray(issues) && issues[0];
+  if (!i || typeof i !== 'object') return msg;
+  const f = fieldName(i.path);
+  switch (i.code) {
+    case 'invalid_type':
+      return i.received === 'undefined' || i.received === 'null' ? `${f} is required` : `${f} isn't valid`;
+    case 'too_small':
+      if (i.type === 'string') return Number(i.minimum) <= 1 ? `${f} is required` : `${f} must be at least ${i.minimum} characters`;
+      if (i.type === 'array') return `Add at least ${i.minimum} to ${f.toLowerCase()}`;
+      return `${f} must be at least ${i.minimum}`;
+    case 'too_big':
+      if (i.type === 'string') return `${f} can be at most ${i.maximum} characters`;
+      if (i.type === 'array') return `${f} can have at most ${i.maximum}`;
+      return `${f} must be at most ${i.maximum}`;
+    case 'invalid_string':
+      return i.validation === 'email' ? 'Enter a valid email address' : i.validation === 'url' ? 'Enter a valid link' : `${f} isn't valid`;
+    case 'invalid_enum_value':
+      return `${f} must be one of: ${(i.options || []).join(', ')}`;
+    default:
+      return i.message ? `${f}: ${i.message}` : msg;
+  }
+}
+
 class LegendsApi {
   constructor() {
     this.baseURL = (typeof global !== 'undefined' && global.API_BASE_URL) 
@@ -63,7 +103,7 @@ class LegendsApi {
         const res = await doFetch();
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
-          const err = json?.error || `HTTP ${res.status}`;
+          const err = readableError(json?.error) || `HTTP ${res.status}`;
           const e = new Error(err);
           // The message alone can't tell a caller whether retrying is worth it.
           // The status and the server's own error `code` ride along so a caller
@@ -85,6 +125,10 @@ class LegendsApi {
         await new Promise(r => setTimeout(r, 1000));
       }
     }
+    // fetch's own wording ("Network request failed", "Aborted") reached toasts
+    // verbatim. Same Error (callers read .name/.status), plainer message.
+    if (lastError?.name === 'AbortError') lastError.message = 'The server took too long to respond. Try again.';
+    else if (lastError?.message === 'Network request failed') lastError.message = 'No connection. Check your internet and try again.';
     throw lastError;
   }
 
@@ -102,7 +146,7 @@ class LegendsApi {
       const json = await this.request('/matches' + (qs ? `?${qs}` : ''));
       return { success: true, data: json.matches || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -117,7 +161,7 @@ class LegendsApi {
       const json = await this.request('/matches/circle' + (qs ? `?${qs}` : ''));
       return { success: true, data: json.matches || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -253,7 +297,7 @@ class LegendsApi {
       const json = await this.request(`/teams${qs}`);
       return { success: true, data: json.teams || json.data || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -306,7 +350,7 @@ class LegendsApi {
       const json = await this.request('/players' + (qs ? `?${qs}` : ''));
       return { success: true, data: json.players || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -643,7 +687,7 @@ class LegendsApi {
       const json = await this.request(`/pincodes/search?q=${encodeURIComponent(q)}`);
       return { success: true, data: json.results || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -656,7 +700,7 @@ class LegendsApi {
       const json = await this.request(`/gallery?${q.toString()}`);
       return { success: true, data: json.photos || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -930,7 +974,7 @@ class LegendsApi {
       const json = await this.request('/grounds');
       return { success: true, data: json.grounds || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1225,7 +1269,7 @@ class LegendsApi {
       const json = await this.request(`/matches/${matchId}/photos`);
       return { success: true, data: json.photos || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1244,7 +1288,7 @@ class LegendsApi {
       const json = await this.request('/clubs' + this._sportQs(sport));
       return { success: true, data: json.clubs || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1281,7 +1325,7 @@ class LegendsApi {
       const json = await this.request('/chat/rooms');
       return { success: true, data: json.rooms || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1300,7 +1344,7 @@ class LegendsApi {
       const json = await this.request(`/chat/rooms/${roomId}/messages${query}`);
       return { success: true, data: json.messages || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1343,7 +1387,7 @@ class LegendsApi {
       const json = await this.request(`/chat/rooms/${roomId}/members`);
       return { success: true, data: json.members || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1380,7 +1424,7 @@ class LegendsApi {
       const json = await this.request('/videos');
       return { success: true, data: json.videos || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1389,7 +1433,7 @@ class LegendsApi {
       const json = await this.request('/videos/analyses/all');
       return { success: true, data: json.analyses || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1417,7 +1461,7 @@ class LegendsApi {
       const json = await this.request('/quizzes/daily');
       return { success: true, data: json.quiz || json };
     } catch (error) {
-      return { success: true, data: null };
+      return { success: false, error: error.message, data: null };
     }
   }
 
@@ -1525,7 +1569,7 @@ class LegendsApi {
       const json = await this.request('/badges');
       return { success: true, data: json.badges || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1534,7 +1578,7 @@ class LegendsApi {
       const json = await this.request('/badges');
       return { success: true, data: json.badges || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1543,7 +1587,7 @@ class LegendsApi {
       const json = await this.request('/badges/leaderboard');
       return { success: true, data: json.leaderboard || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1649,7 +1693,7 @@ class LegendsApi {
       const json = await this.request('/tournaments' + (qs ? `?${qs}` : ''));
       return { success: true, data: json.tournaments || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 
@@ -1884,7 +1928,7 @@ class LegendsApi {
       const json = await this.request(`/tournaments/${tournamentId}/my-requests`);
       return { success: true, data: json.requests || [] };
     } catch (error) {
-      return { success: true, data: [] };
+      return { success: false, error: error.message, data: [] };
     }
   }
 

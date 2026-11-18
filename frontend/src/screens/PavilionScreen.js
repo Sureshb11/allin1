@@ -138,6 +138,18 @@ export default function PavilionScreen({ navigation, route }) {
     }
   }, [activeIdx, PAGES.length]);
 
+  // The header pills used to wait for the page to SETTLE (momentum end), so
+  // they lagged the content by the whole snap. iOS reports where a drag will
+  // land the moment the finger lifts (targetContentOffset) — switch the pills
+  // then, so header and page move together. Momentum end still confirms it
+  // (and is the only signal on Android); handleIndexChange ignores repeats.
+  const handleScrollEndDrag = (e) => {
+    const t = e.nativeEvent.targetContentOffset;
+    if (!t || typeof t.x !== "number") return;
+    const idx = Math.round(t.x / SCREEN_W);
+    if (idx >= 0 && idx < PAGES.length) handleIndexChange(idx);
+  };
+
   const handleMomentumScrollEnd = (e) => {
     const x = e.nativeEvent.contentOffset.x;
     const idx = Math.round(x / SCREEN_W);
@@ -211,7 +223,9 @@ export default function PavilionScreen({ navigation, route }) {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
+          onScrollEndDrag={handleScrollEndDrag}
           onMomentumScrollEnd={handleMomentumScrollEnd}
+          decelerationRate="fast"
           scrollEventThrottle={16}
         >
           {PAGES.map((page, idx) => {

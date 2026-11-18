@@ -22,7 +22,13 @@ import { getSelectedSport } from '../utils/selectedSport';
 import { showToast } from '../components/Toast';
 import { HeaderAction } from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
-function ProductCard({ item, onPress }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+import { openSellerChat, sellerDisplayName } from '../utils/sellerChat';
+import { fmtPrice, fmtDate } from '../utils/format';
+function ProductCard({ item, onPress, onContact }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+  // The list now sends the seller as an object ({ id, firstName, lastName });
+  // older responses had nothing. Rendering the object itself as text would crash.
+  const sellerName = sellerDisplayName(item.seller);
+  const posted = item.postedDate || (item.createdAt ? fmtDate(item.createdAt) : '');
   return (
     <TouchableOpacity style={styles.productCard} onPress={onPress} activeOpacity={0.85}>
       {(() => {
@@ -35,8 +41,7 @@ function ProductCard({ item, onPress }) {const DS = useTheme().colors;const styl
         <Text style={styles.productTitle} numberOfLines={2}>{item.title}</Text>
         <Text style={styles.productDesc} numberOfLines={2}>{item.description}</Text>
         <View style={styles.priceRow}>
-          <Icon name="currency-inr" size={14} color={DS.lime} />
-          <Text style={styles.priceVal}>{item.price}</Text>
+          <Text style={styles.priceVal}>{fmtPrice(item.price)}</Text>
         </View>
         {!!item.location &&
         <View style={styles.locationRow}>
@@ -44,16 +49,17 @@ function ProductCard({ item, onPress }) {const DS = useTheme().colors;const styl
             <Text style={styles.locationText} numberOfLines={1}>{item.location}</Text>
           </View>
         }
-        {!!item.seller &&
+        {!!sellerName &&
         <View style={styles.sellerRow}>
             <View style={styles.sellerAvatar}>
-              <Text style={styles.sellerInitial}>{(item.seller || 'S')[0].toUpperCase()}</Text>
+              <Text style={styles.sellerInitial}>{sellerName[0].toUpperCase()}</Text>
             </View>
-            <Text style={styles.sellerName} numberOfLines={1}>{item.seller}</Text>
-            {!!item.postedDate && <Text style={styles.productDate}>{item.postedDate}</Text>}
+            <Text style={styles.sellerName} numberOfLines={1}>{sellerName}</Text>
+            {!!posted && <Text style={styles.productDate}>{posted}</Text>}
           </View>
         }
-        <TouchableOpacity style={styles.contactBtn}>
+        <TouchableOpacity style={styles.contactBtn} onPress={onContact}
+          accessibilityRole="button" accessibilityLabel={`Contact ${sellerName || 'the seller'}`}>
           <Icon name="chat-outline" size={13} color={DS.bg} />
           <Text style={styles.contactBtnText}>Contact</Text>
         </TouchableOpacity>
@@ -119,7 +125,7 @@ const MarketPlaceScreen = ({ navigation }) => {
         <Icon name="magnify" size={18} color={DS.textMuted} />
         <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
           style={styles.searchInput}
-          placeholder="Search cricket gear, services..."
+          placeholder={`Search ${(getSelectedSport().sport?.name || 'sports').toLowerCase()} gear, services…`}
           placeholderTextColor={DS.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery} />
@@ -132,9 +138,13 @@ const MarketPlaceScreen = ({ navigation }) => {
       </View>
 
       {/* Category chips */}
+      {/* flexGrow 0: a horizontal list in a column otherwise takes its share of
+          the leftover height, and the chips stretched into half-screen pills
+          whenever the product grid below was short (or empty). */}
       <FlatList
         data={allCategories}
         horizontal
+        style={{ flexGrow: 0, flexShrink: 0 }}
         keyExtractor={(item) => item.id}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.chipList}
@@ -162,11 +172,12 @@ const MarketPlaceScreen = ({ navigation }) => {
         renderItem={({ item }) =>
         <ProductCard
           item={item}
-          onPress={() => navigation.navigate('MarketPlacePostDetail', { productId: item.id })} />
+          onPress={() => navigation.navigate('MarketPlacePostDetail', { productId: item.id })}
+          onContact={() => openSellerChat(navigation, { sellerId: item.sellerId, seller: item.seller, title: item.title })} />
 
         }
         ListEmptyComponent={
-        <EmptyState icon="shopping-outline" title={searchQuery ? 'No results found' : 'No products yet'} subtitle="Be the first to list cricket gear" />
+        <EmptyState icon="shopping-outline" title={searchQuery ? 'No results found' : 'No products yet'} subtitle={searchQuery ? 'Try a different search or category' : `Be the first to list ${(getSelectedSport().sport?.name || 'sports').toLowerCase()} gear`} />
         } />
       
     </View>);

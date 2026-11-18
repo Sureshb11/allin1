@@ -5,7 +5,7 @@
 // at its own size and colour. One component now, so an empty list reads the
 // same everywhere:
 //
-//   <EmptyState icon="stadium-outline" title="No grounds available" subtitle="Check back soon" />
+//   <EmptyState icon="stadium" title="No grounds available" subtitle="Check back soon" />
 //   <EmptyState compact icon="poll" title="No leaders yet" />          // inside a card
 //   <EmptyState icon="whistle" title="No umpires" action={{ label: 'Register', onPress }} />
 //

@@ -159,6 +159,9 @@ export default function ProfileScreen({ navigation }) {
     try {
       uploadRef.current = true;
       const result = await pickAndUploadImage('avatars');
+      // A failed pick/upload comes back as { error } — it was ignored, so the
+      // photo just silently didn't change.
+      if (result?.error) showToast(String(result.error), 'error', 3400, { title: 'Could not upload photo' });
       if (result?.url) {
         setUploading(which);
         setProfile((prev) => ({ ...prev, [field]: result.url }));
@@ -168,7 +171,7 @@ export default function ProfileScreen({ navigation }) {
         else if (!upRes.success) showToast(upRes.error || 'Please try again', 'error', 3400, { title: 'Could not save photo' });
       }
     } catch (e) {
-      console.log('Upload error', e);
+      showToast(e?.message || 'Please try again', 'error', 3400, { title: 'Could not upload photo' });
     } finally {
       uploadRef.current = false;
       setUploading(null);

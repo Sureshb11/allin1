@@ -56,8 +56,12 @@ export default function ChatsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // A failed load used to read as "No chats yet". Kept rooms stay on screen;
+  // the error face only replaces an empty list.
+  const [loadError, setLoadError] = useState(false);
   const load = useCallback(async () => {
     const res = await legendsApi.getChatRooms();
+    setLoadError(!res.success);
     if (res.success) setRooms(res.data);
   }, []);
 
@@ -180,7 +184,12 @@ export default function ChatsScreen({ navigation }) {
       contentContainerStyle={[styles.list, { paddingBottom: 16 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
       ListEmptyComponent={
-        <EmptyState icon="message-outline" title="No chats yet" subtitle="Connect with someone on Scout, or join a team." />
+        loadError ? (
+          <EmptyState icon="cloud-off-outline" title="Couldn't load your chats" subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); load().finally(() => setLoading(false)); } }} />
+        ) : (
+          <EmptyState icon="message-outline" title="No chats yet" subtitle="Connect with someone on Scout, or join a team." />
+        )
       }
     />
     </View>

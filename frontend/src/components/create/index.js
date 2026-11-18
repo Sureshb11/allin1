@@ -278,8 +278,9 @@ export function SelectField({
     <Field label={label} required={required} error={error} helper={helper} last={last}>
       <Pressable
         onPress={onPress}
+        disabled={!onPress}
         style={[s.select, !!error && s.inputError]}
-        accessibilityRole="button"
+        accessibilityRole={onPress ? 'button' : 'text'}
         accessibilityLabel={`${label || ''} ${value || placeholder || ''}`.trim()}>
         {!!icon && <Icon name={icon} size={18} color={DS.textMuted} />}
         <Text style={[s.selectText, !value && s.selectPlaceholder]} numberOfLines={1}>
@@ -443,7 +444,10 @@ export function PrimaryButton({ label, icon = 'check', onPress, loading, disable
   }, [done, pop]);
 
   return (
-    <Pressable onPress={onPress} disabled={off}
+    // `done` is the beat after a successful save, before the screen leaves. The
+    // button stayed live through it, so a second tap re-ran the save — a create
+    // form made the record twice. It ignores presses then, without dimming.
+    <Pressable onPress={onPress} disabled={off || done}
       style={[s.primary, off && s.primaryOff]}
       accessibilityRole="button" accessibilityState={{ disabled: !!off, busy: !!loading }}
       accessibilityLabel={label}>

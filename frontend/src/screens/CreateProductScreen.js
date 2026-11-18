@@ -1,6 +1,6 @@
 import { useFocusOrder } from "../utils/keyboard";
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, ActivityIndicator, StatusBar, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, StatusBar, Image } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { pickAndUploadImage } from '../utils/imageUpload';
@@ -17,6 +17,7 @@ import { pickAndUploadImage } from '../utils/imageUpload';
 
 
 import { showToast } from '../components/Toast';
+import { getSelectedSport } from '../utils/selectedSport';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
 const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [title, setTitle] = useState('');
@@ -58,23 +59,29 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
   const handleCreate = async () => {
     if (!title.trim()) return showToast('Title is required', 'error');
     if (!description.trim()) return showToast('Description is required', 'error');
-    if (!price || isNaN(parseInt(price, 10))) return showToast('Valid price is required', 'error');
+    // Whole rupees only: parseInt let "12abc" through as 12, and "-5" reached the
+    // server and came back as a raw validation error.
+    const priceNum = String(price).replace(/[,\s₹]/g, '');
+    if (!/^\d+$/.test(priceNum)) return showToast('Enter the price in whole rupees, e.g. 1500', 'error');
 
     setLoading(true);
     try {
       const res = await legendsApi.createMarketplaceProduct({
         title: title.trim(),
         description: description.trim(),
-        price: parseInt(price, 10),
+        price: parseInt(priceNum, 10),
         category,
+        // The marketplace is listed per sport; without this every listing was
+        // saved as cricket and vanished from the sport it was posted in.
+        sport: getSelectedSport().sport?.id || undefined,
         location: location.trim() || undefined,
         images,
       });
 
       if (res.success) {
-        Alert.alert('Success', 'Product listed successfully!', [
-        { text: 'OK', onPress: () => { markSaved(); navigation.goBack(); } }]
-        );
+        showToast('Your listing is live', 'success');
+        markSaved();
+        navigation.goBack();
       } else {
         showToast(res.error || 'Failed to create listing', 'error');
       }

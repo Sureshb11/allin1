@@ -229,7 +229,8 @@ const makeStyles = (DS) => StyleSheet.create({
   backBtn: { padding: 4, marginRight: 8 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: DS.textPrimary },
   addBtn: { backgroundColor: DS.lime, borderRadius: 999, padding: 6 },
-  tabs: { backgroundColor: DS.surfaceLow },
+  // Natural height only — squeezed by the flex:1 list below, the chips clipped.
+  tabs: { backgroundColor: DS.surfaceLow, flexGrow: 0, flexShrink: 0 },
   tabsContent: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   tab: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999, backgroundColor: DS.surfaceHigh },
   tabActive: { backgroundColor: DS.lime },

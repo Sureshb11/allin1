@@ -32,7 +32,7 @@ const SECTIONS = [
   {
     title: 'More',
     data: [
-      { icon: 'teach', label: 'Coaching', sub: 'Book a coach', screen: 'Coaching' },
+      { icon: 'human-male-board', label: 'Coaching', sub: 'Book a coach', screen: 'Coaching' },
     ]
   }
 ];

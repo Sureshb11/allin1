@@ -1,7 +1,7 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import { makeControls } from '../theme/controls';
 import { GestureDetector } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import {
@@ -414,7 +414,9 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
           </View>
         </View>
         <View style={[styles.statsRow, { justifyContent: 'space-between' }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          {/* flex:1 so W/L/D share what's left beside the radar — without it the
+              flex:1 blocks fill the whole row and push the radar off the card. */}
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', marginRight: 8 }}>
             <View style={styles.statBlock}>
               <Text style={styles.statNumber}>{item.wins}</Text>
               <Text style={styles.statLabel}>W</Text>
@@ -552,10 +554,11 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
           dead; the rows' own Swipeable actions then claimed the drag first, so
           it stayed dead once wired. Both fixed — see renderTeam. */}
       <GestureDetector gesture={teamSwipe}>
+        <Reanimated.View style={[{ flex: 1 }, teamSwipe.contentStyle]}>
         <Reanimated.View 
           key={tab}
           style={{ flex: 1 }}
-          entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
+          entering={filterEntering(swipeDir.current)}
         >
         <FlatList
         data={searchedTeams[tab]}
@@ -619,6 +622,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
             </Text>
           </View>
         } />
+        </Reanimated.View>
         </Reanimated.View>
       </GestureDetector>
 

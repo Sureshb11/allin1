@@ -154,13 +154,36 @@ new columns, or the deployed API 500s until it lands.
 - Empty and loading states use `src/components/EmptyState.js`: `<EmptyState icon title subtitle action? compact? />`
   (use `compact` inside cards) and `<LoadingState label? />` for full-screen loads. A screen that
   hides the stack header keeps `<ScreenHeader/>` above its LoadingState so there's always a way back.
+- A failed load is not an empty list. `LegendsApi` list getters return `{ success: false, error, data: [] }`
+  on failure (they used to say success with `[]`), so check `success` and show
+  `<EmptyState icon="cloud-off-outline" title="Couldn't load …" action={{ label: 'Try again', … }} />`
+  rather than the "No … yet" copy. Keep rows already on screen when a refetch fails.
+- Server errors reach users through `LegendsApi.request`, which turns zod's JSON issue list into
+  "Title is required" (`readableError`) and fetch failures into plain sentences — toast `res.error` as-is.
+- Icon names must exist in the bundled MaterialCommunityIcons (v10.3.0); a missing name draws "?".
+  Check with `node -e 'console.log(!!require("react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json")["name"])'`.
+- `Pressable` takes a render-function child only when it is the ONLY child — put modals/sheets beside it.
 - Edit/create forms guard against silent data loss with `src/utils/useUnsavedChangesGuard.js`:
   `const { markSaved } = useUnsavedChangesGuard(formState, { ready: loaded })`, and call
   `markSaved()` right before navigating away after a successful save.
+- Secondary features (Marketplace, News, Ground Booking, Quiz, Video Analysis, Coaching, Umpires,
+  Premium) are reached from the **Explore** sheet — the grid button in `AppHeader`, defined in
+  `src/components/ExploreMenu.js` (`EXPLORE_SECTIONS`). A new screen that isn't a tab, a section or
+  a pushed detail needs an entry there, or nothing can open it.
+- A horizontal chip/tab row that sits in a column next to a `flex:1` list needs
+  `style={{ flexGrow: 0, flexShrink: 0 }}` — otherwise it stretches (empty list) or gets squeezed
+  and clips its text.
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
-  `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). For a "today" date sent to the API use
+  `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
+  is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use
   `localISODate()` — never `toISOString().split('T')[0]`, which is the UTC day (yesterday
   before 05:30 IST).
+- Swipe-to-switch tabs/filters use `src/utils/useFilterSwipe.js` only. Wrap the switching
+  content in a drag layer (`style={[{flex:1}, swipe.contentStyle]}` — keep `flex:1` when the
+  inner view is flex) and key the inner view with `entering={swipe.entering}` (or
+  `filterEntering(dir)`). Inside the Pavilion pager pass `enabled=false` — the pager owns the
+  drag. Section overflow handlers expose `onOverflow.can = { back, fwd }`. Don't put RNGH
+  gestures on large tap targets inside the pager (use `Pressable`) — they block its swipe.
 - Status bars follow the theme: `barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'}`.
 - Match the surrounding screen's style: heavy system font weights + letter-spacing
   stand in for the brand fonts (Anton/Archivo are not bundled).

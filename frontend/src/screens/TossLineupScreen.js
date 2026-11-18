@@ -168,9 +168,6 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filters" hitSlop={8} style={s.filterBtn}>
-          <Icon name="filter-variant" size={20} color={K.textMuted} />
-        </TouchableOpacity>
       </View>
 
       {/* Player List */}

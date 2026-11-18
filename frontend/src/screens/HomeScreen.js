@@ -3,10 +3,11 @@ import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
   RefreshControl, Modal, Share, Dimensions, StatusBar, Animated, Alert,
-  FlatList, TextInput, Image, KeyboardAvoidingView, ActivityIndicator, Platform
+  FlatList, TextInput, Image, KeyboardAvoidingView, ActivityIndicator, Platform, Easing
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { GestureDetector } from 'react-native-gesture-handler';
+import Reanimated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { useFilterSwipe } from '../utils/useFilterSwipe';
 import legendsApi from '../services/LegendsApi';
 import { getSelectedSport, setSelectedSport } from '../utils/selectedSport';
@@ -14,6 +15,7 @@ import { SPORTS, getDashboard } from '../sports/dashboard';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
 import { MatchCard, FILTERS, FILTER_STATUS_MAP } from './MyMatchesScreen';
+import EmptyState from '../components/EmptyState';
 import TeamManagementScreen from './TeamManagementScreen';
 import TournamentsScreen from './TournamentsScreen';
 import { useCurrentUser } from '../utils/currentUser';
@@ -60,18 +62,6 @@ const chaseLine = (m) => {
   return `${chaseName} need ${need} off ${ballsLeft} ball${ballsLeft !== 1 ? 's' : ''}`;
 };
 
-const MORE_ITEMS = [
-  { label: 'News Feed',      icon: 'newspaper-variant-outline',  screen: 'NewsFeed',         color: '#3B82F6' },
-  { label: 'Marketplace',    icon: 'store-outline',              screen: 'MarketPlace',      color: '#10B981' },
-  { label: 'Ground Booking', icon: 'map-marker-outline',         screen: 'GroundBooking',    color: '#F59E0B' },
-  { label: 'Team Chat',      icon: 'message-outline',            screen: 'Chat',             color: '#8B5CF6' },
-  { label: 'Daily Quiz',     icon: 'head-question-outline',      screen: 'Quiz',             color: '#EC4899' },
-  { label: 'Video Analysis', icon: 'video-outline',              screen: 'VideoAnalysis',    color: '#06B6D4' },
-  { label: 'Premium',        icon: 'star-circle-outline',        screen: 'Premium',          color: 'lime' },
-  { label: 'Looking For',    icon: 'telescope',                  screen: 'LookingFor',       color: '#6366F1' },
-  { label: 'Coaching',       icon: 'school',                     screen: 'Coaching',         color: '#0EA5E9' },
-  { label: 'Umpires',        icon: 'whistle',                    screen: 'Umpires',          color: '#14B8A6' },
-];
 
 // Full navigation menu — moved out of the old burger drawer and onto this screen.
 // Grouped into Play / Performance / Explore, rendered as icon tiles in the feed.
@@ -116,11 +106,11 @@ export default function HomeScreen({ navigation }) {
   const tabClear = useTabBarClearance();
   const meUser = useCurrentUser();
   const [liveMatches, setLiveMatches] = useState([]);
+  const [matchesError, setMatchesError] = useState(false);
   const [players, setPlayers]         = useState([]);
   const [me, setMe]                   = useState(null);   // { user, player } when logged in
   const [refreshing, setRefreshing]   = useState(false);
   const [loading, setLoading]         = useState(true);
-  const [moreVisible, setMoreVisible]         = useState(false);
   const [activeNavTab, setActiveNavTab]       = useState(0);
   const [showGuestQR, setShowGuestQR]         = useState(false);
   const [currentSport, setCurrentSport]       = useState(SPORTS[0]);
@@ -151,6 +141,9 @@ export default function HomeScreen({ navigation }) {
         legendsApi.getCircleMatches({ sport: sportId }),
         legendsApi.getPlayers({ sport: sportId }),
       ]);
+      // A failed load used to land on "No matches yet · Start scoring your first
+      // match" — wrong advice to someone who has matches and just lost signal.
+      setMatchesError(!lm?.success);
       if (lm?.success) {
         setLiveMatches((lm.data || []).map(m => ({
           ...m,
@@ -166,7 +159,7 @@ export default function HomeScreen({ navigation }) {
       // Logged-in user + linked player (no-op under dev auth bypass).
       const meRes = await legendsApi.getMe();
       setMe(meRes?.success ? meRes.data : null);
-    } catch { setLiveMatches([]); setPlayers([]); }
+    } catch { setMatchesError(true); }
     finally { setLoading(false); }
   };
 
@@ -182,19 +175,27 @@ export default function HomeScreen({ navigation }) {
   // makes the two rows read as ONE continuous strip.
   const [entryEdge, setEntryEdge] = useState('first');
 
-  // Cross-fade out, swap, fade back in. contentAnim already existed but was
-  // never animated, so section changes used to pop.
+  // Slide-fade out, swap, slide-fade in — directional, so Matches → Teams moves
+  // left like a filter step does (it was a plain fade, which read as a reload).
+  // sectionShift is the offset at contentAnim = 0; translateX = (1 - anim) × shift.
+  const sectionShift = useRef(new Animated.Value(0)).current;
   const swapSection = useCallback((next, edge) => {
+    const dir = edge === 'first' ? 1 : -1;            // 'first' = moving forward
     setEntryEdge(edge);
-    Animated.timing(contentAnim, { toValue: 0, duration: 110, useNativeDriver: true }).start(() => {
+    sectionShift.setValue(-dir * 24);                 // leave against the travel
+    Animated.timing(contentAnim, {
+      toValue: 0, duration: 120, easing: Easing.in(Easing.cubic), useNativeDriver: true,
+    }).start(() => {
+      sectionShift.setValue(dir * 32);                // arrive from the travel side
       setActiveNavTab(next);
-      Animated.timing(contentAnim, { toValue: 1, duration: 170, useNativeDriver: true }).start();
+      Animated.timing(contentAnim, {
+        toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true,
+      }).start();
     });
-  }, [contentAnim]);
+  }, [contentAnim, sectionShift]);
 
   const handleNavTab = (i) => {
     const tab = cfg.navTabs[i];
-    if (tab.screen === 'more') { setMoreVisible(true); return; }
     if (tab.screen) { navigation.navigate(tab.screen); return; }
     if (i === activeNavTab) return;
     swapSection(i, i > activeNavTab ? 'first' : 'last');
@@ -210,6 +211,9 @@ export default function HomeScreen({ navigation }) {
     if (next === 0) setStatus(dir > 0 ? FILTERS[0] : FILTERS[FILTERS.length - 1]);
     swapSection(next, dir > 0 ? 'first' : 'last');
   }, [activeNavTab, cfg.navTabs.length, swapSection]);
+  // Tell every pane's swipe which section moves exist, so the first and last
+  // sections rubber-band at their outer edge instead of gliding out to nothing.
+  stepSection.can = { back: activeNavTab > 0, fwd: activeNavTab < cfg.navTabs.length - 1 };
 
   // Swipe left/right across the feed steps the match filter.
   const filterSwipe = useFilterSwipe(FILTERS, status, setStatus, stepSection);
@@ -371,9 +375,22 @@ export default function HomeScreen({ navigation }) {
       </View>
 
       {/* ── CONTENT ──────────────────────────── */}
-      <Animated.View style={[{ flex: 1 }, { opacity: contentAnim }]}>
+      {/* Section swap slides as well as fades, in the direction you moved —
+          the same language as a filter step, one level up. */}
+      <Animated.View style={[{ flex: 1 }, {
+        opacity: contentAnim,
+        transform: [{ translateX: Animated.multiply(Animated.subtract(1, contentAnim), sectionShift) }],
+      }]}>
+        {/* skipEntering: when a pane MOUNTS (section change) the section slide
+            above is the entrance — its own filter entrance would run against it.
+            Filter steps inside an already-mounted pane still animate. */}
         {activeNavTab === 0 && (
+          <LayoutAnimationConfig skipEntering>
           <GestureDetector gesture={filterSwipe}>
+          <Reanimated.View style={[{ flex: 1 }, filterSwipe.contentStyle]}>
+          {/* Keyed on the filter so a step (tap or swipe) eases the new list in
+              from the side it came from, instead of the rows just swapping. */}
+          <Reanimated.View key={status} style={{ flex: 1 }} entering={filterSwipe.entering}>
           <FlatList
             style={styles.feed}
             contentContainerStyle={[styles.feedContent, { paddingBottom: 16 + tabClear }]}
@@ -420,7 +437,10 @@ export default function HomeScreen({ navigation }) {
                 onResume={(m) => navigation.navigate('Scoring', { resume: true, matchId: m.id })}
               />
             )}
-            ListEmptyComponent={
+            ListEmptyComponent={matchesError && !liveMatches.length ? (
+              <EmptyState icon="cloud-off-outline" title="Couldn't load matches" subtitle="Check your connection and try again."
+                action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); load(); } }} />
+            ) : (
               <View style={styles.emptyCard}>
                 <View style={styles.emptyIconBox}>
                   <Icon name={currentSport.icon} size={40} color={DS.textMuted} />
@@ -432,42 +452,19 @@ export default function HomeScreen({ navigation }) {
                   <Text style={styles.emptyBtnText}>Start a Match</Text>
                 </TouchableOpacity>
               </View>
-            }
+            )}
             ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
           />
+          </Reanimated.View>
+          </Reanimated.View>
           </GestureDetector>
+          </LayoutAnimationConfig>
         )}
-        {activeNavTab === 1 && <View style={{ flex: 1 }}><TeamManagementScreen navigation={navigation} inline={true} onFilterOverflow={stepSection} entryEdge={entryEdge} /></View>}
-        {activeNavTab === 2 && <View style={{ flex: 1 }}><TournamentsScreen navigation={navigation} inline={true} onFilterOverflow={stepSection} entryEdge={entryEdge} /></View>}
+        {activeNavTab === 1 && <LayoutAnimationConfig skipEntering><View style={{ flex: 1 }}><TeamManagementScreen navigation={navigation} inline={true} onFilterOverflow={stepSection} entryEdge={entryEdge} /></View></LayoutAnimationConfig>}
+        {activeNavTab === 2 && <LayoutAnimationConfig skipEntering><View style={{ flex: 1 }}><TournamentsScreen navigation={navigation} inline={true} onFilterOverflow={stepSection} entryEdge={entryEdge} /></View></LayoutAnimationConfig>}
       </Animated.View>
 
       
-      {/* ── MORE SHEET ─────────────────────── */}
-      <Modal visible={moreVisible} transparent animationType="slide" onRequestClose={() => setMoreVisible(false)}>
-        <TouchableOpacity style={styles.sheetOverlay} activeOpacity={1} onPress={() => setMoreVisible(false)} />
-        <View style={styles.sheet}>
-          <View style={styles.sheetHandle} />
-          <Text style={styles.sheetTitle}>More Features</Text>
-          <View style={styles.moreGrid}>
-            {MORE_ITEMS.map(item => {
-              const color = item.color === 'lime' ? DS.lime : item.color;
-              return (
-              <TouchableOpacity
-                key={item.label}
-                style={styles.moreItem}
-                onPress={() => { setMoreVisible(false); navigation.navigate(item.screen); }}
-              >
-                <View style={[styles.moreIcon, { backgroundColor: color + '22' }]}>
-                  <Icon name={item.icon} size={22} color={color} />
-                </View>
-                <Text style={styles.moreLabel}>{item.label}</Text>
-              </TouchableOpacity>
-              );
-            })}
-          </View>
-        </View>
-      </Modal>
-
       {/* ── GUEST QR MODAL ─────────────────── */}
       <Modal visible={showGuestQR} transparent animationType="fade" onRequestClose={() => setShowGuestQR(false)}>
         <View style={styles.qrOverlay}>
@@ -733,14 +730,6 @@ const makeStyles = (DS, typography, radii, shadows) => StyleSheet.create({
   guestBtnText: { fontSize: 14, fontWeight: '700', color: DS.bg },
 
   // MORE sheet
-  sheetOverlay: { flex: 1, backgroundColor: DS.overlay },
-  sheet: { backgroundColor: DS.surface, borderTopLeftRadius: radii?.lg || 24, borderTopRightRadius: radii?.lg || 24, padding: 16, paddingBottom: 36, borderWidth: 1, borderColor: DS.border, ...(shadows?.md || {}) },
-  sheetHandle: { width: 40, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
-  sheetTitle: { fontSize: 18, fontWeight: '700', color: DS.textPrimary, marginBottom: 16 },
-  moreGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  moreItem: { width: (width - 64) / 4, alignItems: 'center', gap: 6 },
-  moreIcon: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  moreLabel: { fontSize: 12, color: DS.textVariant, textAlign: 'center', fontWeight: '600' },
 
   // Guest QR modal
   qrOverlay: { flex: 1, backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center', padding: 24 },

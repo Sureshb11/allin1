@@ -314,7 +314,7 @@ export const SPORT_CONFIG = {
       { type: 'yuko',      label: 'Yuko · Punch',   icon: 'karate',       value: 1, color: '#0ea5e9' },
       { type: 'waza-ari',  label: 'Waza-ari · Kick', icon: 'karate',      value: 2, color: '#f59e0b' },
       { type: 'ippon',     label: 'Ippon · Head',    icon: 'karate',      value: 3, color: '#22c55e' },
-      { type: 'nage-waza', label: 'Throw · Nage',    icon: 'judo',        value: 3, color: '#22c55e' },
+      { type: 'nage-waza', label: 'Throw · Nage',    icon: 'karate',      value: 3, color: '#22c55e' },
       { type: 'penalty',   label: 'Penalty',         icon: 'close-circle', value: 0, color: DS.error },
     ],
     scoreLabel: (events, teamId) => String(pts(events, teamId, ['yuko', 'waza-ari', 'ippon', 'nage-waza'])),

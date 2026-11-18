@@ -1,0 +1,122 @@
+// ExploreMenu — the way in to the app's secondary features.
+//
+// Eight finished screens (Marketplace, News, Ground Booking, Quiz, Video
+// Analysis, Coaching, Umpires, Premium) had no route to them at all: they were
+// listed in a "More" sheet on the Cricket tab that nothing could open. This is
+// that menu, opened from the shared header's grid button, so it's one tap away
+// from every tab.
+//
+// Chats and Scout aren't here on purpose — the header has a chat icon and the
+// Pavilion has Scout; a second door to the same room is just clutter.
+import React from 'react';
+import { View, Text, Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { haptic } from '../utils/haptics';
+
+export const EXPLORE_SECTIONS = [
+  {
+    title: 'Play',
+    items: [
+      { label: 'Ground Booking', sub: 'Book a slot', icon: 'stadium', screen: 'GroundBooking', color: '#F59E0B' },
+      { label: 'Coaching', sub: 'Book a coach', icon: 'human-male-board', screen: 'Coaching', color: '#0EA5E9' },
+      { label: 'Umpires', sub: 'Find officials', icon: 'whistle', screen: 'Umpires', color: '#14B8A6' },
+      { label: 'Video Analysis', sub: 'Review footage', icon: 'video-outline', screen: 'VideoAnalysis', color: '#06B6D4' },
+    ],
+  },
+  {
+    title: 'Community',
+    items: [
+      { label: 'News', sub: 'Latest stories', icon: 'newspaper-variant-outline', screen: 'NewsFeed', color: '#3B82F6' },
+      { label: 'Marketplace', sub: 'Buy & sell gear', icon: 'store-outline', screen: 'MarketPlace', color: '#10B981' },
+      { label: 'Daily Quiz', sub: 'Test yourself', icon: 'head-question-outline', screen: 'Quiz', color: '#EC4899' },
+      { label: 'Premium', sub: "What's included", icon: 'crown-outline', screen: 'Premium', color: 'accent' },
+    ],
+  },
+];
+
+export default function ExploreMenu({ visible, onClose }) {
+  const navigation = useNavigation();
+  const DS = useTheme().colors;
+  const s = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  // Two columns of tiles; the sheet has 20pt sides and a 12pt gutter.
+  const tileW = (width - 40 - 12) / 2;
+
+  const go = (screen) => {
+    haptic.tick();
+    onClose();
+    navigation.navigate(screen);
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <Pressable style={s.overlay} onPress={onClose} accessibilityLabel="Close menu">
+        {/* The inner Pressable keeps taps on the sheet from closing it. */}
+        <Pressable style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} onPress={() => {}}>
+          <View style={s.handle} />
+          <View style={s.headRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={s.title}>Explore</Text>
+              <Text style={s.subtitle}>Everything else in Local Legends</Text>
+            </View>
+            <Pressable onPress={onClose} hitSlop={10} style={s.close} accessibilityRole="button" accessibilityLabel="Close">
+              <Icon name="close" size={20} color={DS.textPrimary} />
+            </Pressable>
+          </View>
+
+          {EXPLORE_SECTIONS.map((sec) => (
+            <View key={sec.title} style={{ marginTop: 18 }}>
+              <Text style={s.section}>{sec.title}</Text>
+              <View style={s.grid}>
+                {sec.items.map((it) => {
+                  const color = it.color === 'accent' ? DS.lime : it.color;
+                  return (
+                    <Pressable key={it.screen} onPress={() => go(it.screen)}
+                      style={({ pressed }) => [s.tile, { width: tileW }, pressed && s.tilePressed]}
+                      accessibilityRole="button" accessibilityLabel={`${it.label}, ${it.sub}`}>
+                      <View style={[s.tileIcon, { backgroundColor: color + '22' }]}>
+                        <Icon name={it.icon} size={22} color={color} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={s.tileLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{it.label}</Text>
+                        <Text style={s.tileSub} numberOfLines={1}>{it.sub}</Text>
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+const makeStyles = (DS) => StyleSheet.create({
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheet: {
+    backgroundColor: DS.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
+    paddingHorizontal: 20, paddingTop: 10,
+  },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.faint, marginBottom: 14 },
+  headRow: { flexDirection: 'row', alignItems: 'center' },
+  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: DS.textPrimary },
+  subtitle: { fontSize: 13, color: DS.textMuted, marginTop: 2 },
+  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
+  section: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: DS.textMuted, textTransform: 'uppercase', marginBottom: 10 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: {
+    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64,
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16,
+    backgroundColor: DS.surfaceHigh, borderWidth: StyleSheet.hairlineWidth, borderColor: DS.faint,
+  },
+  tilePressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
+  tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
+  tileSub: { fontSize: 12, color: DS.textMuted, marginTop: 1 },
+});

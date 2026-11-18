@@ -5,7 +5,7 @@ import {
 } from 'react-native';
 
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetTextInput, BottomSheetFooter } from '@gorhom/bottom-sheet';
 import Reanimated, { FadeIn, SlideInRight, SlideInLeft, FadeInDown, useAnimatedRef, useSharedValue, scrollTo, LinearTransition, useAnimatedStyle, runOnJS, runOnUI, withSpring, withTiming, withRepeat, Easing } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -117,7 +117,8 @@ const DynamicIsland = React.forwardRef((props, ref) => {
       { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
-      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />  {/* the island is always black; a light-mode green vanishes on it */}
+      {/* the island is always black; a light-mode green vanishes on it */}
+      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{msg}</Text>
     </Reanimated.View>
   );
@@ -180,6 +181,9 @@ const TYPE_LABELS = {
   all: 'All', player: 'Player', team: 'Team', umpire: 'Umpire', scorer: 'Scorer', coach: 'Coach',
   opponent: 'Opponent', teamtourn: 'Teams for tournament', tournament: 'Tournaments', ground: 'Ground', commentator: 'Commentator',
 };
+// The chip labels above read as headings ("Tournaments"); the empty state uses
+// the type as an adjective, so those need the singular ("No tournament listings yet").
+const TYPE_NOUNS = { teamtourn: 'team-for-tournament', tournament: 'tournament' };
 
 const TYPE_ICONS = {
   all: 'format-list-bulleted',        // every listing
@@ -349,7 +353,6 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
   const stepFilter = useCallback((dir) => {
     const idx = FILTER_TYPES.indexOf(activeTypeRef.current);
     const next = idx + dir;
-    console.log('stepFilter called:', { dir, idx, next });
     if (next < 0 || next >= FILTER_TYPES.length) return;
     swipeDir.current = dir;
     selectTypeRef.current?.(FILTER_TYPES[next]);
@@ -359,7 +362,6 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
   // no velocity path. The shared hook now, so a swipe here commits at the same
   // distance and ticks the same way as one on Matches, Teams or Rankings.
   const swipe = useFilterSwipe(FILTER_TYPES, activeType, (t) => {
-    console.log('useFilterSwipe onChange called with:', t);
     stepFilter(FILTER_TYPES.indexOf(t) > FILTER_TYPES.indexOf(activeType) ? 1 : -1);
   }, undefined, !role);
   // Dragging the chip row scrolls the chips and nothing else — otherwise the
@@ -976,7 +978,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       {/* Hero section */}
       {!inline && (
         <View style={styles.hero}>
-          <Animated.View style={{ transform: [{ translateY: hideTabBar.scrollY.interpolate({ inputRange: [-300, 0, 300], outputRange: [-100, 0, 100], extrapolate: 'clamp' }) }] }}>
+          <Animated.View style={{ transform: [{ translateY: scrollY.interpolate({ inputRange: [-300, 0, 300], outputRange: [-100, 0, 100], extrapolate: 'clamp' }) }] }}>
             <Text style={styles.heroTitle}>EXPLORE.</Text>
             <Text style={styles.heroSubtitle}>Find players, teams, coaches & grounds near you</Text>
           </Animated.View>
@@ -1060,10 +1062,11 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
         // No footer CTA: with listings on screen the FAB already carries posting,
         // and a card at the end of every scroll only repeated it. The empty state
         // keeps its own prompt — there the invitation is the point, not noise.
+        <Reanimated.View style={[{ flex: 1 }, swipe.contentStyle]}>
         <Reanimated.View 
           key={activeType}
           style={{ flex: 1 }}
-          entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
+          entering={filterEntering(swipeDir.current)}
         >
           <Animated.FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
             onScroll={onScroll}
@@ -1109,7 +1112,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                     ? 'Nothing matches that search'
                     : activeType === 'all'
                       ? 'No listings yet'
-                      : `No ${(TYPE_LABELS[activeType] || activeType).toLowerCase()} listings yet`}
+                      : `No ${(TYPE_NOUNS[activeType] || TYPE_LABELS[activeType] || activeType).toLowerCase()} listings yet`}
               </Text>
               <Text style={styles.emptySubText}>
                 {allHiddenHere
@@ -1138,6 +1141,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
             </View>
           }
         />
+        </Reanimated.View>
         </Reanimated.View>
       )}
       </View>
@@ -1264,7 +1268,7 @@ const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
 
   /* Brand bar */
-  brandBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(248, 250, 252, 0.85)', paddingTop: 48, paddingBottom: 14, paddingHorizontal: 16 },
+  brandBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent', paddingTop: 48, paddingBottom: 14, paddingHorizontal: 16 },
   // 40x40: a 22px icon with 4px padding was a 30px target, well under the 44pt
   // minimum and the easiest thing on the screen to miss.
   backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginRight: 6 },

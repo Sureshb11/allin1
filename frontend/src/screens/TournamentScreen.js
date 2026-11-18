@@ -27,7 +27,7 @@ import {
 import CoverFocusPicker from '../components/CoverFocusPicker';
 import { getTournamentConfig, CATEGORIES } from '../sports/tournament';
 
-import { fmtDate } from '../utils/format';
+import { fmtDate, CURRENCY_SIGN } from '../utils/format';
 // Create Tournament.
 //
 // Sixty-odd inputs across ten sections. Presented as one long form it is a wall
@@ -75,7 +75,6 @@ const CURRENCIES = [
   { value: 'NZD', label: '$  NZ Dollar (NZD)' },
   { value: 'ZAR', label: 'R  South African Rand (ZAR)' },
 ];
-const CURRENCY_SIGN = { INR: '₹', USD: '$', GBP: '£', AUD: '$', AED: 'د.إ', LKR: 'Rs', PKR: 'Rs', BDT: '৳', NZD: '$', ZAR: 'R' };
 const TIME_ZONES = [
   'Asia/Kolkata', 'Asia/Colombo', 'Asia/Karachi', 'Asia/Dhaka', 'Asia/Dubai', 'Asia/Singapore',
   'Australia/Sydney', 'Pacific/Auckland', 'Europe/London', 'America/New_York', 'Africa/Johannesburg',

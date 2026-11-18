@@ -69,6 +69,17 @@ export function fmtNumber(n, fallback = '0') {
   return Number.isFinite(x) ? x.toLocaleString(LOCALE) : fallback;
 }
 
+/** Symbol per currency code a tournament can be set up in (create wizard). */
+export const CURRENCY_SIGN = { INR: '₹', USD: '$', GBP: '£', AUD: '$', AED: 'د.إ', LKR: 'Rs', PKR: 'Rs', BDT: '৳', NZD: '$', ZAR: 'R' };
+
+/** An amount in a tournament's own currency: "$24,50,000". INR (or no code) is
+ *  fmtPrice; the list card used to say ₹ for a USD prize the detail page showed as $. */
+export function fmtMoney(n, currency, fallback = '—') {
+  if (!currency || currency === 'INR') return fmtPrice(n, fallback);
+  const x = Number(n);
+  return Number.isFinite(x) ? `${CURRENCY_SIGN[currency] || ''}${x.toLocaleString(LOCALE)}` : fallback;
+}
+
 /** "₹1,500" (no decimals for whole rupees). */
 export function fmtPrice(n, fallback = '—') {
   const x = Number(n);

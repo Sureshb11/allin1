@@ -16,13 +16,14 @@ import { getSport } from '../sports';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { makeControls } from '../theme/controls';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
-import { useFilterSwipe } from '../utils/useFilterSwipe';
+import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
 import PressableScale from '../components/PressableScale';
 import { joinPolicy, effectiveStatus } from '../utils/tournamentPolicy';
 import FocusedImage from '../components/FocusedImage';
 
-import { fmtDate, fmtPrice } from '../utils/format';
+import { fmtDate, fmtMoney } from '../utils/format';
+import EmptyState from '../components/EmptyState';
 const FILTERS = ['All', 'Open', 'Ongoing', 'Completed'];
 // Matches and Teams label their filters with an icon too — same control, same
 // anatomy, so the three screens read as one app.
@@ -316,8 +317,8 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
             </View>
             {!!item.prize && (
               <View style={styles.cardStatItem}>
-                {/* fmtPrice adds the ₹ and Indian grouping (₹1,00,00,000, not 10000000) */}
-                <Text style={styles.cardStatText}>{isNaN(Number(item.prize)) ? item.prize : fmtPrice(item.prize)}</Text>
+                {/* fmtMoney: the tournament's own currency, Indian grouping (₹1,00,00,000, not 10000000) */}
+                <Text style={styles.cardStatText}>{isNaN(Number(item.prize)) ? item.prize : fmtMoney(item.prize, item.currency)}</Text>
               </View>
             )}
           </View>
@@ -373,6 +374,9 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
   const [tournaments, setTournaments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  // Set when the last load failed. A failed request used to land on the same
+  // "No Tournaments Yet" as a real empty list, so a network blip read as "no data".
+  const [loadError, setLoadError] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   // See TeamManagementScreen: placed from the edge the section was entered from.
   const [filter, setFilter] = useState(entryEdge === 'last' ? FILTERS[FILTERS.length - 1] : FILTERS[0]);
@@ -431,44 +435,49 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
       // football league still listed every cricket tournament.
       const sport = getSelectedSport().sport?.id;
       const res = await legendsApi.request('/tournaments' + (sport ? `?sport=${encodeURIComponent(sport)}` : ''));
-      if (res && res.tournaments) {
-        const sorted = (res.tournaments || []).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-        setTournaments(sorted.map(t => ({
-          id:        t.id,
-          name:      t.name,
-          // Real values only. These were placeholders from the mock era: every
-          // tournament claimed a ₹50,000 prize and 0/16 teams, and the format
-          // fell back to the cricket-specific "T20" on non-cricket screens.
-          description: t.format ? `${t.format} tournament at ${t.venue || 'TBD'}` : `Tournament at ${t.venue || 'TBD'}`,
-          startDate: (t.startDate && !isNaN(new Date(t.startDate).getTime()))
-            ? fmtDate(t.startDate, { year: true }) : 'TBD',
-          // The raw date too — effectiveStatus needs an instant, not a display
-          // string, to tell whether the thing has started.
-          startsAt:  t.startDate,
-          prize:     t.prizePool || null,
-          teams:     Array.isArray(t.teams) ? t.teams.length : 0,
-          maxTeams:  t.maxTeams ?? null,
-          format:    t.format || null,
-          location:  t.venue || 'TBD',
-          status:    t.status
-            ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
-            : 'Upcoming',
-          // The card has always drawn a cover and a logo when it has them
-          // (`item.banner`, `item.logoUrl`) — this mapper just never handed
-          // them over, so every card fell back to its generated gradient and
-          // initial. Same omission as the policy fields below.
-          logoUrl:      t.logoUrl,
-          banner:       t.banner,
-          media:        t.media,
-          // Carried so the card can tell whether it may offer JOIN. The mapper
-          // exists to keep the card's shape small, but dropping these meant
-          // every tournament looked equally open.
-          flags:        t.flags,
-          registration: t.registration,
-          regWindow:    t.regWindow,
-        })));
-      }
-    } catch (e) {}
+      if (!res || !Array.isArray(res.tournaments)) { throw new Error('Unexpected response'); }
+      setLoadError(false);
+      const sorted = (res.tournaments || []).sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      setTournaments(sorted.map(t => ({
+        id:        t.id,
+        name:      t.name,
+        // Real values only. These were placeholders from the mock era: every
+        // tournament claimed a ₹50,000 prize and 0/16 teams, and the format
+        // fell back to the cricket-specific "T20" on non-cricket screens.
+        description: t.format ? `${t.format} tournament at ${t.venue || 'TBD'}` : `Tournament at ${t.venue || 'TBD'}`,
+        startDate: (t.startDate && !isNaN(new Date(t.startDate).getTime()))
+          ? fmtDate(t.startDate, { year: true }) : 'TBD',
+        // The raw date too — effectiveStatus needs an instant, not a display
+        // string, to tell whether the thing has started.
+        startsAt:  t.startDate,
+        prize:     t.prizePool || null,
+        currency:  t.registration?.currency || null,
+        teams:     Array.isArray(t.teams) ? t.teams.length : 0,
+        maxTeams:  t.maxTeams ?? null,
+        format:    t.format || null,
+        location:  t.venue || 'TBD',
+        status:    t.status
+          ? t.status.charAt(0).toUpperCase() + t.status.slice(1)
+          : 'Upcoming',
+        // The card has always drawn a cover and a logo when it has them
+        // (`item.banner`, `item.logoUrl`) — this mapper just never handed
+        // them over, so every card fell back to its generated gradient and
+        // initial. Same omission as the policy fields below.
+        logoUrl:      t.logoUrl,
+        banner:       t.banner,
+        media:        t.media,
+        // Carried so the card can tell whether it may offer JOIN. The mapper
+        // exists to keep the card's shape small, but dropping these meant
+        // every tournament looked equally open.
+        flags:        t.flags,
+        registration: t.registration,
+        regWindow:    t.regWindow,
+      })));
+    } catch (e) {
+      // Keep whatever list is already on screen (a refetch on focus that fails
+      // shouldn't wipe it); the error face only shows when there's nothing to show.
+      setLoadError(true);
+    }
     finally { setLoading(false); }
   };
   const onRefresh = async () => {
@@ -568,10 +577,11 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
           was already built here and its GestureDetector never rendered, so the
           gesture has been dead on this screen since it was added. */}
       <GestureDetector gesture={filterSwipe}>
+        <Reanimated.View style={[{ flex: 1 }, filterSwipe.contentStyle]}>
         <Reanimated.View 
           key={filter}
           style={{ flex: 1 }}
-          entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
+          entering={filterEntering(swipeDir.current)}
         >
       <Animated.FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={loading ? [1, 2, 3] : standard}
@@ -597,7 +607,15 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
           );
         }}
         ListEmptyComponent={
-          !loading && (
+          !loading && (loadError && tournaments.length === 0 ? (
+            <EmptyState
+              style={{ marginTop: 40 }}
+              icon="cloud-off-outline"
+              title="Couldn't load tournaments"
+              subtitle="Check your connection and try again."
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); loadTournaments(); } }}
+            />
+          ) : (
             <View style={[styles.empty, { marginTop: 40 }]}>
               <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
                 <Icon name="trophy-variant-outline" size={56} color={DS.textMuted} />
@@ -621,9 +639,10 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
                 </PressableScale>
               )}
             </View>
-          )
+          ))
         }
       />
+        </Reanimated.View>
         </Reanimated.View>
       </GestureDetector>
       <DynamicFAB scrollY={scrollY} tabClear={tabClear} DS={DS} onPress={() => navigation.navigate('CreateTournament')} />

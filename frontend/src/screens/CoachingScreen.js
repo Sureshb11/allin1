@@ -113,7 +113,7 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
         <Text numberOfLines={1} style={styles.coachName}>{item.name}</Text>
         {!!item.speciality &&
       <View style={styles.specRow}>
-            <Icon name={SPEC_ICONS[item.speciality] || 'teach'} size={13} color={DS.lime} />
+            <Icon name={SPEC_ICONS[item.speciality] || 'human-male-board'} size={13} color={DS.lime} />
             <Text style={styles.specText}>{item.speciality} Coach</Text>
           </View>
       }
@@ -155,7 +155,7 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
           style={[styles.tab, activeSpec === s && styles.tabActive]}
           onPress={() => setActiveSpec(s)}>
           
-            <Icon name={SPEC_ICONS[s] || 'teach'} size={14} color={activeSpec === s ? DS.bg : DS.textMuted} />
+            <Icon name={SPEC_ICONS[s] || 'human-male-board'} size={14} color={activeSpec === s ? DS.bg : DS.textMuted} />
             <Text style={[styles.tabText, activeSpec === s && styles.tabTextActive]}>{s}</Text>
           </TouchableOpacity>
         )}
@@ -171,7 +171,7 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
         ListEmptyComponent={
-        <EmptyState icon="teach" title="No coaches found" />
+        <EmptyState icon="human-male-board" title="No coaches found" />
         } />
 
       }
@@ -233,7 +233,9 @@ const makeStyles = (DS) => StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16 },
   backBtn: { padding: 4, marginRight: 8 },
   headerTitle: { flex: 1, fontSize: 20, fontWeight: '700', color: DS.textPrimary },
-  tabs: { backgroundColor: DS.surfaceLow },
+  // Natural height only: next to the flex:1 list below, the row was squeezed and
+  // the chips' descenders clipped ("Battina", "Bowlina").
+  tabs: { backgroundColor: DS.surfaceLow, flexGrow: 0, flexShrink: 0 },
   tabsContent: { paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   tab: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999, backgroundColor: DS.surfaceHigh },
   tabActive: { backgroundColor: DS.lime },
