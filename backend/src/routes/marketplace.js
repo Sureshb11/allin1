@@ -10,6 +10,9 @@ router.get('/products', async (req, res) => {
   const products = await prisma.product.findMany({
     where: sport ? { sport: String(sport) } : {},
     orderBy: { createdAt: 'desc' }, take: 50,
+    // The card shows who's selling and its Contact opens a chat with them; the
+    // list used to return only sellerId, so neither could work.
+    include: { seller: { select: { id: true, firstName: true, lastName: true } } },
   });
   res.json({ products });
 });
@@ -21,6 +24,9 @@ const ProductSchema = z.object({
   category: z.string().min(1),
   location: z.string().optional(),
   images: z.any().optional(),
+  // The listing's sport. Without it every product saved as the column default
+  // (cricket) and disappeared from the marketplace of the sport it was posted in.
+  sport: z.string().min(1).max(40).optional(),
 });
 
 router.post('/products', authMiddleware, async (req, res) => {

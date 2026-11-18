@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { authMiddleware } from '../lib/auth.js';
+import { requireAdmin } from '../lib/adminAuth.js';
 
 const router = Router();
 
@@ -21,7 +23,9 @@ const NewsSchema = z.object({
   category: z.string().optional(),
 });
 
-router.post('/', async (req, res) => {
+// Admins only. This was open to anyone with the URL — no sign-in at all — so
+// any script could publish "news" into every user's feed. The app never posts here.
+router.post('/', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const data = NewsSchema.parse(req.body);
     const item = await prisma.news.create({ data });

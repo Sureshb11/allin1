@@ -29,8 +29,11 @@ router.get('/', authMiddleware, async (req, res) => {
 
 router.post('/:id/read', authMiddleware, async (req, res) => {
   const { id } = req.params;
-  const item = await prisma.notification.update({ where: { id }, data: { read: true } });
-  res.json({ notification: item });
+  // Only your own. update({ where: { id } }) marked anyone's notification read,
+  // and 500'd (unhandled) on an id that didn't exist.
+  const { count } = await prisma.notification.updateMany({ where: { id, userId: req.user.sub }, data: { read: true } });
+  if (!count) return res.status(404).json({ error: 'Notification not found' });
+  res.json({ notification: { id, read: true } });
 });
 
 router.post('/read-all', authMiddleware, async (req, res) => {

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authMiddleware } from '../lib/auth.js';
+import { requireAdmin } from '../lib/adminAuth.js';
 
 const router = Router();
 
@@ -50,7 +51,9 @@ router.post('/register', authMiddleware, async (req, res) => {
   }
 });
 
-router.put('/:id', authMiddleware, async (req, res) => {
+// Admins only. Umpire has no owner column, so "the umpire themselves" can't be
+// checked; any signed-in user could flip anyone's availability. The app never calls it.
+router.put('/:id', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const { available } = req.body;
     const umpire = await prisma.umpire.update({

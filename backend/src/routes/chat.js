@@ -206,6 +206,13 @@ router.post('/rooms', authMiddleware, async (req, res) => {
 router.get('/rooms/:roomId/messages', authMiddleware, async (req, res) => {
   try {
     const { after } = req.query;
+    // Members only — the same rule /members already applies. Every room is a
+    // members room (direct, scout, team, tournament), but this read had no check,
+    // so any signed-in account could read anyone's private messages by room id.
+    const isMember = await prisma.chatMember.findFirst({
+      where: { chatRoomId: req.params.roomId, userId: req.user.sub }, select: { id: true },
+    });
+    if (!isMember) return res.status(403).json({ error: 'You are not in this chat' });
     const where = { chatRoomId: req.params.roomId };
     if (after) {
       where.createdAt = { gt: new Date(after) };
@@ -415,6 +422,12 @@ router.post('/rooms/:roomId/messages', authMiddleware, async (req, res) => {
   try {
     const { text } = req.body;
     if (!text || !text.trim()) return res.status(400).json({ error: 'Message text required' });
+    // Members only, like voting below. Without it any signed-in user could post
+    // into any room whose id they had — and the room then pushed it to everyone.
+    const member = await prisma.chatMember.findFirst({
+      where: { chatRoomId: req.params.roomId, userId: req.user.sub }, select: { id: true },
+    });
+    if (!member) return res.status(403).json({ error: 'You are not in this chat' });
     const message = await prisma.chatMessage.create({
       data: {
         chatRoomId: req.params.roomId,

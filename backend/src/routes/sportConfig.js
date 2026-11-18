@@ -6,6 +6,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authMiddleware } from '../lib/auth.js';
+import { requireAdmin } from '../lib/adminAuth.js';
 
 const router = Router();
 
@@ -38,7 +39,9 @@ const UpsertSchema = z.object({
   accent: z.string().optional(),
   rules:  z.any(),
 });
-router.put('/:id/config', authMiddleware, async (req, res) => {
+// Admins only: this rewrites a sport's configuration for every user of the app.
+// It was open to any signed-in account. (The app only ever reads config.)
+router.put('/:id/config', authMiddleware, requireAdmin, async (req, res) => {
   try {
     const data = UpsertSchema.parse(req.body);
     const row = await prisma.sportConfiguration.upsert({

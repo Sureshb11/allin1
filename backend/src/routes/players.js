@@ -739,7 +739,9 @@ const PlayerSchema = z.object({
   bowlingStyle: z.string().max(40).optional().nullable(),
 });
 
-router.post('/', async (req, res) => {
+// Signed-in users only — it had no auth, so anyone could add players to any
+// team. Not team-admin only: the scorer adds guests to the OPPOSING side mid-match.
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const data = PlayerSchema.parse(req.body);
     if (data.stats) data.stats = stripPII(data.stats);

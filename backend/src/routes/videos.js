@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { authMiddleware } from '../lib/auth.js';
 
 const router = Router();
 
@@ -33,7 +34,8 @@ const VideoSchema = z.object({
 });
 
 // Upload video metadata
-router.post('/', async (req, res) => {
+// Signed-in users only (both writes here were open to anyone).
+router.post('/', authMiddleware, async (req, res) => {
   try {
     const data = VideoSchema.parse(req.body);
     const video = await prisma.video.create({ data });
@@ -44,7 +46,7 @@ router.post('/', async (req, res) => {
 });
 
 // Trigger analysis (mock - generates placeholder insights)
-router.post('/:id/analyze', async (req, res) => {
+router.post('/:id/analyze', authMiddleware, async (req, res) => {
   try {
     const video = await prisma.video.findUnique({ where: { id: req.params.id } });
     if (!video) return res.status(404).json({ error: 'Video not found' });
