@@ -77,7 +77,7 @@ function MagneticFAB({ onPress, DS }) {
         style, 
         { position: 'absolute', bottom: 40, right: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: DS.lime, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, zIndex: 999 }
       ]}>
-        <TouchableOpacity activeOpacity={0.8} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} activeOpacity={0.8} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={30} color={DS.bg} />
         </TouchableOpacity>
       </Reanimated.View>
@@ -117,7 +117,7 @@ const DynamicIsland = React.forwardRef((props, ref) => {
       { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
-      <Icon name={icon} size={20} color={DS.lime} />
+      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />  {/* the island is always black; a light-mode green vanishes on it */}
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{msg}</Text>
     </Reanimated.View>
   );
@@ -143,7 +143,7 @@ function ScoutSkeleton({ DS }) {
   return (
     <View style={{ padding: 16, gap: 14 }}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={{ backgroundColor: '#ffffff', borderRadius: 16, borderWidth: 1, borderColor: '#e2e8f0', padding: 14, gap: 12, overflow: 'hidden' }}>
+        <View key={i} style={{ backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 14, gap: 12, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Bar DS={DS} w={34} h={34} r={17} shimmer={shimmers[i]} />
             <View style={{ gap: 6 }}>
@@ -937,7 +937,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                 <TouchableOpacity style={[styles.rowCta, { backgroundColor: P.control }]} onPress={() => handleRespond(r.id, r.requesterName, 'accept')} activeOpacity={0.85}>
                   <Text style={[styles.rowCtaText, { color: P.onControl }]}>Accept</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={styles.inboxDecline} onPress={() => handleRespond(r.id, r.requesterName, 'decline')} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.inboxDecline} onPress={() => handleRespond(r.id, r.requesterName, 'decline')} activeOpacity={0.85}>
                   <Icon name="close" size={15} color={DS.textMuted} />
                 </TouchableOpacity>
               </View>
@@ -966,7 +966,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       {/* Brand bar */}
       {!inline && (
         <View style={styles.brandBar}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={styles.backBtn}>
             <Icon name="arrow-left" size={22} color={DS.textPrimary} />
           </TouchableOpacity>
           <BrandLogo scale={0.75} />
@@ -987,7 +987,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       <View style={styles.searchWrap}>
         <View style={styles.searchBar}>
           <Icon name="magnify" size={20} color={DS.textMuted} />
-          <TextInput
+          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
             style={styles.searchInput}
             placeholder="Search listings..."
             placeholderTextColor={DS.textMuted}
@@ -995,7 +995,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
             onChangeText={onQueryChange}
           />
           {query.length > 0 && (
-            <TouchableOpacity onPress={() => onQueryChange('')}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => onQueryChange('')}>
               <Icon name="close-circle" size={16} color={DS.textMuted} />
             </TouchableOpacity>
           )}
@@ -1065,7 +1065,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
           style={{ flex: 1 }}
           entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
         >
-          <Animated.FlatList
+          <Animated.FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
             onScroll={onScroll}
           onScrollEndDrag={hideTabBar.onScrollEndDrag}
           scrollEventThrottle={16}
@@ -1157,7 +1157,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
               subtitle="Let others know what you're looking for"
               onClose={closeCreate}
             />
-            <DrawerScroll>
+            <DrawerScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
               {/* Grouped into cards rather than run as one column of labels.
                   Nine questions in a row is a wall; three cards is a form you
                   can see the shape of before you start filling it in. */}

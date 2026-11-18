@@ -32,6 +32,8 @@ import LiveBall from "../components/CricketBall/LiveBall";
 import EventSound from "../components/CricketBall/EventSound";
 import Skeleton from "../components/Skeleton";
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { fmtDateTime } from '../utils/format';
 // Latest COMPLETED over of the current (last) innings — used to pop an
 // auto-dismissing banner the moment a live watcher's poll picks up a newly
 // finished over.
@@ -1628,7 +1630,7 @@ function InfoTab({ match }) {const styles = useThemedStyles(makeStyles);
         <InfoRow label="Ball" value={match.ballType} />
         <InfoRow label="Venue" value={match.venue} />
         <InfoRow label="Toss" value={toss} />
-        <InfoRow label="Date" value={when ? new Date(when).toLocaleString() : null} />
+        <InfoRow label="Date" value={when ? fmtDateTime(when, { year: true }) : null} />
         <InfoRow label="Status" value={match.status ? match.status.charAt(0).toUpperCase() + match.status.slice(1) : null} />
       </View>
     </View>
@@ -1680,7 +1682,8 @@ function MatchTab({ tab, active, onPress, onLayout, styles, DS }) {
   );
 }
 
-export default function ScorecardScreen({ route, navigation }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const C = useThemedStyles(makeControls);
+export default function ScorecardScreen({ route, navigation }) {
+  const insets = useSafeAreaInsets();const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const C = useThemedStyles(makeControls);
   // `initialTab` lets a caller open this screen on a specific tab. Without it a
   // live match always lands on LIVE (see activeTab's fallback below), so the
   // Live screen's Scorecard tab — which now opens this screen instead of drawing
@@ -2045,10 +2048,10 @@ export default function ScorecardScreen({ route, navigation }) {const DS = useTh
       <CelebrationOverlay celebration={celebration} onDone={() => setCelebration(null)} DS={DS} />
       <OverEndBanner data={overEndBanner} onDone={() => setOverEndBanner(null)} DS={DS} />
       {/* Match-center header: back + match title + live badge, tabs directly below — one bar */}
-      <View style={styles.matchHeader}>
+      <View style={[styles.matchHeader, { paddingTop: insets.top + 8 }]}>
         <View style={styles.matchHeaderTop}>
           {navigation &&
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={styles.backBtn}>
               <Icon name="arrow-left" size={22} color={DS.textPrimary} />
             </TouchableOpacity>
           }

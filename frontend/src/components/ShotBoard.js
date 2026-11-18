@@ -15,6 +15,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { cricketColors } from '../theme/cricketColors';
 import WagonWheel, { HandBadge } from './WagonWheel';
 
+import EmptyState from './EmptyState';
 /** The wheel's colour key. Without it, four line colours are just decoration. */
 function Legend({ c }) {
   // Same source as the wheel draws from — a legend that picks its own colours
@@ -91,11 +92,7 @@ export default function ShotBoard({
     return (
       <View style={[s.card, style]}>
         <Text style={s.title}>{title}</Text>
-        <View style={s.empty}>
-          <Icon name="chart-scatter-plot" size={26} color={c.textMuted} />
-          <Text style={s.emptyText}>No shots were recorded here.</Text>
-          <Text style={s.emptyHint}>Turn Ball Intelligence on at the toss to capture where each ball goes.</Text>
-        </View>
+        <EmptyState compact icon="chart-scatter-plot" title="No shots were recorded here." subtitle="Turn Ball Intelligence on at the toss to capture where each ball goes." />
       </View>
     );
   }

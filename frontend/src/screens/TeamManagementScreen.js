@@ -10,7 +10,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  FlatList,
+  FlatList, RefreshControl,
   TextInput,
   Alert,
   ActivityIndicator,
@@ -35,7 +35,6 @@ import {
   useDrawerSheet, DRAWER_BACKDROP, DrawerScroll,
 } from '../components/create';
 import { showToast } from '../components/Toast';
-import BrandLogo from "../components/BrandLogo";
 import { useHideTabBarOnScroll, useTabBarClearance, useDockLock } from '../components/AutoHideTabBar';
 import Svg, { Polygon, Line, Circle } from 'react-native-svg';
 
@@ -247,6 +246,13 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
     wins: 0,
   });
 
+  // Pull-to-refresh re-runs the same loader without swapping the list for the
+  // full-screen loading state.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await loadData(); } finally { setRefreshing(false); }
+  };
   const loadData = async () => {
     try {
       const sport = getSelectedSport().sport?.id;
@@ -397,7 +403,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
             <Text style={styles.teamAvatarText}>{getInitials(item.name)}</Text>
           </HexAvatar>
           <View style={styles.teamInfo}>
-            <Text style={styles.teamName}>{item.name}</Text>
+            <Text numberOfLines={1} style={styles.teamName}>{item.name}</Text>
             <Text style={styles.teamSubtitle}>
               <Text style={styles.memberCount}>{item.players} members</Text>
             </Text>
@@ -444,8 +450,8 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
             <TouchableOpacity
               style={[styles.actionChip, isFollowed && styles.actionChipActive]}
               onPress={() => toggleFollow(item)}>
-              <Icon name={isFollowed ? 'heart' : 'heart-outline'} size={14} color={isFollowed ? '#000' : DS.white} />
-              <Text style={[styles.actionChipText, isFollowed && { color: '#000' }]}>{isFollowed ? 'FOLLOWING' : 'FOLLOW'}</Text>
+              <Icon name={isFollowed ? 'heart' : 'heart-outline'} size={14} color={isFollowed ? DS.onLime : DS.bg} />
+              <Text style={[styles.actionChipText, isFollowed && { color: DS.onLime }]}>{isFollowed ? 'FOLLOWING' : 'FOLLOW'}</Text>
             </TouchableOpacity>
           ) : null}
           <TouchableOpacity
@@ -539,14 +545,6 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
 
   return (
     <View style={styles.container}>
-      {!inline && (
-        <View style={styles.header}>
-          <View style={{ flex: 1 }}>
-            <BrandLogo scale={0.75} />
-            <Text style={styles.hubLabel}>ATHLETE HUB</Text>
-          </View>
-        </View>
-      )}
 
       {/* Tabs moved to ListHeaderComponent */}
       {/* Swipe left/right steps My Teams → Opponents → Followed. The hook was
@@ -561,6 +559,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
         >
         <FlatList
         data={searchedTeams[tab]}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         renderItem={renderTeam}
         keyExtractor={(item) => item.id}
         {...hideTabBar}
@@ -570,7 +569,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
           <View>
             <View style={[C.searchField, styles.teamSearchRow]}>
               <Icon name="magnify" size={18} color={DS.textMuted} />
-              <TextInput
+              <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
                 style={C.searchFieldInput}
                 placeholder="Search teams..."
                 placeholderTextColor={DS.faint}
@@ -578,7 +577,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
                 onChangeText={setTeamSearchQuery}
               />
               {teamSearchQuery.length > 0 && (
-                <TouchableOpacity onPress={() => setTeamSearchQuery('')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setTeamSearchQuery('')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
                   <Icon name="close-circle" size={18} color={DS.faint} />
                 </TouchableOpacity>
               )}
@@ -647,7 +646,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
           subtitle={indiv ? "Set up your player profile" : "Give your side a name, a badge and a home"}
           onClose={closeCreateTeam}
         />
-        <DrawerScroll>
+        <DrawerScroll keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
 
           <SectionCard title="Badge & cover" icon="image-outline">
             <ImagePickerField
@@ -723,7 +722,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
       {/* Clear the floating dock — it covered the + entirely. */}
       {tab === 'mine' && (
         <AnimatedPulse style={[styles.fabWrap, { bottom: 24 + tabClear }]}>
-          <TouchableOpacity style={styles.fab} onPress={openCreateTeam}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} style={styles.fab} onPress={openCreateTeam}>
             <Icon name="plus" size={28} color={DS.white} />
           </TouchableOpacity>
         </AnimatedPulse>
@@ -885,7 +884,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#000',
+    backgroundColor: DS.textPrimary,
     paddingVertical: 10,
     borderRadius: 8,
     gap: 6
@@ -905,7 +904,7 @@ const makeStyles = (DS) => StyleSheet.create({
   actionChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: DS.white,
+    color: DS.bg,
     letterSpacing: 0.8
   },
   statsChipText: {

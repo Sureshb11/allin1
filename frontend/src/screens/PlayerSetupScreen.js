@@ -113,7 +113,7 @@ export default function PlayerSetupScreen({ navigation, route }) {
         
         {/* Top Bar */}
         <View style={s.topBar}>
-          <TouchableOpacity style={s.backBtn} onPress={() => step === 'styles' ? setStep('form') : step === 'form' ? setStep('ask') : navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={s.backBtn} onPress={() => step === 'styles' ? setStep('form') : step === 'form' ? setStep('ask') : navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Icon name="arrow-left" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
           <Text style={[s.stepText, { color: DS.lime }]}>{step === 'ask' ? 'STEP 1 OF 3' : step === 'form' ? 'STEP 2 OF 3' : 'STEP 3 OF 3'}</Text>
@@ -175,7 +175,7 @@ export default function PlayerSetupScreen({ navigation, route }) {
                         {isSelected && <Icon name="check" size={14} color={DS.onLime || '#fff'} />}
                       </View>
                     </View>
-                    <Text style={[s.bentoTitle, isSelected && { color: DS.lime }]}>{role.title}</Text>
+                    <Text numberOfLines={1} style={[s.bentoTitle, isSelected && { color: DS.lime }]}>{role.title}</Text>
                     <Text style={s.bentoDesc}>{role.desc}</Text>
                   </TouchableOpacity>
                 );

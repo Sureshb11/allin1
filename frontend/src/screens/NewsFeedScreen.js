@@ -7,6 +7,7 @@ import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 
+import EmptyState, { LoadingState } from '../components/EmptyState';
 const makeCategoryColors = (DS) => ({
   General:     DS.blue,
   Match:       DS.lime,
@@ -84,9 +85,11 @@ export default function NewsFeedScreen({ navigation }) {
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
-      headerTitle: 'News Feed',
+      headerTitle: 'Cricket News',
+      // story count rides in the shared header instead of a second title row
+      headerSubtitle: news.length ? `${news.length} stories` : undefined,
     });
-  }, [navigation]);
+  }, [navigation, news.length]);
 
   const loadNews = async () => {
     try {
@@ -111,21 +114,11 @@ export default function NewsFeedScreen({ navigation }) {
   const onRefresh = async () => { setRefreshing(true); await loadNews(); setRefreshing(false); };
 
   if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={DS.lime} />
-      </View>
-    );
+    return <LoadingState label="Loading news…" />;
   }
 
   return (
     <View style={styles.container}>
-      {/* Hero header */}
-      <View style={styles.hero}>
-        <Icon name="newspaper-variant-outline" size={20} color={DS.lime} />
-        <Text style={styles.heroTitle}>Cricket News</Text>
-        <Text style={styles.heroCount}>{news.length} stories</Text>
-      </View>
 
       <FlatList
         data={news}
@@ -135,11 +128,7 @@ export default function NewsFeedScreen({ navigation }) {
         renderItem={({ item }) => <NewsCard item={item} />}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Icon name="newspaper-variant-outline" size={52} color={DS.textMuted} />
-            <Text style={styles.emptyTitle}>No news yet</Text>
-            <Text style={styles.emptySub}>Check back soon for cricket updates</Text>
-          </View>
+          <EmptyState icon="newspaper-variant-outline" title="No news yet" subtitle="Check back soon for cricket updates" />
         }
       />
     </View>

@@ -18,6 +18,8 @@ import { setSelectedSport } from '../utils/selectedSport';
 
 
 
+import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
 // id → { name, icon } for the picker sports.
 const SPORT_META = {
   cricket: { name: 'Cricket', icon: 'cricket' }, football: { name: 'Football', icon: 'soccer' },
@@ -78,13 +80,8 @@ export default function MySportsScreen({ navigation }) {const DS = useTheme().co
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
-      <View style={s.header}>
-        <TouchableOpacity hitSlop={8} onPress={() => navigation.goBack()} style={s.backBtn}>
-          <Icon name="arrow-left" size={24} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={s.title}>My Sports</Text>
-      </View>
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
+      <ScreenHeader title="My Sports" />
 
       {loading ?
       <ActivityIndicator style={{ marginTop: 40 }} color={DS.lime} /> :
@@ -93,11 +90,7 @@ export default function MySportsScreen({ navigation }) {const DS = useTheme().co
           <Text style={s.sub}>Sports you follow · tap to make it your active sport</Text>
 
           {sports.length === 0 ?
-        <View style={s.empty}>
-              <Icon name="trophy-outline" size={44} color={DS.surfaceHighest} />
-              <Text style={s.emptyTitle}>No sports yet</Text>
-              <Text style={s.emptySub}>Pick a sport from the Arena to get started.</Text>
-            </View> :
+        <EmptyState icon="trophy-outline" title="No sports yet" subtitle="Pick a sport from the Arena to get started." /> :
 
         sports.map((us) => {
           const m = meta(us.sport);
@@ -113,7 +106,7 @@ export default function MySportsScreen({ navigation }) {const DS = useTheme().co
                     <Icon name={m.icon} size={24} color={us.isPrimary ? DS.bg : DS.lime} />
                   </View>
                   <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text style={s.name}>{m.name}</Text>
+                    <Text numberOfLines={1} style={s.name}>{m.name}</Text>
                     {!!us.role && <Text style={s.role}>{us.role}</Text>}
                   </View>
                   {us.isPrimary ?

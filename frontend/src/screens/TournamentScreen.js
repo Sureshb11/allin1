@@ -27,6 +27,7 @@ import {
 import CoverFocusPicker from '../components/CoverFocusPicker';
 import { getTournamentConfig, CATEGORIES } from '../sports/tournament';
 
+import { fmtDate } from '../utils/format';
 // Create Tournament.
 //
 // Sixty-odd inputs across ten sections. Presented as one long form it is a wall
@@ -183,7 +184,7 @@ const STEPS = [
 const digits = (s) => String(s || '').replace(/\D/g, '');
 const isEmail = (s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(s || '').trim());
 const dayOnly = (iso) => (iso ? new Date(iso).toDateString() : '');
-const fmtDay = (iso) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '—');
+const fmtDay = (iso) => fmtDate(iso, { year: true, fallback: '—' });
 
 export default function TournamentScreen({ navigation, route }) {
   // Same wizard, two jobs. With a tournamentId it loads that tournament into

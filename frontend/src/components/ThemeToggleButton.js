@@ -8,7 +8,7 @@ export default function ThemeToggleButton({ style }) {
   const { toggle, isDark, colors } = useTheme();
 
   return (
-    <TouchableOpacity
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Switch theme" hitSlop={8}
       style={[styles.btn, style]}
       activeOpacity={0.8}
       onPress={() => {

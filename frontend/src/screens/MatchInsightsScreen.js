@@ -19,6 +19,8 @@ import { makeControls } from '../theme/controls';
 
 
 
+import ScreenHeader from '../components/ScreenHeader';
+import EmptyState, { LoadingState } from '../components/EmptyState';
 const TABS = ['Batting', 'Bowling', 'Run Rate', 'Extras'];
 
 function ProgressBar({ value, max, color }) {
@@ -63,11 +65,13 @@ export default function MatchInsightsScreen({ route, navigation }) {const DS = u
   }, [matchId]);
 
   if (loading) {
+    // Header stays up while loading so there's always a way back.
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={DS.lime} />
-      </View>);
-
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+        <ScreenHeader title="Match Insights" />
+        <LoadingState label="Crunching the overs…" />
+      </View>
+    );
   }
 
   if (!insights || !insights.innings?.length) {
@@ -154,10 +158,7 @@ export default function MatchInsightsScreen({ route, navigation }) {const DS = u
         </View>
     )}
       {(inning.runRate || []).length === 0 &&
-    <View style={styles.empty}>
-          <Icon name="chart-bar" size={36} color={DS.textMuted} />
-          <Text style={styles.emptyText}>No over data yet</Text>
-        </View>
+    <EmptyState icon="chart-bar" title="No over data yet" />
     }
     </View>;
 
@@ -191,15 +192,9 @@ export default function MatchInsightsScreen({ route, navigation }) {const DS = u
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>{insights.team1?.name} vs {insights.team2?.name}</Text>
-          <Text style={styles.headerSub}>Match Insights</Text>
-        </View>
-      </View>
+      <ScreenHeader
+        title={`${insights.team1?.name} vs ${insights.team2?.name}`}
+        subtitle="Match Insights" />
 
       {/* Inning Selector */}
       {insights.innings.length > 1 &&

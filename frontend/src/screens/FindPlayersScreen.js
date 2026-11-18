@@ -6,7 +6,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // FindCricke
 import { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, TextInput, FlatList, TouchableOpacity,
-  StatusBar, ScrollView, ActivityIndicator } from
+  StatusBar, ScrollView, ActivityIndicator, RefreshControl } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -24,6 +24,8 @@ import { getSelectedSport } from '../utils/selectedSport';
 
 
 
+import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
 // Per-sport title + role buckets (used for the filter chips).
 
 // role → { short label, accent colour }
@@ -119,6 +121,19 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
     return () => {alive = false;};
   }, [sport]);
 
+  // Pull-to-refresh: refetch in place, keeping the current filter and search
+  // (the effect above resets the filter, which is right on a sport change only).
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try {
+      const res = await legendsApi.getPlayers({ sport });
+      setPlayers((res?.data || []).map((p, i) => mapPlayer(p, i, sport)).filter(Boolean));
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   const data = useMemo(() => {
     const q = query.trim().toLowerCase();
     return players.filter((c) => {
@@ -167,13 +182,8 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
   if (!sport) {
     return (
       <View style={[s.container, { justifyContent: 'center', alignItems: 'center', padding: 20 }]}>
-        <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
-        <View style={s.header}>
-          <TouchableOpacity hitSlop={8} onPress={() => navigation.goBack()} style={s.backBtn}>
-            <Icon name="arrow-left" size={24} color={DS.textPrimary} />
-          </TouchableOpacity>
-          <Text style={s.title}>Find Players</Text>
-        </View>
+        <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
+        <ScreenHeader title={cfg?.title || 'Find Players'} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
           <Icon name="account-search-outline" size={48} color={DS.textMuted} style={{ marginBottom: 16 }} />
           <Text style={{ color: DS.text, fontSize: 16, textAlign: 'center', marginBottom: 20 }}>
@@ -191,15 +201,10 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
 
   return (
     <View style={s.container}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
       {/* header */}
-      <View style={s.header}>
-        <TouchableOpacity hitSlop={8} onPress={() => navigation.goBack()} style={s.backBtn}>
-          <Icon name="arrow-left" size={24} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={s.title}>{cfg.title}</Text>
-      </View>
+      <ScreenHeader title={cfg?.title || 'Find Players'} />
 
       
 
@@ -207,7 +212,7 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
       <View style={s.searchWrap}>
         <View style={s.searchBox}>
           <Icon name="magnify" size={20} color={DS.textMuted} />
-          <TextInput
+          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
             style={s.searchInput}
             placeholder="Search by name, team or city…"
             placeholderTextColor={DS.textMuted}
@@ -215,7 +220,7 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
             onChangeText={setQuery} />
           
           {query.length > 0 &&
-          <TouchableOpacity hitSlop={8} onPress={() => setQuery('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setQuery('')}>
               <Icon name="close-circle" size={18} color={DS.textMuted} />
             </TouchableOpacity>
           }
@@ -244,18 +249,15 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
       {loading ?
       <ActivityIndicator style={{ marginTop: 40 }} color={DS.lime} /> :
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={data}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         keyExtractor={(it) => it.id}
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
         ListEmptyComponent={
-        <View style={s.empty}>
-              <Icon name="account-search-outline" size={56} color={DS.surfaceHighest} />
-              <Text style={s.emptyTitle}>No players found</Text>
-              <Text style={s.emptySub}>Try a different name or filter</Text>
-            </View>
+        <EmptyState icon="account-search-outline" title="No players found" subtitle="Try a different name or filter" />
         } />
 
       }

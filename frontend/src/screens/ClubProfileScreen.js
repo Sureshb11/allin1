@@ -1,6 +1,6 @@
 import { useFocusOrder } from '../utils/keyboard';
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import legendsApi from '../services/LegendsApi';
 
 
@@ -16,6 +16,8 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import { showToast } from '../components/Toast';
+import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
 const FIELDS = [
   { key: 'clubName', label: 'Club Name' }, { key: 'president', label: 'President' }, { key: 'secretary', label: 'Secretary' },
   { key: 'foundedYear', label: 'Founded Year', keyboard: 'numeric' }, { key: 'address', label: 'Address' },
@@ -66,8 +68,11 @@ const ClubProfileScreen = ({ navigation, route }) => {const DS = useTheme().colo
     } catch (e) {} finally {setLoading(false);}
   };
 
+  // Back asks before discarding edits (baseline re-taken once the club has loaded).
+  const { markSaved } = useUnsavedChangesGuard(profile, { ready: !loading });
+
   const handleSave = async () => {
-    if (!profile.clubName.trim()) return Alert.alert('Error', 'Club name is required');
+    if (!profile.clubName.trim()) return showToast('Club name is required', 'error');
     setSaving(true);
     try {
       const data = {
@@ -84,9 +89,9 @@ const ClubProfileScreen = ({ navigation, route }) => {const DS = useTheme().colo
         bio: profile.bio.trim() || undefined
       };
       const res = clubId ? await legendsApi.updateClub(clubId, data) : await legendsApi.createClub(data);
-      if (res.success) {Alert.alert('Success', 'Club profile saved!');navigation.goBack();} else
-      Alert.alert('Error', res.error || 'Failed to save');
-    } catch (e) {Alert.alert('Error', 'Something went wrong');} finally {setSaving(false);}
+      if (res.success) {showToast('Club profile saved!', 'success');markSaved();navigation.goBack();} else
+      showToast(res.error || 'Failed to save', 'error');
+    } catch (e) {showToast('Something went wrong', 'error');} finally {setSaving(false);}
   };
 
   if (loading) return <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}><ActivityIndicator size="large" color={DS.lime} /></View>;
@@ -95,7 +100,7 @@ const ClubProfileScreen = ({ navigation, route }) => {const DS = useTheme().colo
 
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container}>
       <View style={styles.form}>
         {FIELDS.map((f) =>
         <View key={f.key} style={styles.inputGroup}>

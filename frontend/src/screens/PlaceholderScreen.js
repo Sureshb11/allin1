@@ -7,6 +7,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 
 
+import ScreenHeader from '../components/ScreenHeader';
 const SCREEN_ICONS = {
   'Live Scores': 'scoreboard-outline',
   'My Matches': 'cricket',
@@ -19,7 +20,8 @@ const SCREEN_ICONS = {
   'Pavilion': 'stadium'
 };
 
-const PlaceholderScreen = ({ route, navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+const PlaceholderScreen = ({ route, navigation }) => {
+const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   // One screen behind eight routes — MatchDetail, TeamDetail, HelpFAQs,
   // ContactUs, ServicesProfile, QuizResult, VideoStreaming and
   // BadgeLeaderboardFilter — none of which set headerShown:false, so every one
@@ -32,15 +34,9 @@ const PlaceholderScreen = ({ route, navigation }) => {const DS = useTheme().colo
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{title}</Text>
-        <View style={styles.backBtn} />
-      </View>
+      <ScreenHeader title={title} />
 
       <View style={styles.body}>
         <View style={styles.iconRing}>

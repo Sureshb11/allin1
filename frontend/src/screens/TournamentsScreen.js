@@ -18,11 +18,11 @@ import { makeControls } from '../theme/controls';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useFilterSwipe } from '../utils/useFilterSwipe';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
-import BrandLogo from "../components/BrandLogo";
 import PressableScale from '../components/PressableScale';
 import { joinPolicy, effectiveStatus } from '../utils/tournamentPolicy';
 import FocusedImage from '../components/FocusedImage';
 
+import { fmtDate, fmtPrice } from '../utils/format';
 const FILTERS = ['All', 'Open', 'Ongoing', 'Completed'];
 // Matches and Teams label their filters with an icon too — same control, same
 // anatomy, so the three screens read as one app.
@@ -136,7 +136,7 @@ const getAlbumColor = (str) => {
 const DynamicFAB = ({ tabClear, onPress, DS }) => {
   return (
     <AnimatedPulse style={{ position: 'absolute', bottom: 24 + tabClear, right: 24, zIndex: 999 }}>
-      <TouchableOpacity 
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} 
         style={{
           width: 56,
           height: 56,
@@ -316,8 +316,8 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
             </View>
             {!!item.prize && (
               <View style={styles.cardStatItem}>
-                <Icon name="currency-inr" size={14} color={DS.textMuted} />
-                <Text style={styles.cardStatText}>{item.prize}</Text>
+                {/* fmtPrice adds the ₹ and Indian grouping (₹1,00,00,000, not 10000000) */}
+                <Text style={styles.cardStatText}>{isNaN(Number(item.prize)) ? item.prize : fmtPrice(item.prize)}</Text>
               </View>
             )}
           </View>
@@ -364,6 +364,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
 
 /* ── Main Screen ── */
 const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) => {
+
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
   const C = useThemedStyles(makeControls);
@@ -440,7 +441,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
           // fell back to the cricket-specific "T20" on non-cricket screens.
           description: t.format ? `${t.format} tournament at ${t.venue || 'TBD'}` : `Tournament at ${t.venue || 'TBD'}`,
           startDate: (t.startDate && !isNaN(new Date(t.startDate).getTime()))
-            ? new Date(t.startDate).toISOString().split('T')[0] : 'TBD',
+            ? fmtDate(t.startDate, { year: true }) : 'TBD',
           // The raw date too — effectiveStatus needs an instant, not a display
           // string, to tell whether the thing has started.
           startsAt:  t.startDate,
@@ -510,20 +511,11 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
 
   return (
     <View style={styles.container}>
-      {/* Brand header */}
-      {!inline && (
-        <View style={styles.brandHeader}>
-          <View>
-            <BrandLogo scale={0.75} />
-            <Text style={styles.brandSub}>ATHLETE HUB</Text>
-          </View>
-        </View>
-      )}
 
       {/* Parallax Header */}
       <Animated.View style={{
         position: 'absolute',
-        top: inline ? 0 : 88, // Below brand header
+        top: 0, // the shared stack header (or Pavilion, when inline) sits above
         left: 0,
         right: 0,
         zIndex: 5,
@@ -536,7 +528,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
         {/* Search */}
         <View style={[C.searchField, styles.searchRow]}>
           <Icon name="magnify" size={18} color={DS.textMuted} />
-          <TextInput
+          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
             style={C.searchFieldInput}
             placeholder="Find a tournament..."
             placeholderTextColor={DS.faint}
@@ -544,7 +536,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
             onChangeText={setSearchQuery}
           />
           {searchQuery.length > 0 && (
-            <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSearchQuery('')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
               <Icon name="close-circle" size={18} color={DS.faint} />
             </TouchableOpacity>
           )}
@@ -581,7 +573,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
           style={{ flex: 1 }}
           entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
         >
-      <Animated.FlatList
+      <Animated.FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={loading ? [1, 2, 3] : standard}
         keyExtractor={(item, index) => loading ? `skeleton-${index}` : item.id}
         contentContainerStyle={[styles.list, { paddingBottom: tabClear, paddingTop: 130 }]}
@@ -641,7 +633,12 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
 
 /* ── Styles ── */
 const makeStyles = (DS) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: DS.bg },
+  // overflow:hidden is load-bearing: the search/filter panel slides up to 80px
+  // ABOVE this container as you scroll (translateY → -80) and fades to opacity 0
+  // — but stayed touchable, so once the list was scrolled it sat invisibly over
+  // the Cricket tab's sub-tabs and header and swallowed every tap (bell, chat,
+  // MATCHES/TEAMS). Clipping stops both the drawing and the hit-testing there.
+  container: { flex: 1, backgroundColor: DS.bg, overflow: 'hidden' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.bg },
 
   /* Brand header */
@@ -846,10 +843,10 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   chipBtnText: { fontSize: 11, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.5 },
   chipBtnBlack: {
-    backgroundColor: '#000', borderRadius: 8, alignItems: 'center',
+    backgroundColor: DS.textPrimary, borderRadius: 8, alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 7,
   },
-  chipBtnTextBlack: { fontSize: 11, fontWeight: '800', color: DS.white, letterSpacing: 0.5 },
+  chipBtnTextBlack: { fontSize: 11, fontWeight: '800', color: DS.bg, letterSpacing: 0.5 },
 
   /* Empty */
   empty: { alignItems: 'center', paddingTop: 60, gap: 8 },

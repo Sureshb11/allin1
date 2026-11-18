@@ -143,6 +143,25 @@ new columns, or the deployed API 500s until it lands.
 ---
 
 ## Conventions
+- **Screen headers are standard.** Pushed screens use `src/components/ScreenHeader.js`
+  (back arrow 22pt, 20pt/800 title, optional subtitle + `right` slot, safe-area aware).
+  Screens with `headerShown: true` get it automatically via HomeStack's
+  `screenOptions.header` — set `headerTitle`, `headerSubtitle`, `headerRight`
+  (use `HeaderAction` for pills/icon buttons). Never draw a second title block under
+  it, and never pad a header with a fixed `paddingTop` — the component owns the inset.
+  Signature screens (auth, SportPicker, Profile, live Scoring/Scorecard,
+  TournamentDetail, Chat, Pavilion) keep their bespoke heroes on purpose.
+- Empty and loading states use `src/components/EmptyState.js`: `<EmptyState icon title subtitle action? compact? />`
+  (use `compact` inside cards) and `<LoadingState label? />` for full-screen loads. A screen that
+  hides the stack header keeps `<ScreenHeader/>` above its LoadingState so there's always a way back.
+- Edit/create forms guard against silent data loss with `src/utils/useUnsavedChangesGuard.js`:
+  `const { markSaved } = useUnsavedChangesGuard(formState, { ready: loaded })`, and call
+  `markSaved()` right before navigating away after a successful save.
+- Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
+  `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). For a "today" date sent to the API use
+  `localISODate()` — never `toISOString().split('T')[0]`, which is the UTC day (yesterday
+  before 05:30 IST).
+- Status bars follow the theme: `barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'}`.
 - Match the surrounding screen's style: heavy system font weights + letter-spacing
   stand in for the brand fonts (Anton/Archivo are not bundled).
 - Mock data is intentional in design-derived screens — wire to `LegendsApi` /

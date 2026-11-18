@@ -9,6 +9,8 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { SPACE, RADIUS, TYPE, TAP, shadow } from './create/tokens';
 import { useSheetAwareInput } from './create';
 
+import KeyboardSafe from './KeyboardSafe';
+import { fmtDate as fmtDateShared, fmtTime as fmtTimeShared } from '../utils/format';
 // Form primitives.
 //
 // Built for Create Tournament, which is ~60 inputs across ten sections — at that
@@ -170,7 +172,7 @@ export function Stepper({ label, required, value, onChange, min = 0, max = 999, 
     <View style={{ marginBottom: 14 }}>
       <Text style={s.groupLabel}>{label}{required ? ' *' : ''}</Text>
       <View style={[s.stepWrap, { borderColor: error ? DS.coral : DS.border }]}>
-        <TouchableOpacity style={s.stepBtn} onPress={() => set((n ?? min) - step)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Decrease" style={s.stepBtn} onPress={() => set((n ?? min) - step)} hitSlop={8}>
           <Icon name="minus" size={18} color={n == null || n <= min ? DS.textMuted : DS.textPrimary} />
         </TouchableOpacity>
         <SheetAwareInput
@@ -184,7 +186,7 @@ export function Stepper({ label, required, value, onChange, min = 0, max = 999, 
           selectionColor={DS.lime}
         />
         {!!suffix && <Text style={s.stepSuffix}>{suffix}</Text>}
-        <TouchableOpacity style={s.stepBtn} onPress={() => set((n ?? min - step) + step)} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" style={s.stepBtn} onPress={() => set((n ?? min - step) + step)} hitSlop={8}>
           <Icon name="plus" size={18} color={n != null && n >= max ? DS.textMuted : DS.textPrimary} />
         </TouchableOpacity>
       </View>
@@ -244,7 +246,7 @@ export function SelectField({ label, required, value, options, onChange, error, 
       </TouchableOpacity>
       <FieldNote error={error} hint={hint} />
 
-      <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}>
+      <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}><KeyboardSafe>
         <Pressable style={s.sheetBackdrop} onPress={() => setOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
@@ -257,7 +259,7 @@ export function SelectField({ label, required, value, options, onChange, error, 
                   A BottomSheetTextInput here would set shouldHandleKeyboardEvents
                   on the sheet BEHIND the modal, shifting it while you type in an
                   overlay that has nothing to do with it. */}
-              <TextInput
+              <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
                 style={s.searchInput}
                 value={q}
                 onChangeText={setQ}
@@ -267,7 +269,7 @@ export function SelectField({ label, required, value, options, onChange, error, 
                 autoFocus
               />
               {!!q && (
-                <TouchableOpacity onPress={() => setQ('')} hitSlop={8}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setQ('')} hitSlop={8}>
                   <Icon name="close-circle" size={16} color={DS.textMuted} />
                 </TouchableOpacity>
               )}
@@ -292,16 +294,14 @@ export function SelectField({ label, required, value, options, onChange, error, 
             }}
           />
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
     </View>
   );
 }
 
 /* ── Date / time ──────────────────────────────────────────────────────────── */
-const fmtDate = (d) =>
-  d ? new Date(d).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' }) : '';
-const fmtTime = (d) =>
-  d ? new Date(d).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+const fmtDate = (d) => fmtDateShared(d, { year: true });
+const fmtTime = (d) => fmtTimeShared(d);
 
 export function DateField({ label, required, value, onChange, mode = 'date', error, hint, minimumDate, clearable }) {
   const s = useThemedStyles(makeStyles);
@@ -320,7 +320,7 @@ export function DateField({ label, required, value, onChange, mode = 'date', err
           {shown || (mode === 'time' ? 'Pick a time' : 'Pick a date')}
         </Text>
         {clearable && !!value ? (
-          <TouchableOpacity onPress={() => onChange(null)} hitSlop={10}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => onChange(null)} hitSlop={10}>
             <Icon name="close-circle" size={16} color={DS.textMuted} />
           </TouchableOpacity>
         ) : null}
@@ -356,7 +356,7 @@ export function ImageField({ label, hint, uri, onPick, onClear, aspect = 1, busy
         {uri ? (
           <>
             <Image source={{ uri }} style={s.imageFill} resizeMode="cover" />
-            <TouchableOpacity style={s.imageClear} onPress={onClear} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={s.imageClear} onPress={onClear} hitSlop={8}>
               <Icon name="close" size={13} color={DS.onLime} />
             </TouchableOpacity>
           </>
@@ -396,10 +396,10 @@ export function ReorderList({ label, items, onChange, hint, renderMeta }) {
             <Text style={s.reorderLabel}>{typeof it === 'string' ? it : it.label}</Text>
             {!!renderMeta && <Text style={s.reorderMeta}>{renderMeta(it)}</Text>}
           </View>
-          <TouchableOpacity onPress={() => move(i, -1)} disabled={i === 0} hitSlop={6} style={s.reorderBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Move up" onPress={() => move(i, -1)} disabled={i === 0} hitSlop={6} style={s.reorderBtn}>
             <Icon name="chevron-up" size={18} color={i === 0 ? DS.faint : DS.textVariant} />
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => move(i, 1)} disabled={i === items.length - 1} hitSlop={6} style={s.reorderBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Move down" onPress={() => move(i, 1)} disabled={i === items.length - 1} hitSlop={6} style={s.reorderBtn}>
             <Icon name="chevron-down" size={18} color={i === items.length - 1 ? DS.faint : DS.textVariant} />
           </TouchableOpacity>
         </View>

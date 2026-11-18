@@ -12,13 +12,15 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import PlayerAvatar from '../components/PlayerAvatar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import EmptyState from '../components/EmptyState';
+import { fmtDate, fmtTime } from '../utils/format';
 const POLL_MS = 3000;
 // Two messages from the same person inside this window read as one turn in the
 // conversation, so only the first carries an avatar and a name.
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 
 const getTime = (msg) => {
-  try { return new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+  try { return fmtTime(msg.createdAt); }
   catch { return ''; }
 };
 
@@ -36,7 +38,7 @@ const dayLabel = (iso) => {
   const same = (a, b) => a.toDateString() === b.toDateString();
   if (same(d, today)) return 'Today';
   if (same(d, yest)) return 'Yesterday';
-  return d.toLocaleDateString([], { day: 'numeric', month: 'short', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+  return fmtDate(d);   // year shown only when it isn't this year
 };
 
 // What kind of room this is, for the header subtitle. Was hardcoded "Team chat"
@@ -468,10 +470,10 @@ const ChatScreen = ({ route, navigation }) => {
       // subtracts it a second time and the composer ends up half off-screen.
       // iOS does not resize, so it still needs 'padding'.
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
       <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
           <Icon name="arrow-left" size={22} color={DS.textPrimary} />
         </TouchableOpacity>
         <View style={styles.chatAvatarWrap}>
@@ -484,7 +486,7 @@ const ChatScreen = ({ route, navigation }) => {
       </View>
 
       <View style={{ flex: 1 }}>
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           ref={listRef}
           data={rows}
           keyExtractor={(item) => item.id}
@@ -534,11 +536,7 @@ const ChatScreen = ({ route, navigation }) => {
           }}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <Icon name="message-text-outline" size={48} color={DS.surfaceHighest} />
-              <Text style={styles.emptyStateTitle}>No messages yet</Text>
-              <Text style={styles.emptyStateSub}>Say hello to start the conversation.</Text>
-            </View>
+            <EmptyState icon="message-text-outline" title="No messages yet" subtitle="Say hello to start the conversation." />
           } />
 
         {/* Jump back down, with a count of what arrived while you were reading up. */}
@@ -561,7 +559,7 @@ const ChatScreen = ({ route, navigation }) => {
           <View style={styles.pollSheet}>
             <View style={styles.pollSheetHead}>
               <Text style={styles.pollSheetTitle}>New poll</Text>
-              <TouchableOpacity onPress={() => { setPollOpen(false); resetPoll(); }} hitSlop={10}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => { setPollOpen(false); resetPoll(); }} hitSlop={10}>
                 <Icon name="close" size={20} color={DS.textMuted} />
               </TouchableOpacity>
             </View>
@@ -587,7 +585,7 @@ const ChatScreen = ({ route, navigation }) => {
                 {/* Only past the two a poll needs — removing one of two leaves
                     a poll that cannot be posted. */}
                 {pollOpts.length > 2 && (
-                  <TouchableOpacity hitSlop={8} onPress={() => setPollOpts((prev) => prev.filter((_, j) => j !== i))}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setPollOpts((prev) => prev.filter((_, j) => j !== i))}>
                     <Icon name="close-circle-outline" size={19} color={DS.textMuted} />
                   </TouchableOpacity>
                 )}
@@ -651,7 +649,7 @@ const ChatScreen = ({ route, navigation }) => {
           multiline
           maxLength={2000} />
 
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Send" hitSlop={8}
           style={[styles.sendBtn, (!newMessage.trim() || sending) && styles.sendBtnDisabled]}
           onPress={sendMessage}
           disabled={!newMessage.trim() || sending}>

@@ -25,9 +25,10 @@ import { getSelectedSport, setSelectedSport } from '../utils/selectedSport';
 import { needsPlayerSetup } from '../utils/playerSetup';
 import { isSportLive } from '../sports';
 import { rawSportColor, sportColor } from '../sports/colors';
-import { useTheme, useThemedStyles, useArenaColors } from '../theme/ThemeContext';
+import { useTheme, useThemedStyles, useArenaColors, readableOn } from '../theme/ThemeContext';
 import BrandLogo from '../components/BrandLogo';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const { width: SW } = Dimensions.get('window');
 
 // ── ARENA palette (from design_handoff_arena/app/data.jsx) ──────────────────
@@ -278,7 +279,8 @@ const initialArena = () => {
   return cell ? { id: cell.id, pan: { x: -cell.x, y: -cell.y } } : { id: 'cricket', pan: { x: 0, y: 0 } };
 };
 
-export default function SportPickerScreen({ navigation }) {const A = useArenaColors();const s = useThemedStyles(makeS);const me = useCurrentUser();
+export default function SportPickerScreen({ navigation }) {
+  const insets = useSafeAreaInsets();const A = useArenaColors();const s = useThemedStyles(makeS);const me = useCurrentUser();
   const { toggle, isDark } = useTheme();
   const initial = useRef(initialArena()).current;
   const [panOff, setPanOff] = useState(initial.pan);
@@ -607,14 +609,14 @@ export default function SportPickerScreen({ navigation }) {const A = useArenaCol
       </Svg>
 
       {/* ── TOP BAR ── */}
-      <View style={s.topBar}>
+      <View style={[s.topBar, { paddingTop: insets.top + 8 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
           {/* The brand logo adopts the currently focused sport's color or universal lime */}
           <BrandLogo scale={0.8} textColor={A.ink} badgeColor={moodInk} />
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Switch theme" hitSlop={8}
             style={s.avatar}
             activeOpacity={0.8}
             onPress={toggle}
@@ -775,12 +777,14 @@ export default function SportPickerScreen({ navigation }) {const A = useArenaCol
               if (focusLive) return routeSport(focus);
               showComingSoon(focus);
             }}>
-            <Text style={[s.startSolidTxt, !focusLive && s.startSoonTxt]}
+            {/* Text follows the button colour: white on the light-mode deep tones, black on
+                the bright dark-mode ones (white on bright green read at ~2:1). */}
+            <Text style={[s.startSolidTxt, focusLive && { color: readableOn(moodInk) }, !focusLive && s.startSoonTxt]}
               numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
               {focusLive ? `PLAY ${focus.name.toUpperCase()}` : 'ALMOST MATCH-READY'}
             </Text>
             <Icon name={focusLive ? 'play' : 'progress-wrench'} size={20}
-              color={focusLive ? '#ffffff' : A.textMuted} />
+              color={focusLive ? readableOn(moodInk) : A.textMuted} />
           </TouchableOpacity>
         </Animated.View>
       </View>

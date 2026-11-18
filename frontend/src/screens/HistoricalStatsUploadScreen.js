@@ -81,7 +81,7 @@ export default function HistoricalStatsUploadScreen({ navigation, route }) {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
       
       <View style={s.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <Icon name="chevron-left" size={26} color={DS.textPrimary} />
         </TouchableOpacity>
       </View>
@@ -108,7 +108,7 @@ export default function HistoricalStatsUploadScreen({ navigation, route }) {
               {imageUris.map((img, index) => (
                 <View key={index} style={s.previewWrapper}>
                   <Image source={{ uri: img.uri }} style={s.previewImage} resizeMode="cover" />
-                  <TouchableOpacity style={s.removeBtn} onPress={() => removeImage(index)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={s.removeBtn} onPress={() => removeImage(index)}>
                     <Icon name="close" size={16} color="#fff" />
                   </TouchableOpacity>
                 </View>

@@ -12,6 +12,7 @@ import SportSwitcher from '../../../components/SportSwitcher';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
 
+import EmptyState from '../../../components/EmptyState';
 export default function RummyHomeScreen({ navigation }) {
   const C = useTheme().colors;
   // Rummy/Arena screens use the brighter lime accent (per the design system).
@@ -93,7 +94,7 @@ export default function RummyHomeScreen({ navigation }) {
             returnKeyType="done"
             blurOnSubmit={false}
           />
-          <TouchableOpacity style={[s.addBtn, (!newPlayer.trim() || adding) && { opacity: 0.5 }]} onPress={addPlayer} disabled={!newPlayer.trim() || adding}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} style={[s.addBtn, (!newPlayer.trim() || adding) && { opacity: 0.5 }]} onPress={addPlayer} disabled={!newPlayer.trim() || adding}>
             <Icon name="plus" size={22} color={A.navy0} />
           </TouchableOpacity>
         </View>
@@ -103,7 +104,7 @@ export default function RummyHomeScreen({ navigation }) {
           <View style={s.chips}>
             {roster.map((p) => (
               <TouchableOpacity key={p.id} style={s.chip} activeOpacity={0.7} onPress={() => removePlayer(p.id)}>
-                <Text style={s.chipTxt}>{p.name}</Text>
+                <Text numberOfLines={1} style={s.chipTxt}>{p.name}</Text>
                 <Icon name="close" size={14} color={A.inkDim} />
               </TouchableOpacity>
             ))}
@@ -114,10 +115,7 @@ export default function RummyHomeScreen({ navigation }) {
         {loading ? (
           <ActivityIndicator style={{ marginTop: 24 }} color={A.lime} />
         ) : games.length === 0 ? (
-          <View style={s.empty}>
-            <Icon name="cards-playing-outline" size={44} color={A.faint} />
-            <Text style={s.emptyTxt}>No games yet. Start one above.</Text>
-          </View>
+          <EmptyState icon="cards-playing-outline" title="No games yet. Start one above." />
         ) : (
           games.map((g) => (
             <TouchableOpacity key={g.id} style={s.gameCard} activeOpacity={0.85}
@@ -129,7 +127,7 @@ export default function RummyHomeScreen({ navigation }) {
                 </Text>
               </View>
               {g.winner
-                ? <View style={s.wonPill}><Icon name="trophy" size={12} color={A.navy0} /><Text style={s.wonTxt}>{g.winner.name}</Text></View>
+                ? <View style={s.wonPill}><Icon name="trophy" size={12} color={A.navy0} /><Text numberOfLines={1} style={s.wonTxt}>{g.winner.name}</Text></View>
                 : <View style={s.livePill}><Text style={s.liveTxt}>ACTIVE</Text></View>}
             </TouchableOpacity>
           ))

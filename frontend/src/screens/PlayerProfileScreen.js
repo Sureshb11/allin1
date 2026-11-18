@@ -11,6 +11,7 @@ import { showToast } from '../components/Toast';
 import { useCurrentUser } from '../utils/currentUser';
 import { roleLabel } from '../utils/squadOrder';
 
+import EmptyState from '../components/EmptyState';
 // A player's career, opened from Rankings.
 //
 // It draws the SAME board as My Stats (components/CareerBoard) off the SAME
@@ -232,7 +233,7 @@ export default function PlayerProfileScreen({ route, navigation }) {
       {/* Hero — who this is, and why you opened them */}
       <View style={styles.hero}>
         {navigation && (
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
             <Icon name="arrow-left" size={22} color={DS.textPrimary} />
           </TouchableOpacity>
         )}
@@ -308,15 +309,9 @@ export default function PlayerProfileScreen({ route, navigation }) {
           {loading ? (
             <BoardSkeleton DS={DS} />
           ) : (career?.status === 'NOT_AVAILABLE' || career?.status === 'INSUFFICIENT_DATA') || !hasCareer(stats, sportId) ? (
-            <View style={styles.empty}>
-              <Icon name="chart-line" size={44} color={DS.textMuted} />
-              <Text style={styles.emptyTitle}>
-                {career?.status === 'NOT_AVAILABLE' ? 'Statistics not available yet' 
+            <EmptyState icon="chart-line" title={career?.status === 'NOT_AVAILABLE' ? 'Statistics not available yet' 
                  : career?.status === 'INSUFFICIENT_DATA' ? 'Not enough match data' 
-                 : 'No career numbers yet'}
-              </Text>
-              <Text style={styles.emptySub}>{name} hasn't played a scored match on Local Legends.</Text>
-            </View>
+                 : 'No career numbers yet'} subtitle={`${name} hasn't played a scored match on Local Legends.`} />
           ) : (
             <CareerBoard stats={stats} sportId={sportId} navigation={navigation} />
           )}

@@ -61,10 +61,10 @@ export default function MyCricketScreen({ navigation }) {
           <Text style={styles.brandText}>{firstName}</Text>
         </View>
         <View style={styles.heroRight}>
-          <TouchableOpacity style={styles.headerBtn} onPress={() => navigation.navigate('Notification')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Notifications" hitSlop={8} style={styles.headerBtn} onPress={() => navigation.navigate('Notification')}>
             <Icon name="bell-outline" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
-          <TouchableOpacity style={[styles.headerBtn, { paddingLeft: 12 }]} onPress={() => navigation.navigate('ProfileTab')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Profile" hitSlop={8} style={[styles.headerBtn, { paddingLeft: 12 }]} onPress={() => navigation.navigate('ProfileTab')}>
             <Icon name="account-circle-outline" size={26} color={DS.textPrimary} />
           </TouchableOpacity>
         </View>

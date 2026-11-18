@@ -13,11 +13,21 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import AnimatedCricketBall from '../components/CricketBall/AnimatedBall';
 import WicketBall from '../components/CricketBall/WicketBall';
 import WicketVideo from '../components/CricketBall/WicketVideo';
+import { PALETTES } from '../theme/ThemeContext';
 
+// Each ground is one of the app's real palettes, so the ball is judged against
+// exactly what users see (these used to be hand-picked colours that had drifted
+// from ThemeContext).
+const ground = (id, label, p) => ({
+  id, label, bg: p.bg, ink: p.textPrimary, mut: p.textMuted,
+  // sunlight has no fills by design; give the chips a hairline-free grey so the
+  // switcher stays visible on its pure-white page.
+  card: p.mode === 'sunlight' ? '#eeeeee' : p.surfaceHigh,
+});
 const GROUNDS = [
-  { id: 'stadium',  label: 'Stadium',  bg: '#0a0e18', ink: '#e8ecf8', mut: '#8b93a8', card: '#12182a' },
-  { id: 'light',    label: 'App light', bg: '#f2f4f9', ink: '#101523', mut: '#5c6375', card: '#ffffff' },
-  { id: 'sunlight', label: '☀ Sunlight', bg: '#ffffff', ink: '#1a1d26', mut: '#7a7f8c', card: '#f4f5f8' },
+  ground('stadium',  'Stadium',    PALETTES.dark),
+  ground('light',    'App light',  PALETTES.light),
+  ground('sunlight', '☀ Sunlight', PALETTES.sunlight),
 ];
 
 export default function BallLabScreen({ navigation }) {
@@ -34,7 +44,7 @@ export default function BallLabScreen({ navigation }) {
     <View style={s.root}>
       <StatusBar barStyle={g.id === 'stadium' ? 'light-content' : 'dark-content'} backgroundColor={g.bg} />
       <View style={s.top}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={10}>
           <Icon name="arrow-left" size={22} color={g.ink} />
         </TouchableOpacity>
         <Text style={s.title}>BALL LAB</Text>

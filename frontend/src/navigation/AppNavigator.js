@@ -58,6 +58,7 @@ import PavilionScreen from '../screens/PavilionScreen';
 import PostsListScreen from '../screens/PostsListScreen';
 import FollowListScreen from '../screens/FollowListScreen';
 import GroundDetailScreen from '../screens/GroundDetailScreen';
+import { NavScreenHeader } from '../components/ScreenHeader';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -75,7 +76,12 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
   const feedForSport = 'Feed';
   const initial = initialRouteName || feedForSport;
   return (
-  <Stack.Navigator initialRouteName={initial}>
+  <Stack.Navigator
+    initialRouteName={initial}
+    // Every screen that shows a stack header gets the shared ScreenHeader, so
+    // the 15 native-header screens match the custom ones (title size, back
+    // arrow, safe-area spacing) instead of the platform default.
+    screenOptions={{ header: (props) => <NavScreenHeader {...props} /> }}>
     {/* Match stats (score / period breakdown / cards / corners) for event sports */}
     <Stack.Screen
       name="MatchStats"

@@ -237,6 +237,11 @@ const relLum = (hex) => {
   const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   return 0.299 * r + 0.587 * g + 0.114 * b;
 };
+/** Black or white — whichever reads on this background (perceived luminance). */
+export function readableOn(hex) {
+  if (typeof hex !== "string" || !/^#?[0-9a-f]{6}$/i.test(hex.trim())) return "#ffffff";
+  return relLum(hex.trim()) > 0.5 ? "#000000" : "#ffffff";
+}
 const mix = (hex, target, t) => {
   const h = hex.replace('#', ''); const to2 = (v) => Math.round(v).toString(16).padStart(2, '0');
   const px = (i) => parseInt(h.slice(i, i + 2), 16);

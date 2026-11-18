@@ -1,6 +1,5 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, TextInput, Alert, Image } from
+import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, TextInput, Image } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -20,6 +19,9 @@ import { getSelectedSport } from '../utils/selectedSport';
 
 
 
+import { showToast } from '../components/Toast';
+import { HeaderAction } from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
 function ProductCard({ item, onPress }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity style={styles.productCard} onPress={onPress} activeOpacity={0.85}>
@@ -60,13 +62,17 @@ function ProductCard({ item, onPress }) {const DS = useTheme().colors;const styl
 
 }
 
-const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+const MarketPlaceScreen = ({ navigation }) => {
+  const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Marketplace',
+      // Sell lives in the shared header now; the old hero repeated the title
+      // under the stack header.
+      headerRight: () => <HeaderAction icon="plus" label="Sell" onPress={() => navigation.navigate('CreateProduct')} />,
     });
   }, [navigation]);
   const [products, setProducts] = useState([]);
@@ -77,6 +83,13 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
 
   useEffect(() => {loadData();}, []);
 
+  // Pull-to-refresh re-runs the same loader without swapping the list for the
+  // full-screen loading state.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await loadData(); } finally { setRefreshing(false); }
+  };
   const loadData = async () => {
     try {
       const [pRes, cRes] = await Promise.all([
@@ -85,7 +98,7 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
       );
       if (pRes.success) setProducts(pRes.data);
       if (cRes.success) setCategories(cRes.data);
-    } catch {Alert.alert('Error', 'Failed to load marketplace');} finally
+    } catch {showToast('Failed to load marketplace', 'error');} finally
     {setLoading(false);}
   };
 
@@ -100,20 +113,11 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
 
   return (
     <View style={styles.container}>
-      {/* Hero */}
-      <View style={styles.hero}>
-        <Icon name="shopping" size={20} color={DS.lime} />
-        <Text style={styles.heroTitle}>Marketplace</Text>
-        <TouchableOpacity style={styles.sellPill} onPress={() => navigation.navigate('CreateProduct')}>
-          <Icon name="plus" size={14} color={DS.bg} />
-          <Text style={styles.sellPillText}>Sell</Text>
-        </TouchableOpacity>
-      </View>
 
       {/* Search */}
       <View style={styles.searchWrap}>
         <Icon name="magnify" size={18} color={DS.textMuted} />
-        <TextInput
+        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
           style={styles.searchInput}
           placeholder="Search cricket gear, services..."
           placeholderTextColor={DS.textMuted}
@@ -121,7 +125,7 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
           onChangeText={setSearchQuery} />
         
         {searchQuery.length > 0 &&
-        <TouchableOpacity onPress={() => setSearchQuery('')}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setSearchQuery('')}>
             <Icon name="close-circle" size={18} color={DS.textMuted} />
           </TouchableOpacity>
         }
@@ -139,7 +143,7 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
           style={[styles.chip, selectedCategory === item.id && styles.chipActive]}
           onPress={() => setSelectedCategory(item.id)}>
           
-            <Text style={[styles.chipText, selectedCategory === item.id && styles.chipTextActive]}>
+            <Text numberOfLines={1} style={[styles.chipText, selectedCategory === item.id && styles.chipTextActive]}>
               {item.name}
             </Text>
           </TouchableOpacity>
@@ -147,8 +151,9 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
       
 
       {/* Products grid */}
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={filtered}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         keyExtractor={(item) => item.id}
         numColumns={2}
         contentContainerStyle={styles.grid}
@@ -161,11 +166,7 @@ const MarketPlaceScreen = ({ navigation }) => {const DS = useTheme().colors;cons
 
         }
         ListEmptyComponent={
-        <View style={styles.empty}>
-            <Icon name="shopping-outline" size={52} color={DS.textMuted} />
-            <Text style={styles.emptyTitle}>{searchQuery ? 'No results found' : 'No products yet'}</Text>
-            <Text style={styles.emptySub}>Be the first to list cricket gear</Text>
-          </View>
+        <EmptyState icon="shopping-outline" title={searchQuery ? 'No results found' : 'No products yet'} subtitle="Be the first to list cricket gear" />
         } />
       
     </View>);

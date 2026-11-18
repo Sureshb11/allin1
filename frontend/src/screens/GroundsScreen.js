@@ -34,6 +34,9 @@ import { listSports, sportMeta } from '../sports';
 import { getGroundConfig, AMENITY_OPTIONS } from '../sports/grounds';
 import { getSelectedSport } from '../utils/selectedSport';
 
+import { showToast } from '../components/Toast';
+import KeyboardSafe from '../components/KeyboardSafe';
+import { fmtPrice } from '../utils/format';
 // Module scope, not inside the skeleton's render body. Declared there it was a
 // new component type every render, so React remounted every bar instead of
 // updating it — which restarts the shimmer, so the one continuous sweep this
@@ -139,7 +142,7 @@ const FilterBar = ({ query, setQuery, activeType, setActiveType, counts, pagerGe
       {/* Search Bar */}
       <View style={styles.searchBox}>
         <Icon name="magnify" size={20} color={DS.textMuted} />
-        <TextInput
+        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
           placeholder="Search for venue..."
           value={query}
           onChangeText={setQuery}
@@ -147,7 +150,7 @@ const FilterBar = ({ query, setQuery, activeType, setActiveType, counts, pagerGe
           placeholderTextColor={DS.textMuted}
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={() => setQuery('')}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setQuery('')}>
             <Icon name="close-circle" size={20} color={DS.textMuted} />
           </TouchableOpacity>
         )}
@@ -279,7 +282,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
               <Text style={{ color: DS.textMuted, fontSize: 12, fontWeight: '600' }}>{typeStr}</Text>
             </View>
             <Text style={{ color: DS.textMuted, fontSize: 14, marginHorizontal: 8 }}>•</Text>
-            <Text style={{ color: DS.textMuted, fontSize: 14, fontWeight: '600' }}>₹ {ground.price || 250} / 👤</Text>
+            <Text style={{ color: DS.textMuted, fontSize: 14, fontWeight: '600' }}>{fmtPrice(ground.price || 250)} / 👤</Text>
             {ground.distance !== undefined && (
               <>
                 <Text style={{ color: DS.textMuted, fontSize: 14, marginHorizontal: 8 }}>•</Text>
@@ -392,7 +395,7 @@ const GroundsMap = ({ grounds, onAddRequest, onGroundPress, DS, P }) => {
               onCalloutPress={() => onGroundPress(g.id)}
             >
               <View style={{ backgroundColor: '#FFF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: '#DDD', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: {width: 0, height: 4}, elevation: 5 }}>
-                <Text style={{ color: '#000', fontWeight: '800', fontSize: 14 }}>₹{g.price || 500}</Text>
+                <Text style={{ color: '#000', fontWeight: '800', fontSize: 14 }}>{fmtPrice(g.price || 500)}</Text>
               </View>
             </Marker>
           );
@@ -412,7 +415,7 @@ const AdminReviewModal = ({ ground, submitter, visible, onClose, onApprove, onRe
       <View style={{ flex: 1, backgroundColor: DS.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderColor: DS.border }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: DS.textPrimary }}>Review Ground</Text>
-          <TouchableOpacity onPress={onClose}><Icon name="close" size={24} color={DS.textPrimary} /></TouchableOpacity>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={onClose}><Icon name="close" size={24} color={DS.textPrimary} /></TouchableOpacity>
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16 }}>
           <Text style={{ fontSize: 24, fontWeight: '800', color: DS.textPrimary }}>{ground.name}</Text>
@@ -433,7 +436,7 @@ const AdminReviewModal = ({ ground, submitter, visible, onClose, onApprove, onRe
             {ground.sports && ground.sports.length > 0 ? ground.sports.map(gs => (
               <View key={gs.sport} style={{ marginTop: 8, padding: 8, backgroundColor: DS.bg, borderRadius: 8 }}>
                 <Text style={{ fontSize: 16, fontWeight: '600', color: DS.textPrimary, textTransform: 'capitalize' }}>{gs.sport}</Text>
-                {gs.pricePerHour > 0 && <Text style={{ fontSize: 14, color: DS.textMuted }}>Price: ₹{gs.pricePerHour}/hr</Text>}
+                {gs.pricePerHour > 0 && <Text style={{ fontSize: 14, color: DS.textMuted }}>Price: {fmtPrice(gs.pricePerHour)}/hr</Text>}
                 {gs.courtCount > 0 && <Text style={{ fontSize: 14, color: DS.textMuted }}>Courts: {gs.courtCount}</Text>}
               </View>
             )) : <Text style={{ color: DS.textMuted, marginTop: 4 }}>Legacy config (no GroundSport setup)</Text>}
@@ -481,7 +484,7 @@ const AdminReviewModal = ({ ground, submitter, visible, onClose, onApprove, onRe
               <Text style={{ color: DS.textPrimary, fontWeight: '700', textAlign: 'center' }}>Suspend</Text>
             </TouchableOpacity>
             <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.lime, flex: 1, marginLeft: 8 }]} onPress={() => onApprove(ground.id)}>
-              <Text style={{ color: '#000', fontWeight: '700', textAlign: 'center' }}>Approve</Text>
+              <Text style={{ color: DS.onLime, fontWeight: '700', textAlign: 'center' }}>Approve</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -565,6 +568,7 @@ const GroundField = ({ label, value, onChangeText, placeholder, multiline, keybo
 // thing without hiding two thirds of the form behind a button, and the fields
 // are the ones the design brief lists rather than the twenty the wizard grew.
 const SportConfigSection = ({ sport, configDef, state, updateState }) => {
+  const DS = useTheme().colors;
   const meta = sportMeta(sport);
   const fields = configDef.fields || [];
   
@@ -609,7 +613,7 @@ const SportConfigSection = ({ sport, configDef, state, updateState }) => {
       
       {configDef.pricingUnits && configDef.pricingUnits.length > 0 && (
         <View style={{ marginTop: 16 }}>
-          <Text style={{ fontWeight: '600', marginBottom: 8, color: '#333' }}>Pricing</Text>
+          <Text style={{ fontWeight: '600', marginBottom: 8, color: DS.textPrimary }}>Pricing</Text>
           <View style={{ flexDirection: 'row', gap: 16 }}>
             <View style={{ flex: 1 }}>
               <TextField label="Amount" value={state.priceAmount} onChangeText={(v) => updateState(sport, 'priceAmount', v)} keyboardType="numeric" placeholder="e.g. 500" />
@@ -993,7 +997,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
   }, [fetchGrounds]);
 
   const toggleFav = async (id) => {
-    if (!user) return Alert.alert('Login Required', 'Please login to favourite grounds.');
+    if (!user) return showToast('Please login to favourite grounds.', 'error', 3400, { title: 'Login Required' });
     const newFavs = new Set(favs);
     if (newFavs.has(id)) newFavs.delete(id);
     else newFavs.add(id);
@@ -1003,7 +1007,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
     if (!res.success) {
       const revertFavs = new Set(favs);
       setFavs(revertFavs);
-      Alert.alert('Error', 'Failed to update favourite');
+      showToast('Failed to update favourite', 'error');
     }
   };
 
@@ -1025,21 +1029,21 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
       setAdminRequests(prev => prev.filter(g => g.id !== id));
       setPendingRequests(prev => Math.max(0, prev - 1));
       setReviewGround(null);
-      Alert.alert('Approved', 'Ground has been approved and is now live.');
+      showToast('Ground has been approved and is now live.', 'success', 3400, { title: 'Approved' });
     } else {
-      Alert.alert('Error', res.error || 'Failed to approve ground.');
+      showToast(res.error || 'Failed to approve ground.', 'error');
     }
   };
 
   const handleReject = async (id) => {
     Alert.prompt('Reject Ground', 'Reason for rejection:', async (reason) => {
-      if (!reason) return Alert.alert('Error', 'Reason is required');
+      if (!reason) return showToast('Reason is required', 'error');
       const res = await LegendsApi.rejectGround(id, reason);
       if (res.success) {
         setAdminRequests(prev => prev.filter(g => g.id !== id));
         setPendingRequests(prev => Math.max(0, prev - 1));
         setReviewGround(null);
-        Alert.alert('Rejected', 'Ground has been rejected.');
+        showToast('Ground has been rejected.', 'success', 3400, { title: 'Rejected' });
       }
     });
   };
@@ -1052,32 +1056,32 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
         setReviewGround(prev => ({ ...prev, bookingEnabled: enabled }));
       }
     } else {
-      Alert.alert('Could not change bookings', res.error || 'Please try again.');
+      showToast(res.error || 'Please try again.', 'error', 3400, { title: 'Could not change bookings' });
     }
   };
 
   const handleRequestChanges = async (id) => {
     Alert.prompt('Request Changes', 'Reason for changes:', async (reason) => {
-      if (!reason) return Alert.alert('Error', 'Reason is required');
+      if (!reason) return showToast('Reason is required', 'error');
       const res = await LegendsApi.requestGroundChanges(id, reason);
       if (res.success) {
         setAdminRequests(prev => prev.filter(g => g.id !== id));
         setPendingRequests(prev => Math.max(0, prev - 1));
         setReviewGround(null);
-        Alert.alert('Changes Requested', 'The owner has been notified.');
+        showToast('The owner has been notified.', 'success', 3400, { title: 'Changes Requested' });
       }
     });
   };
 
   const handleSuspend = async (id) => {
     Alert.prompt('Suspend Ground', 'Reason for suspension:', async (reason) => {
-      if (!reason) return Alert.alert('Error', 'Reason is required');
+      if (!reason) return showToast('Reason is required', 'error');
       const res = await LegendsApi.suspendGround(id, reason);
       if (res.success) {
         setAdminRequests(prev => prev.filter(g => g.id !== id));
         setPendingRequests(prev => Math.max(0, prev - 1));
         setReviewGround(null);
-        Alert.alert('Suspended', 'Ground has been suspended and removed from public view.');
+        showToast('Ground has been suspended and removed from public view.', 'success', 3400, { title: 'Suspended' });
       }
     });
   };
@@ -1085,11 +1089,11 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
   const handleFormSubmit = async (data) => {
     const res = await LegendsApi.submitGroundRequest(data);
     if (res.success) {
-      Alert.alert('Success', 'Ground request submitted for review.');
+      showToast('Ground request submitted for review.', 'success');
       closeAddGround();
       setMapLocation(null);
     } else {
-      Alert.alert('Error', res.error || 'Failed to submit');
+      showToast(res.error || 'Failed to submit', 'error');
     }
   };
 
@@ -1120,7 +1124,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
     return (
       <View style={styles.container}>
         <View style={styles.headerRow}>
-          <TouchableOpacity onPress={() => { setViewState('list'); fetchGrounds(); }} style={styles.backBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => { setViewState('list'); fetchGrounds(); }} style={styles.backBtn}>
             <Icon name="arrow-left" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.title}>{adminScope === 'all' ? 'All Grounds' : 'Review Requests'}</Text>
@@ -1142,7 +1146,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
             </TouchableOpacity>
           ))}
         </View>
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           data={adminRequests}
           keyExtractor={i => i.id}
           renderItem={({item}) => (
@@ -1230,7 +1234,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
             style={{ flex: 1 }}
             entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}
           >
-            <Animated.FlatList
+            <Animated.FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               data={grounds}
               keyExtractor={item => item.id}
               contentContainerStyle={[styles.listContainer, { paddingTop: headerHeight + 10, paddingBottom: tabClear + 100 }]}
@@ -1295,7 +1299,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
           correctable when the guess would have been wrong, and is the only
           option at all for someone who wants to browse a town they are not
           standing in. */}
-      <Modal visible={placeEditor} transparent animationType="fade" onRequestClose={() => setPlaceEditor(false)}>
+      <Modal visible={placeEditor} transparent animationType="fade" onRequestClose={() => setPlaceEditor(false)}><KeyboardSafe>
         <Pressable style={styles.placeBackdrop} onPress={() => setPlaceEditor(false)} />
         <View style={styles.placeSheet}>
           <Text style={styles.placeTitle}>Your location</Text>
@@ -1328,7 +1332,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
 
     </View>
   );

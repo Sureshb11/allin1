@@ -9,6 +9,7 @@ import PlayerAvatar from '../components/PlayerAvatar';
 import { useDockLock } from '../components/AutoHideTabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import EmptyState from '../components/EmptyState';
 // Rooms are grouped by where the conversation came from. ChatRoom.type carries
 // it: 'scout' for a Scout connection, 'team' for a squad room, 'tournament' for
 // a tournament entry. Anything else falls into Direct.
@@ -149,7 +150,7 @@ export default function ChatsScreen({ navigation }) {
     // everywhere else and each screen supplies its own, so the default header
     // would have been a light system bar sitting in a dark app.
     <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-      <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
         <Icon name="arrow-left" size={22} color={DS.textPrimary} />
       </TouchableOpacity>
       <Text style={styles.heroTitle}>Chats</Text>
@@ -179,11 +180,7 @@ export default function ChatsScreen({ navigation }) {
       contentContainerStyle={[styles.list, { paddingBottom: 16 }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
       ListEmptyComponent={
-        <View style={styles.empty}>
-          <Icon name="message-outline" size={44} color={DS.surfaceHighest} />
-          <Text style={styles.emptyText}>No chats yet</Text>
-          <Text style={styles.emptySub}>Connect with someone on Scout, or join a team.</Text>
-        </View>
+        <EmptyState icon="message-outline" title="No chats yet" subtitle="Connect with someone on Scout, or join a team." />
       }
     />
     </View>

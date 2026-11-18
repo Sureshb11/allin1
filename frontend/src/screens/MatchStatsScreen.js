@@ -14,6 +14,7 @@ import { teamNamePairStyle } from '../utils/teamNameSize';
 
 
 
+import ScreenHeader from '../components/ScreenHeader';
 const teamName = (t) => (typeof t === 'string' ? t : t?.name) || 'Team';
 
 // team1 vs team2 comparison row
@@ -49,7 +50,8 @@ const summarizePlayer = (p) =>
     .map(([k, v]) => `${v} ${PLAYER_STAT_LABELS[k] || k}`)
     .join(' · ');
 
-export default function MatchStatsScreen({ navigation, route }) {const A = useArenaColors();const s = useThemedStyles(makeS);
+export default function MatchStatsScreen({ navigation, route }) {
+const A = useArenaColors();const s = useThemedStyles(makeS);
   const { matchId, sportName = 'Match' } = route.params || {};
   const [stats, setStats] = useState(null);
   const statusRef = useRef(null);   // latest match status, so the poll can stop once done
@@ -129,13 +131,8 @@ export default function MatchStatsScreen({ navigation, route }) {const A = useAr
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor={A.bg} />
-      <View style={s.header}>
-        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="chevron-left" size={26} color={A.ink} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>{sportName} · Match Stats</Text>
-      </View>
+      <StatusBar barStyle={A.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={A.bg} />
+      <ScreenHeader title={`${sportName} · Match Stats`} />
 
       {loading ?
       <ActivityIndicator style={{ marginTop: 40 }} color={A.lime} /> :
@@ -243,7 +240,7 @@ export default function MatchStatsScreen({ navigation, route }) {const A = useAr
 }
 
 const makeS = (A) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: A.bg, paddingTop: 44 },
+  root: { flex: 1, backgroundColor: A.bg },  // ScreenHeader clears the status bar
   header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 10 },
   backBtn: { padding: 2 },
   headerTitle: { color: A.ink, fontSize: 17, fontWeight: '800' },

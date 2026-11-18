@@ -37,6 +37,7 @@ export { BOARDS };
 
 import { useNavigation } from '@react-navigation/native';
 
+import EmptyState from './EmptyState';
 // `show` picks which half renders. The team screen mounts ONE of these across
 // both the Stats and Leaderboards tabs — same component, same slot — so React
 // keeps the instance alive when you switch and the filters, the scroll of the
@@ -343,11 +344,7 @@ function FilterPill({ label, value, icon, onPress, s, DS }) {
 }
 
 const Empty = ({ icon, title, hint, s, DS }) => (
-  <View style={s.emptyState}>
-    <View style={s.emptyIconWrap}><Icon name={icon} size={32} color={DS.textMuted} /></View>
-    <Text style={s.emptyTitle}>{title}</Text>
-    <Text style={s.emptyHint}>{hint}</Text>
-  </View>
+  <EmptyState compact icon={icon} title={title} subtitle={hint} />
 );
 
 const Skeleton = ({ s }) => {

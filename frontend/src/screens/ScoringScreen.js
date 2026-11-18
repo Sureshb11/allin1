@@ -580,7 +580,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     Object.entries(batStats).forEach(([id, s]) => {
       const prev = milestoneRef.current.bat[id] || 0;
       const hit = s.runs >= 100 && prev < 100 ? 100 : (s.runs >= 50 && prev < 50 ? 50 : null);
-      if (hit) { haptic.success(); showToast(`🎉 ${nameOf(id)} ${hit === 100 ? 'HUNDRED' : 'FIFTY'}! ${s.runs}(${s.balls})`, 'success', 2600); }
+      if (hit) { haptic.success(); showToast(`🎉 ${nameOf(id)} ${hit === 100 ? 'HUNDRED' : 'FIFTY'}! ${s.runs}(${s.balls})`, 'success', 2600, { haptic: false }); }
       // Track the HIGHEST runs ever seen, not the latest — an UNDO can drop
       // s.runs back below 50 without un-announcing the milestone; if we stored
       // the raw value here, re-crossing 50 on the same innings would re-fire
@@ -589,7 +589,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     });
     Object.entries(bowlStats).forEach(([id, s]) => {
       const prev = milestoneRef.current.bowl[id] || 0;
-      if (s.wickets >= 5 && prev < 5) { haptic.success(); showToast(`🔥 ${nameOf(id)} — 5-wicket haul!`, 'success', 2600); }
+      if (s.wickets >= 5 && prev < 5) { haptic.success(); showToast(`🔥 ${nameOf(id)} — 5-wicket haul!`, 'success', 2600, { haptic: false }); }
       milestoneRef.current.bowl[id] = Math.max(prev, s.wickets);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1270,7 +1270,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     if (bowlerWkt && currentBowler) {
       st.n = st.id === currentBowler.id ? st.n + 1 : 1;
       st.id = currentBowler.id;
-      if (st.n === 3) { haptic.success(); showToast(`🎩 HAT-TRICK! ${currentBowler.name}`, 'success', 3000); }
+      if (st.n === 3) { haptic.success(); showToast(`🎩 HAT-TRICK! ${currentBowler.name}`, 'success', 3000, { haptic: false }); }
     } else if (typeof value === 'number' || value === 'bye' || value === 'legbye') {
       st.n = 0;   // a legal delivery with no wicket breaks the streak (extras don't)
     }
@@ -1310,7 +1310,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         haptic.warn();
         const why = err.message || 'Could not save this ball';
         setSyncState({ status: 'failed', error: why });
-        showToast(why, 'error', 2600);   // the reason, once; the pill is the standing state
+        showToast(why, 'error', 2600, { haptic: false });   // the reason, once; the pill is the standing state
       }
     } finally {
       savingRef.current = false;
@@ -1485,7 +1485,19 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     setRoster(res.data || []);
   };
 
+  // A double tap on a squad name used to POST addMatchPlayer twice before the
+  // sheet closed; the ref drops the second tap without a re-render.
+  const addingFromSquadRef = useRef(false);
   const addFromSquad = async (p) => {
+    if (addingFromSquadRef.current) return;
+    addingFromSquadRef.current = true;
+    try {
+      await addFromSquadOnce(p);
+    } finally {
+      addingFromSquadRef.current = false;
+    }
+  };
+  const addFromSquadOnce = async (p) => {
     const kind = squadAddFor;
     const teamId = kind === 'bat' ? battingTeamId : bowlingTeamId;
     const entry = { id: p.id, name: p.name };
@@ -1862,7 +1874,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
 
         {/* Header */}
         <View style={setup.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={setup.backBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={setup.backBtn}>
             <Icon name="arrow-left" size={22} color={DS.textPrimary} />
           </TouchableOpacity>
           <View>
@@ -1897,7 +1909,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                 )}
               </TouchableOpacity>
 
-              <TouchableOpacity style={setup.swapBtn} activeOpacity={0.7} onPress={() => {
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Swap strike" hitSlop={8} style={setup.swapBtn} activeOpacity={0.7} onPress={() => {
                 const t = striker; setStriker(nonStriker); setNonStriker(t);
               }}>
                 <Icon name="swap-vertical" size={20} color={DS.textPrimary} />
@@ -1996,7 +2008,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                       <Text style={setup.modalAvatarText}>{p.name.charAt(0)}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={setup.modalRowName}>{p.name}</Text>
+                      <Text numberOfLines={1} style={setup.modalRowName}>{p.name}</Text>
                       {/* Folded, and silent when the role says nothing. */}
                       {!!roleLabel(p.role, 'cricket') && <Text style={setup.modalRowRole}>{roleLabel(p.role, 'cricket')}</Text>}
                     </View>
@@ -2023,7 +2035,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       {/* ── SCOREBOARD HEADER (compact top bar + score + this-over) ── */}
       <View style={styles.scoreboard}>
         <View style={styles.topBar}>
-          <TouchableOpacity hitSlop={8} onPress={() => setShowExitModal(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => setShowExitModal(true)}>
             <Icon name="chevron-left" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.topTeams} numberOfLines={1}>
@@ -2034,10 +2046,10 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
           {!matchComplete &&
             <View style={styles.liveTag}><View style={styles.liveDot} /><Text style={styles.liveTagText}>LIVE</Text></View>}
           <View style={{ flex: 1 }} />
-          <TouchableOpacity style={styles.topBarBtn} onPress={shareScore}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} style={styles.topBarBtn} onPress={shareScore}>
             <Icon name="share-variant" size={16} color={DS.textVariant} />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.topBarBtn} onPress={() => setShowSettings(true)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Settings" hitSlop={8} style={styles.topBarBtn} onPress={() => setShowSettings(true)}>
             <Icon name="cog-outline" size={16} color={DS.textVariant} />
           </TouchableOpacity>
         </View>
@@ -2398,7 +2410,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   <View style={[styles.playerAvatar, (resuming || picked) && { backgroundColor: DS.tintAccentStrong }]}>
                     <Text style={[styles.playerInitial, (resuming || picked) && { color: DS.lime }]}>{p.name.charAt(0).toUpperCase()}</Text>
                   </View>
-                  <Text style={[styles.playerName, { flex: 1 }, picked && styles.playerNamePicked]}>{p.name}</Text>
+                  <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }, picked && styles.playerNamePicked]}>{p.name}</Text>
                   {resuming && <Text style={[styles.modalSub, { marginBottom: 0, color: DS.lime }]}>retired · resume</Text>}
                   <Icon
                     name={picked ? 'check-circle' : 'checkbox-blank-circle-outline'}
@@ -2468,7 +2480,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                     <View style={[styles.playerAvatar, { backgroundColor: DS.tintAccentStrong }]}>
                       <Text style={[styles.playerInitial, { color: DS.lime }]}>{p.name.charAt(0).toUpperCase()}</Text>
                     </View>
-                    <Text style={[styles.playerName, { flex: 1 }, picked && styles.playerNamePicked]}>{p.name}</Text>
+                    <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }, picked && styles.playerNamePicked]}>{p.name}</Text>
                     {/* Says WHY this name is at the top, so the order doesn't
                         look arbitrary. */}
                     {bowlerLastOver[p.id] ? (
@@ -2627,7 +2639,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                     <View style={styles.playerAvatar}>
                       <Text style={styles.playerInitial}>{(p.name || '?').charAt(0).toUpperCase()}</Text>
                     </View>
-                    <Text style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
+                    <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
                     {!!roleLabel(p.role, 'cricket') && <Text style={[styles.modalSub, { marginBottom: 0 }]}>{roleLabel(p.role, 'cricket')}</Text>}
                     <Icon name="plus-circle" size={18} color={DS.lime} />
                   </TouchableOpacity>
@@ -3065,7 +3077,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   <View style={styles.playerAvatar}>
                     <Text style={styles.playerInitial}>{p.name.charAt(0).toUpperCase()}</Text>
                   </View>
-                  <Text style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
+                  <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
                   {p.id === keeper?.id && <Text style={styles.settingHint}>WK</Text>}
                   <Icon name="chevron-right" size={18} color={DS.textMuted} />
                 </TouchableOpacity>
@@ -3097,7 +3109,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   <View style={styles.playerAvatar}>
                     <Text style={styles.playerInitial}>{p.name.charAt(0).toUpperCase()}</Text>
                   </View>
-                  <Text style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
+                  <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
                   {p.id === keeper?.id && <Text style={styles.settingHint}>WK</Text>}
                   <Icon name="chevron-right" size={18} color={DS.textMuted} />
                 </TouchableOpacity>
@@ -3304,7 +3316,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                     <View style={styles.playerAvatar}>
                       <Text style={styles.playerInitial}>{p.name.charAt(0).toUpperCase()}</Text>
                     </View>
-                    <Text style={[styles.playerName, { flex: 1 }, picked && styles.playerNamePicked]}>{p.name}</Text>
+                    <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }, picked && styles.playerNamePicked]}>{p.name}</Text>
                     {p.id === keeper?.id && <Text style={styles.settingHint}>WK</Text>}
                     {picked
                       ? <Icon name="check-circle" size={18} color={DS.lime} />
@@ -3357,7 +3369,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   <View style={styles.playerAvatar}>
                     <Text style={styles.playerInitial}>{p.name.charAt(0).toUpperCase()}</Text>
                   </View>
-                  <Text style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
+                  <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }]}>{p.name}</Text>
                   <Icon name="chevron-right" size={18} color={DS.textMuted} />
                 </TouchableOpacity>
               ))}
@@ -3595,7 +3607,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   <View style={[styles.playerAvatar, { backgroundColor: DS.blue + '33' }]}>
                     <Text style={[styles.playerInitial, { color: DS.blue }]}>{(cand.name || '?').charAt(0).toUpperCase()}</Text>
                   </View>
-                  <Text style={[styles.playerName, { flex: 1 }]}>{cand.name}</Text>
+                  <Text numberOfLines={1} style={[styles.playerName, { flex: 1 }]}>{cand.name}</Text>
                   <Icon name="account-switch" size={18} color={DS.blue} />
                 </TouchableOpacity>
               ))}

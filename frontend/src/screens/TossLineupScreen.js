@@ -1,8 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity,
-  Alert, ScrollView, ActivityIndicator, TextInput, Animated, Easing,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, TextInput, Animated, Easing } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
 import { Spacing, Radius } from '../theme';
@@ -12,6 +9,8 @@ import { sortSquad, roleRank, ROLE_RANK, roleLabel } from '../utils/squadOrder';
 import legendsApi from '../services/LegendsApi';
 import { useTabBarClearance } from '../components/AutoHideTabBar';
 
+import { showToast } from '../components/Toast';
+import ScreenHeader from '../components/ScreenHeader';
 // Max players a side can pick. Local/tennis-ball games often run more than a
 // standard XI, so we allow up to a 15-strong squad (matches the "/15" hero).
 const MAX_XI = 15;
@@ -95,7 +94,7 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
         }));
         return prev.filter(p => p.id !== player.id);
       }
-      if (prev.length >= MAX_XI) { Alert.alert('Squad Full', `You can pick up to ${MAX_XI} players. Deselect one first.`); return prev; }
+      if (prev.length >= MAX_XI) { showToast(`You can pick up to ${MAX_XI} players. Deselect one first.`, 'error', 3400, { title: 'Squad Full' }); return prev; }
       // battingStyle rides along for the wagon wheel: it is the only thing that
       // tells a left-hander's cover drive from a right-hander's pull, and without
       // it every batter is drawn as a right-hander.
@@ -162,14 +161,14 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
       {/* Search Bar */}
       <View style={s.searchContainer}>
         <Icon name="magnify" size={20} color={K.textMuted} style={s.searchIcon} />
-        <TextInput
+        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
           style={s.searchInput}
           placeholder="Find player..."
           placeholderTextColor={K.textMuted}
           value={searchQuery}
           onChangeText={setSearchQuery}
         />
-        <TouchableOpacity style={s.filterBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Filters" hitSlop={8} style={s.filterBtn}>
           <Icon name="filter-variant" size={20} color={K.textMuted} />
         </TouchableOpacity>
       </View>
@@ -430,9 +429,9 @@ export default function TossLineupScreen({ route, navigation }) {
   };
 
   const onProceed = async () => {
-    if (!tossWinner) return Alert.alert('Toss', 'Select who won the toss first.');
-    if (team1XI.length < 1) return Alert.alert('Missing XI', `Select at least 1 player for ${team1}`);
-    if (team2XI.length < 1) return Alert.alert('Missing XI', `Select at least 1 player for ${team2}`);
+    if (!tossWinner) return showToast('Select who won the toss first.', 'info', 3400, { title: 'Toss' });
+    if (team1XI.length < 1) return showToast(`Select at least 1 player for ${team1}`, 'error', 3400, { title: 'Missing XI' });
+    if (team2XI.length < 1) return showToast(`Select at least 1 player for ${team2}`, 'error', 3400, { title: 'Missing XI' });
 
     setLoading(true);
     try {
@@ -451,7 +450,7 @@ export default function TossLineupScreen({ route, navigation }) {
           .some((id) => id && !xi.some((p) => p.id === id)));
       if (stray) {
         setLoading(false);
-        return Alert.alert('Check the squad', `${stray[2]}'s captain or keeper isn't in the selected XI.`);
+        return showToast(`${stray[2]}'s captain or keeper isn't in the selected XI.`, 'error', 3400, { title: 'Check the squad' });
       }
 
       await legendsApi.submitToss(matchId, {
@@ -494,7 +493,7 @@ export default function TossLineupScreen({ route, navigation }) {
         },
       });
     } catch {
-      Alert.alert('Error', 'Failed to set up match. Please try again.');
+      showToast('Failed to set up match. Please try again.', 'error');
     } finally {
       setLoading(false);
     }
@@ -515,15 +514,7 @@ export default function TossLineupScreen({ route, navigation }) {
   return (
     <View style={s.root}>
       {/* ── Header ────────────────────────────────────── */}
-      <View style={s.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={s.backBtn}>
-          <Icon name="arrow-left" size={22} color={K.textPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={s.headerBrand}>KINETIC SCORER</Text>
-          <Text style={s.headerTitle}>TOSS & SQUAD SELECTION</Text>
-        </View>
-      </View>
+      <ScreenHeader title="Toss & Squad" subtitle="Pick who won the toss and both XIs" />
 
       <ScrollView 
         showsVerticalScrollIndicator={false} 

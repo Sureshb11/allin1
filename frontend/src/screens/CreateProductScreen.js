@@ -16,6 +16,8 @@ import { pickAndUploadImage } from '../utils/imageUpload';
 
 
 
+import { showToast } from '../components/Toast';
+import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
 const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -32,14 +34,14 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
     const r = await pickAndUploadImage('marketplace');
     setUploading(false);
     if (r.url) setImages((prev) => [...prev, r.url].slice(0, 5));   // up to 5 photos
-    else if (r.error) Alert.alert('Upload failed', r.error);
+    else if (r.error) showToast(r.error, 'error', 3400, { title: 'Upload failed' });
   };
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
-      headerTitle: 'Create Product',
+      headerTitle: 'Create a Listing',
     });
   }, [navigation]);
 
@@ -50,10 +52,13 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
   { id: 'accessories', name: 'Accessories' }];
 
 
+  // Back asks before discarding a half-written listing.
+  const { markSaved } = useUnsavedChangesGuard({ title, description, price, location, images, category });
+
   const handleCreate = async () => {
-    if (!title.trim()) return Alert.alert('Error', 'Title is required');
-    if (!description.trim()) return Alert.alert('Error', 'Description is required');
-    if (!price || isNaN(parseInt(price, 10))) return Alert.alert('Error', 'Valid price is required');
+    if (!title.trim()) return showToast('Title is required', 'error');
+    if (!description.trim()) return showToast('Description is required', 'error');
+    if (!price || isNaN(parseInt(price, 10))) return showToast('Valid price is required', 'error');
 
     setLoading(true);
     try {
@@ -68,13 +73,13 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
 
       if (res.success) {
         Alert.alert('Success', 'Product listed successfully!', [
-        { text: 'OK', onPress: () => navigation.goBack() }]
+        { text: 'OK', onPress: () => { markSaved(); navigation.goBack(); } }]
         );
       } else {
-        Alert.alert('Error', res.error || 'Failed to create listing');
+        showToast(res.error || 'Failed to create listing', 'error');
       }
     } catch (error) {
-      Alert.alert('Error', 'Something went wrong');
+      showToast('Something went wrong', 'error');
     } finally {
       setLoading(false);
     }
@@ -82,20 +87,10 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.surfaceLow} />
 
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBackBtn}>
-          <Text style={styles.headerBackArrow}>{'<'}</Text>
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>CREATE A LISTING</Text>
-        <View style={styles.headerProfileIcon}>
-          <Text style={styles.headerProfileText}>P</Text>
-        </View>
-      </View>
 
-      <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container} showsVerticalScrollIndicator={false}>
 
         {/* Photos */}
         <View style={styles.section}>
@@ -104,7 +99,7 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
             {images.map((uri, i) => (
               <View key={i} style={styles.photoThumbWrap}>
                 <Image source={{ uri }} style={styles.photoThumb} />
-                <TouchableOpacity style={styles.photoThumbX} onPress={() => setImages((prev) => prev.filter((_, x) => x !== i))}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.photoThumbX} onPress={() => setImages((prev) => prev.filter((_, x) => x !== i))}>
                   <Icon name="close" size={14} color="#fff" />
                 </TouchableOpacity>
               </View>
@@ -130,7 +125,7 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
               category === c.id && styles.categoryChipActive]
               }
               onPress={() => setCategory(c.id)}>
-                <Text
+                <Text numberOfLines={1}
                 style={[
                 styles.categoryChipText,
                 category === c.id && styles.categoryChipTextActive]
@@ -178,7 +173,7 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
           
 
           <Text style={styles.label}>Venue</Text>
-          <TextInput
+          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
             style={styles.input}
             value={location}
             onChangeText={setLocation}

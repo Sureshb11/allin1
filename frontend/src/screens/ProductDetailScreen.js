@@ -1,5 +1,5 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import legendsApi from '../services/LegendsApi';
 
 
@@ -16,6 +16,9 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import { showToast } from '../components/Toast';
+import { LoadingState } from '../components/EmptyState';
+import { fmtPrice } from '../utils/format';
 const ProductDetailScreen = ({ route, navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const { productId } = route.params || {};
   const [product, setProduct] = useState(null);
@@ -45,7 +48,7 @@ const ProductDetailScreen = ({ route, navigation }) => {const DS = useTheme().co
   };
 
   if (loading) {
-    return <View style={[styles.container, styles.centered]}><ActivityIndicator size="large" color={DS.lime} /></View>;
+    return <LoadingState label="Loading listing…" />;
   }
 
   if (!product) {
@@ -60,7 +63,7 @@ const ProductDetailScreen = ({ route, navigation }) => {const DS = useTheme().co
 
       <View style={styles.details}>
         <Text style={styles.title}>{product.title}</Text>
-        <Text style={styles.price}>₹{product.price}</Text>
+        <Text style={styles.price}>{fmtPrice(product.price)}</Text>
         <Text style={styles.category}>{product.category}</Text>
         <Text style={styles.description}>{product.description}</Text>
 
@@ -79,10 +82,10 @@ const ProductDetailScreen = ({ route, navigation }) => {const DS = useTheme().co
         }
 
         <View style={styles.actionsRow}>
-          <TouchableOpacity style={styles.contactButton} onPress={() => Alert.alert('Contact', 'Contact the seller via chat')}>
+          <TouchableOpacity style={styles.contactButton} onPress={() => showToast('Contact the seller via chat', 'info', 3400, { title: 'Contact' })}>
             <Text style={styles.contactButtonText}>Contact Seller</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.favoriteButton} onPress={() => Alert.alert('Saved', 'Added to favorites')}>
+          <TouchableOpacity style={styles.favoriteButton} onPress={() => showToast('Added to favorites', 'success')}>
             <Text style={styles.favoriteButtonText}>Save</Text>
           </TouchableOpacity>
         </View>

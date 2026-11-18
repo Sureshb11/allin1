@@ -17,13 +17,16 @@ import BrandLogo from '../components/BrandLogo';
 import GradientButton from '../components/GradientButton';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 
+// ISO badge instead of a flag emoji: the RN font patch forces Selawik on every
+// Text, and on iOS the regional-indicator flags rendered as two missing-glyph
+// boxes (which also widened the picker until the phone field read "000…").
 const COUNTRIES = [
-  { code: '+91', name: 'India', flag: '🇮🇳' },
-  { code: '+1', name: 'USA', flag: '🇺🇸' },
-  { code: '+44', name: 'UK', flag: '🇬🇧' },
-  { code: '+61', name: 'Australia', flag: '🇦🇺' },
-  { code: '+965', name: 'Kuwait', flag: '🇰🇼' },
-  { code: '+971', name: 'UAE', flag: '🇦🇪' },
+  { code: '+91', name: 'India', iso: 'IN' },
+  { code: '+1', name: 'USA', iso: 'US' },
+  { code: '+44', name: 'UK', iso: 'GB' },
+  { code: '+61', name: 'Australia', iso: 'AU' },
+  { code: '+965', name: 'Kuwait', iso: 'KW' },
+  { code: '+971', name: 'UAE', iso: 'AE' },
 ];
 
 function TopGlow({ color, dim }) {
@@ -275,7 +278,7 @@ export default function LoginScreen({ navigation }) {
                   onSubmitEditing={handleSaveName}
                 />
                 {fullName.length > 0 && (
-                  <TouchableOpacity onPress={() => setFullName('')} style={s.clearInputBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setFullName('')} style={s.clearInputBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <Icon name="close-circle" size={20} color={DS.textMuted} />
                   </TouchableOpacity>
                 )}
@@ -377,7 +380,7 @@ export default function LoginScreen({ navigation }) {
             <>
               <Animated.Text style={[s.label, { 
                 opacity: focusPhoneAnim.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] }),
-                transform: [{ translateY: focusPhoneAnim.interpolate({ inputRange: [0, 1], outputRange: [15, 0] }) }]
+                transform: [{ translateY: focusPhoneAnim.interpolate({ inputRange: [0, 1], outputRange: [6, 0] }) }]  // 15 slid it under the input row
               }]}>
                 PHONE NUMBER
               </Animated.Text>
@@ -387,7 +390,7 @@ export default function LoginScreen({ navigation }) {
                   onPress={handlePresentModalPress}
                   activeOpacity={0.8}
                 >
-                  <Text style={s.flag}>{selectedCountry.flag}</Text>
+                  <View style={s.isoBadge}><Text style={s.isoText}>{selectedCountry.iso}</Text></View>
                   <Text style={s.code}>{countryCode}</Text>
                   <Icon name="chevron-down" size={16} color={DS.textMuted} />
                 </TouchableOpacity>
@@ -423,7 +426,7 @@ export default function LoginScreen({ navigation }) {
                 backgroundStyle={{ backgroundColor: DS.surfaceHigh }}
                 handleIndicatorStyle={{ backgroundColor: DS.textMuted }}
               >
-                <BottomSheetScrollView contentContainerStyle={{ paddingVertical: 10 }}>
+                <BottomSheetScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" contentContainerStyle={{ paddingVertical: 10 }}>
                   <Text style={[s.label, { paddingHorizontal: 20, marginBottom: 12, marginTop: 4, letterSpacing: 1.2 }]}>
                     SELECT COUNTRY
                   </Text>
@@ -436,8 +439,8 @@ export default function LoginScreen({ navigation }) {
                         bottomSheetModalRef.current?.dismiss();
                       }}
                     >
-                      <Text style={s.flag}>{c.flag}</Text>
-                      <Text style={s.dropName}>{c.name}</Text>
+                      <View style={s.isoBadge}><Text style={s.isoText}>{c.iso}</Text></View>
+                      <Text numberOfLines={1} style={s.dropName}>{c.name}</Text>
                       <Text style={s.dropCode}>{c.code}</Text>
                       {c.code === countryCode && <Icon name="check-circle" size={18} color={DS.lime} />}
                     </TouchableOpacity>
@@ -502,7 +505,12 @@ const makeS = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHigh, borderRadius: 20, paddingHorizontal: 14, height: 58,
     borderWidth: 1.5, borderColor: DS.surfaceHighest || '#2a2f42'
   },
-  flag: { fontSize: 20 },
+  isoBadge: {
+    minWidth: 30, height: 22, paddingHorizontal: 5, borderRadius: 6,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: DS.tintAccentStrong, borderWidth: 1, borderColor: DS.borderAccent,
+  },
+  isoText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
   code: { fontSize: 16, fontWeight: '800', color: DS.textPrimary },
   phoneInputWrap: {
     flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 20, height: 58,

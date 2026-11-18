@@ -30,6 +30,7 @@ import CommentsSheet from '../components/CommentsSheet';
 // a raw API post is what blanked the home feed once already.
 import { mapPost } from '../components/FeedShared';
 
+import ScreenHeader from '../components/ScreenHeader';
 export default function PostsListScreen({ route, navigation }) {
   // `mode` decides the source. Defaulting to 'saved' keeps the SavedPosts route
   // working without params, which is how Profile has always opened it.
@@ -125,15 +126,9 @@ export default function PostsListScreen({ route, navigation }) {
     <View style={styles.root}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>{isSaved ? 'Saved posts' : (subjectName || 'Posts')}</Text>
-          <Text style={styles.subtitle}>{isSaved ? (sport?.name || 'Cricket') : `${sport?.name || 'Cricket'} posts`}</Text>
-        </View>
-      </View>
+      <ScreenHeader
+        title={isSaved ? 'Saved posts' : (subjectName || 'Posts')}
+        subtitle={isSaved ? (sport?.name || 'Cricket') : `${sport?.name || 'Cricket'} posts`} />
 
       <FlatList
         style={styles.feed}

@@ -1,14 +1,13 @@
 // RummyNewGameScreen — configure a new Pool-Rummy game (name, scores, players).
 
 import { useState, useEffect, useMemo } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar,
-  TextInput, Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, TextInput } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
 
+import { showToast } from '../../../components/Toast';
+import ScreenHeader from '../../../components/ScreenHeader';
 // Module scope. Declared inside the screen these were a new component type on
 // every keystroke, so React remounted the TextInput instead of updating it —
 // the class of bug that makes a field drop focus mid-typing.
@@ -81,7 +80,7 @@ export default function RummyNewGameScreen({ navigation }) {
   };
 
   const start = async () => {
-    if (selected.length < 2) return Alert.alert('Add players', 'Select at least 2 players.');
+    if (selected.length < 2) return showToast('Select at least 2 players.', 'info', 3400, { title: 'Add players' });
     setStarting(true);
     const res = await legendsApi.createRummyGame({
       name: autoName ? undefined : name.trim(),
@@ -93,19 +92,14 @@ export default function RummyNewGameScreen({ navigation }) {
     if (res.success) {
       navigation.replace('RummyGame', { gameId: res.data.id });
     } else {
-      Alert.alert('Error', res.error || 'Could not start the game.');
+      showToast(res.error || 'Could not start the game.', 'error');
     }
   };
 
   return (
     <View style={s.root}>
       <StatusBar barStyle={C.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={A.navy1} />
-      <View style={s.header}>
-        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color={A.ink} />
-        </TouchableOpacity>
-        <Text style={s.title}>New Game</Text>
-      </View>
+      <ScreenHeader title="New Game" />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
         {/* Name */}
@@ -157,7 +151,7 @@ export default function RummyNewGameScreen({ navigation }) {
               returnKeyType="done"
               blurOnSubmit={false}
             />
-            <TouchableOpacity style={s.addBtn} onPress={addPlayer}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} style={s.addBtn} onPress={addPlayer}>
               <Icon name="plus" size={22} color={A.navy0} />
             </TouchableOpacity>
           </View>
@@ -170,7 +164,7 @@ export default function RummyNewGameScreen({ navigation }) {
                 return (
                   <TouchableOpacity key={p.id} style={[s.chip, on && s.chipOn]} onPress={() => toggle(p.name)}>
                     <Icon name={on ? 'check' : 'plus'} size={14} color={on ? A.navy0 : A.inkDim} />
-                    <Text style={[s.chipTxt, on && s.chipTxtOn]}>{p.name}</Text>
+                    <Text numberOfLines={1} style={[s.chipTxt, on && s.chipTxtOn]}>{p.name}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -192,7 +186,7 @@ export default function RummyNewGameScreen({ navigation }) {
 }
 
 const makeStyles = (A) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: A.navy1, paddingTop: 44 },
+  root: { flex: 1, backgroundColor: A.navy1 },  // ScreenHeader clears the status bar
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 },
   backBtn: { padding: 4 },
   title: { fontSize: 20, fontWeight: '800', color: A.ink },

@@ -1,19 +1,6 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  ScrollView,
-  ActivityIndicator,
-  Pressable,
-  KeyboardAvoidingView,
-  Platform,
-  Animated
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Pressable, KeyboardAvoidingView, Platform, Animated } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { registerForPush } from '../services/push';
@@ -21,6 +8,7 @@ import { haptic } from '../utils/haptics';
 import BrandLogo from '../components/BrandLogo';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 
+import { showToast } from '../components/Toast';
 const MobileVerificationScreen = ({ route, navigation }) => {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
@@ -91,12 +79,12 @@ const MobileVerificationScreen = ({ route, navigation }) => {
     haptic.tick();
     const otpString = getOtpString();
     if (otpString.length < 4) {
-      Alert.alert('Error', 'Please enter the complete 4-digit verification code');
+      showToast('Please enter the complete 4-digit verification code', 'error');
       return;
     }
 
     if (!phoneNumber) {
-      Alert.alert('Error', 'Missing phone number. Please go back and try again.');
+      showToast('Missing phone number. Please go back and try again.', 'error');
       return;
     }
     setLoading(true);
@@ -112,10 +100,10 @@ const MobileVerificationScreen = ({ route, navigation }) => {
           navigation.replace('SportPicker');
         }, 1200);
       } else {
-        Alert.alert('Invalid OTP', res.error || 'Please check and enter the correct verification code');
+        showToast(res.error || 'Please check and enter the correct verification code', 'error', 3400, { title: 'Invalid OTP' });
       }
     } catch {
-      Alert.alert('Error', 'Server unreachable. Check your internet connection.');
+      showToast('Server unreachable. Check your internet connection.', 'error');
     } finally {
       setLoading(false);
     }
@@ -142,10 +130,7 @@ const MobileVerificationScreen = ({ route, navigation }) => {
     const cleaned = String(phoneNumber || '').replace(/\s/g, '');
     const res = await legendsApi.sendOtp(cleaned, countryCode);
     setLoading(false);
-    Alert.alert(
-      res.success ? 'OTP Resent' : 'Error',
-      res.success ? 'A new verification code has been sent to your phone' : (res.error || 'Could not resend the code')
-    );
+    showToast(res.success ? 'A new verification code has been sent to your phone' : (res.error || 'Could not resend the code'), res.success ? 'success' : 'error', 3400, { title: res.success ? 'OTP Resent' : 'Error' });
   };
 
   const displayPhone = phoneNumber ? `${countryCode || ''} ${phoneNumber}` : '+91 98765 43210';
@@ -154,7 +139,7 @@ const MobileVerificationScreen = ({ route, navigation }) => {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {/* Top Bar - Glassmorphism style */}
       <View style={[styles.topBar, { justifyContent: 'space-between', backgroundColor: DS.bg + 'E6' }]}>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8}
           style={styles.backButton}
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}

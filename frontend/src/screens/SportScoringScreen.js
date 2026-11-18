@@ -4,13 +4,16 @@ import {
   Alert, StatusBar, Animated, Dimensions, TextInput, Modal,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import { Colors, Spacing, Radius } from '../theme';
+import { Spacing, Radius } from '../theme';
 import legendsApi from '../services/LegendsApi';
 import MatchPhotos from '../components/MatchPhotos';
 import { useScoringColors, useScoringStyles } from '../theme/scoringTokens';
 import { useTheme } from '../theme/ThemeContext';
 import { getScoringConfig, cnt, pts, decideWinner } from '../sports/scoring';
 
+import { showToast } from '../components/Toast';
+import KeyboardSafe from '../components/KeyboardSafe';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const { width: W } = Dimensions.get('window');
 
 
@@ -392,7 +395,7 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
   };
 
   return (
-    <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
       {/* ── Score Display ────────────────────────────── */}
       {matchOver && winnerName &&
         <View style={[s.genWinnerBanner, { backgroundColor: cfg.color }]}>
@@ -434,7 +437,7 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
       {teamSection({ teamId: match?.team2Id, slot: 'team2', name: match?.team2 || 'Team 2' })}
 
       {/* add-player modal */}
-      <Modal visible={!!addFor} transparent animationType="fade" onRequestClose={() => setAddFor(null)}>
+      <Modal visible={!!addFor} transparent animationType="fade" onRequestClose={() => setAddFor(null)}><KeyboardSafe>
         <View style={s.genModalBackdrop}>
           <View style={s.genModalCard}>
             <Text style={s.genModalTitle}>Add player</Text>
@@ -458,7 +461,7 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
             </View>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
 
       {/* ── Period Event Log ─────────────────────────── */}
       {periodEvents.length > 0 && (
@@ -507,6 +510,7 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
    MAIN SCREEN
    ═══════════════════════════════════════════════════════════════ */
 export default function SportScoringScreen({ route, navigation }) {
+  const insets = useSafeAreaInsets();
   const DS = useScoringColors();
   const s = useScoringStyles(makeS);
   const { isDark } = useTheme();
@@ -571,7 +575,7 @@ export default function SportScoringScreen({ route, navigation }) {
       setEvents(prev => prev.map(e => e.id === tempEvent.id ? { ...tempEvent, id: res.data?.id || tempEvent.id } : e));
     } else {
       setEvents(prev => prev.filter(e => e.id !== tempEvent.id));
-      Alert.alert('Error', 'Failed to record event');
+      showToast('Failed to record event', 'error');
     }
     setSaving(false);
   }, [matchOver, sport, cfg, period, match]);
@@ -597,8 +601,8 @@ export default function SportScoringScreen({ route, navigation }) {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
       {/* ── Top App Bar ─────────────────────────────── */}
-      <View style={s.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={s.topBarBtn}>
+      <View style={[s.topBar, { paddingTop: insets.top + 6 }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={s.topBarBtn}>
           <Icon name="arrow-left" size={22} color={DS.onSurface} />
         </TouchableOpacity>
         <View style={s.topBarCenter}>
@@ -611,10 +615,10 @@ export default function SportScoringScreen({ route, navigation }) {
           </View>
         </View>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity style={s.topBarBtn} onPress={undoLast}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Undo" hitSlop={8} style={s.topBarBtn} onPress={undoLast}>
             <Icon name="undo" size={18} color={DS.onSurface} />
           </TouchableOpacity>
-          <TouchableOpacity style={s.topBarBtn} onPress={endMatch}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="End match" hitSlop={8} style={s.topBarBtn} onPress={endMatch}>
             <Icon name="flag-checkered" size={18} color={DS.error} />
           </TouchableOpacity>
         </View>

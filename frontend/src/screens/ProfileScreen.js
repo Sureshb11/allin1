@@ -24,6 +24,8 @@ import { getSport } from '../sports';
 import { roleLabel } from '../utils/squadOrder';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 
+import { showToast } from '../components/Toast';
+import { fmtMonthYear } from '../utils/format';
 function ProfileSkeleton({ DS }) {
   const pulse = useRef(new Animated.Value(0.35)).current;
   useEffect(() => {
@@ -103,7 +105,7 @@ export default function ProfileScreen({ navigation }) {
       
 
     } catch {
-      Alert.alert('Error', 'Failed to load profile data');
+      showToast('Failed to load profile data', 'error');
     } finally {
       setLoading(false);
     }
@@ -163,7 +165,7 @@ export default function ProfileScreen({ navigation }) {
         if (which === 'avatar') setCurrentAvatar(result.url);
         const upRes = await legendsApi.updateUserProfile({ [field]: result.url });
         if (upRes.success && upRes.data) setProfile(upRes.data);
-        else if (!upRes.success) Alert.alert('Could not save photo', upRes.error || 'Please try again');
+        else if (!upRes.success) showToast(upRes.error || 'Please try again', 'error', 3400, { title: 'Could not save photo' });
       }
     } catch (e) {
       console.log('Upload error', e);
@@ -187,7 +189,7 @@ export default function ProfileScreen({ navigation }) {
   const place = [profile.city, profile.district, profile.state, profile.country]
     .filter(Boolean).filter((v, i, a) => a.indexOf(v) === i).join(', ');
   const memberSince = profile.createdAt
-    ? new Date(profile.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' })
+    ? fmtMonthYear(profile.createdAt)
     : null;
 
   return (

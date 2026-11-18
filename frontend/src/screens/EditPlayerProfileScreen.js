@@ -1,7 +1,7 @@
 import { useFocusOrder } from "../utils/keyboard";
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Alert, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import PlayerRoleFields from '../components/PlayerRoleFields';
 import { validatePlayerProfile } from '../sports/cricketProfile';
@@ -11,6 +11,8 @@ import { setCurrentAvatar } from '../utils/currentUser';
 import { getSelectedSport } from '../utils/selectedSport';
 import { getFind } from '../sports/find';
 
+import { showToast } from '../components/Toast';
+import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
 const EditPlayerProfileScreen = ({ navigation }) => {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
@@ -31,6 +33,7 @@ const EditPlayerProfileScreen = ({ navigation }) => {
   const [saving, setSaving] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState(null);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [profileLoaded, setProfileLoaded] = useState(false);
   const [citySuggest, setCitySuggest] = useState([]);
   const cityTimer = React.useRef(null);
 
@@ -57,9 +60,9 @@ const EditPlayerProfileScreen = ({ navigation }) => {
       setAvatarUrl(r.url);
       setCurrentAvatar(r.url);
       const saved = await legendsApi.updateUserProfile({ avatarUrl: r.url });
-      if (!saved.success) Alert.alert('Could not save photo', saved.error || 'Please try again');
+      if (!saved.success) showToast(saved.error || 'Please try again', 'error', 3400, { title: 'Could not save photo' });
     } else if (r.error) {
-      Alert.alert('Upload failed', r.error);
+      showToast(r.error, 'error', 3400, { title: 'Upload failed' });
     }
   };
 
@@ -85,10 +88,14 @@ const EditPlayerProfileScreen = ({ navigation }) => {
         bowlingStyle: p?.bowlingStyle || null,
       }));
       if (u.avatarUrl) setAvatarUrl(u.avatarUrl);
+      setProfileLoaded(true);
     });
   }, []);
 
   const [errors, setErrors] = useState({});
+
+  // Back asks before discarding edits; the baseline is taken once the profile has loaded.
+  const { markSaved } = useUnsavedChangesGuard(profile, { ready: profileLoaded });  // avatar uploads save instantly
 
   const handleSave = async () => {
     // Only validate cricket-specific fields if sport is cricket
@@ -96,7 +103,7 @@ const EditPlayerProfileScreen = ({ navigation }) => {
       const problems = validatePlayerProfile(profile);
       setErrors(problems);
       if (Object.keys(problems).length) {
-        return Alert.alert('Almost there', Object.values(problems)[0]);
+        return showToast(Object.values(problems)[0], 'info', 3400, { title: 'Almost there' });
       }
     }
     
@@ -121,24 +128,25 @@ const EditPlayerProfileScreen = ({ navigation }) => {
         bowlingStyle: sportId === 'cricket' ? profile.bowlingStyle : null,
       });
       playerSaved = saved.success;
-      if (!saved.success) Alert.alert('Saved, mostly', saved.error || 'Could not save how you play.');
+      if (!saved.success) showToast(saved.error || 'Could not save how you play.', 'info', 3400, { title: 'Saved, mostly' });
     }
     setSaving(false);
     if (res.success) {
-      if (playerSaved) Alert.alert('Success', 'Profile updated.');
+      if (playerSaved) showToast('Profile updated.', 'success');
+      markSaved();
       navigation.goBack();
     } else {
-      Alert.alert('Error', res.error || 'Could not update profile.');
+      showToast(res.error || 'Could not update profile.', 'error');
     }
   };
 
   return (
-    <ScrollView style={styles.container}>
+    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container}>
 
       <View style={styles.form}>
         <View style={[styles.row, { alignItems: 'flex-end', marginBottom: 16 }]}>
           <View style={styles.avatarWrapRow}>
-            <TouchableOpacity style={styles.avatarCircleRow} onPress={changeAvatar} activeOpacity={0.85}>
+            <TouchableOpacity style={styles.avatarCircleRow} onPress={changeAvatar} disabled={uploadingAvatar} activeOpacity={0.85}>
               {avatarUrl
                 ? <Image source={{ uri: avatarUrl }} style={styles.avatarImgRow} />
                 : <Text style={styles.avatarInitialRow}>{(profile.name || '?').charAt(0).toUpperCase()}</Text>}
@@ -246,8 +254,12 @@ const EditPlayerProfileScreen = ({ navigation }) => {
           <TextInput style={[styles.input, styles.textArea]} value={profile.bio} onChangeText={(text) => setProfile({ ...profile, bio: text })} multiline numberOfLines={3} placeholderTextColor={DS.textMuted} {...getFieldProps('bio', handleSave)} />
         </View>
 
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave}>
-          <Text style={styles.saveButtonText}>Save Profile</Text>
+        <TouchableOpacity
+          style={[styles.saveButton, saving && { opacity: 0.6 }]}
+          onPress={handleSave}
+          disabled={saving}
+          accessibilityState={{ busy: saving, disabled: saving }}>
+          <Text style={styles.saveButtonText}>{saving ? 'Saving…' : 'Save Profile'}</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>

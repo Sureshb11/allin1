@@ -1,9 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  View, Text, StyleSheet, Image, TouchableOpacity,
-  ActivityIndicator, Platform, Linking, Animated, ScrollView, Dimensions,
-  Share, Modal, TouchableWithoutFeedback, TextInput, Alert
-} from 'react-native';
+import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, Platform, Linking, Animated, ScrollView, Dimensions, Share, Modal, TouchableWithoutFeedback, TextInput } from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Icon from 'react-native-vector-icons/Ionicons';
 // The sports registry stores MaterialCommunityIcons names, and this screen's
@@ -16,6 +12,9 @@ import LegendsApi from '../services/LegendsApi';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { pav } from '../theme/pavilion';
 
+import { showToast } from '../components/Toast';
+import KeyboardSafe from '../components/KeyboardSafe';
+import { localISODate, fmtWeekday, fmtPrice } from '../utils/format';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const HEADER_HEIGHT = 300;
 
@@ -68,7 +67,7 @@ export default function GroundDetailScreen({ route, navigation }) {
 
   // Booking state
   const [isBookingModalVisible, setBookingModalVisible] = useState(false);
-  const [bookingDate, setBookingDate] = useState(new Date().toISOString().split('T')[0]);
+  const [bookingDate, setBookingDate] = useState(localISODate());
   const [bookingSlot, setBookingSlot] = useState('Morning (6AM - 10AM)');
   const [submittingBooking, setSubmittingBooking] = useState(false);
   
@@ -127,9 +126,9 @@ export default function GroundDetailScreen({ route, navigation }) {
       setReviewText('');
       setReviewRating(5);
       loadGround(); // refresh ground and reviews to get updated averages
-      Alert.alert('Success', 'Review submitted successfully!');
+      showToast('Review submitted successfully!', 'success');
     } else {
-      Alert.alert('Error', res.error || 'Failed to submit review');
+      showToast(res.error || 'Failed to submit review', 'error');
     }
   };
 
@@ -140,9 +139,9 @@ export default function GroundDetailScreen({ route, navigation }) {
     setSubmittingBooking(false);
     if (res.success) {
       setBookingModalVisible(false);
-      Alert.alert('Booking Requested', 'Your booking request has been sent to the ground admin.');
+      showToast('Your booking request has been sent to the ground admin.', 'success', 3400, { title: 'Booking Requested' });
     } else {
-      Alert.alert('Error', res.error || 'Failed to book ground');
+      showToast(res.error || 'Failed to book ground', 'error');
     }
   };
 
@@ -217,15 +216,15 @@ export default function GroundDetailScreen({ route, navigation }) {
         <Text style={styles.stickyTitle} numberOfLines={1}>{ground.name}</Text>
       </Animated.View>
 
-      <TouchableOpacity style={styles.backButton} onPress={() => { ReactNativeHapticFeedback.trigger("selection"); navigation.goBack(); }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={styles.backButton} onPress={() => { ReactNativeHapticFeedback.trigger("selection"); navigation.goBack(); }}>
         <Icon name="arrow-back" size={24} color="#FFF" />
       </TouchableOpacity>
 
-      <TouchableOpacity style={styles.shareButton} onPress={() => { ReactNativeHapticFeedback.trigger("selection"); handleShare(); }}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} style={styles.shareButton} onPress={() => { ReactNativeHapticFeedback.trigger("selection"); handleShare(); }}>
         <Icon name="share-social" size={22} color="#FFF" />
       </TouchableOpacity>
 
-      <Animated.ScrollView
+      <Animated.ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         style={styles.scrollContainer}
         bounces={false}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
@@ -311,7 +310,7 @@ export default function GroundDetailScreen({ route, navigation }) {
                     <Text style={styles.pillBtnText}>Get Directions</Text>
                   </TouchableOpacity>
                   {ground.phone && (
-                    <TouchableOpacity style={[styles.pillBtn, { paddingHorizontal: 16 }]} onPress={openPhone}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call" hitSlop={8} style={[styles.pillBtn, { paddingHorizontal: 16 }]} onPress={openPhone}>
                       <Icon name="call" size={16} color={DS.textPrimary} />
                     </TouchableOpacity>
                   )}
@@ -437,7 +436,7 @@ export default function GroundDetailScreen({ route, navigation }) {
           {ground.price ? (
             <>
               <Text style={styles.priceLabel}>Starting from</Text>
-              <Text style={styles.priceVal}>₹{ground.price} <Text style={styles.priceUnit}>/ hr</Text></Text>
+              <Text style={styles.priceVal}>{fmtPrice(ground.price)} <Text style={styles.priceUnit}>/ hr</Text></Text>
             </>
           ) : (
             /* The fallback here used to be ₹500/hr, invented for any ground
@@ -474,7 +473,7 @@ export default function GroundDetailScreen({ route, navigation }) {
       {/* FULLSCREEN LIGHTBOX MODAL */}
       <Modal visible={isLightboxVisible} transparent={true} animationType="fade" onRequestClose={() => setLightboxVisible(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' }}>
-          <TouchableOpacity style={{ position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 20, zIndex: 20, padding: 8 }} onPress={() => setLightboxVisible(false)}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={{ position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 20, zIndex: 20, padding: 8 }} onPress={() => setLightboxVisible(false)}>
             <Icon name="close" size={32} color="#FFF" />
           </TouchableOpacity>
           <ScrollView
@@ -493,18 +492,18 @@ export default function GroundDetailScreen({ route, navigation }) {
       </Modal>
 
       {/* WRITE REVIEW MODAL */}
-      <Modal visible={isReviewModalVisible} transparent={true} animationType="slide" onRequestClose={() => setReviewModalVisible(false)}>
+      <Modal visible={isReviewModalVisible} transparent={true} animationType="slide" onRequestClose={() => setReviewModalVisible(false)}><KeyboardSafe>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, minHeight: 350 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
               <Text style={{ fontSize: 20, fontWeight: '800', color: DS.textPrimary }}>Write a Review</Text>
-              <TouchableOpacity onPress={() => setReviewModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setReviewModalVisible(false)}>
                 <Icon name="close" size={24} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', marginBottom: 24, gap: 12 }}>
               {[1, 2, 3, 4, 5].map(star => (
-                <TouchableOpacity key={star} onPress={() => setReviewRating(star)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Favourite" hitSlop={8} key={star} onPress={() => setReviewRating(star)}>
                   <Icon name="star" size={40} color={star <= reviewRating ? '#FBBF24' : DS.border} />
                 </TouchableOpacity>
               ))}
@@ -522,7 +521,7 @@ export default function GroundDetailScreen({ route, navigation }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
 
       {/* BOOKING MODAL */}
       <Modal visible={isBookingModalVisible} transparent={true} animationType="slide" onRequestClose={() => setBookingModalVisible(false)}>
@@ -530,7 +529,7 @@ export default function GroundDetailScreen({ route, navigation }) {
           <View style={{ backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, minHeight: 400 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
               <Text style={{ fontSize: 20, fontWeight: '800', color: DS.textPrimary }}>Book Ground</Text>
-              <TouchableOpacity onPress={() => setBookingModalVisible(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setBookingModalVisible(false)}>
                 <Icon name="close" size={24} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -540,13 +539,13 @@ export default function GroundDetailScreen({ route, navigation }) {
               {Array.from({length: 14}).map((_, i) => {
                 const d = new Date();
                 d.setDate(d.getDate() + i);
-                const iso = d.toISOString().split('T')[0];
+                const iso = localISODate(d);   // same local day the chip shows
                 const isSelected = bookingDate === iso;
-                const dayName = d.toLocaleDateString('en-US', { weekday: 'short' });
+                const dayName = fmtWeekday(d);
                 const dayNum = d.getDate();
                 return (
                   <TouchableOpacity key={iso} onPress={() => setBookingDate(iso)} style={{ width: 64, height: 72, borderRadius: 16, backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: isSelected ? DS.bg : DS.textMuted, marginBottom: 4 }}>{dayName}</Text>
+                    <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '700', color: isSelected ? DS.bg : DS.textMuted, marginBottom: 4 }}>{dayName}</Text>
                     <Text style={{ fontSize: 20, fontWeight: '800', color: isSelected ? DS.bg : DS.textPrimary }}>{dayNum}</Text>
                   </TouchableOpacity>
                 );

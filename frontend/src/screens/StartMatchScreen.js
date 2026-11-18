@@ -24,6 +24,8 @@ import { showToast } from '../components/Toast';
 import { useTabBarClearance, useDockLock } from '../components/AutoHideTabBar';
 import Reanimated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence, Easing } from 'react-native-reanimated';
 
+import KeyboardSafe from '../components/KeyboardSafe';
+import { fmtDateTime } from '../utils/format';
 /* ─── Kinetic Athlete Design Tokens ─────────────────────── */
 // Themed palette factory (faithful in dark; adapts to light). `black` is the
 // on-accent text colour (dark text on bright lime / light text on olive lime),
@@ -149,14 +151,14 @@ const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cri
   ), [onSelect]);
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}><KeyboardSafe>
       <View style={s.pickerOverlay}>
         <View style={s.pickerSheet}>
           {/* Handle + header */}
           <View style={s.sheetHandle} />
           <View style={s.pickerHeader}>
             <Text style={s.pickerTitle}>{title}</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
               <Icon name="close" size={22} color={K.textMuted} />
             </TouchableOpacity>
           </View>
@@ -166,7 +168,7 @@ const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cri
               {/* Search */}
               <View style={s.searchBar}>
                 <Icon name="magnify" size={18} color={K.textMuted} />
-                <TextInput
+                <TextInput returnKeyType="search" autoCorrect={false} clearButtonMode="while-editing"
                   style={s.searchInput}
                   value={query}
                   onChangeText={setQuery}
@@ -205,7 +207,7 @@ const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cri
                   </Text>
                 </View>
               ) : (
-                <FlatList
+                <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                   data={filtered}
                   keyExtractor={item => String(item.id)}
                   renderItem={({ item }) => <TeamRow item={item} />}
@@ -248,7 +250,7 @@ const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cri
           )}
         </View>
       </View>
-    </Modal>
+    </KeyboardSafe></Modal>
   );
 };
 
@@ -455,8 +457,13 @@ const StartMatchScreen = ({ navigation, route }) => {
     return () => clearTimeout(timer);
   }, []);
 
+  // The sheet reports onDismiss for EVERY close — including the ones that
+  // already navigated (the ✕ / discard guard call goBack() themselves). A second
+  // goBack() then fired on a screen that was gone: "The action 'GO_BACK' was not
+  // handled". Only navigate when the drawer was swiped/backdrop-dismissed while
+  // this screen is still the focused one.
   const handleDismiss = useCallback(() => {
-    navigation.goBack();
+    if (navigation.isFocused()) navigation.goBack();
   }, [navigation]);
 
   const renderBackdrop = useCallback(
@@ -651,7 +658,7 @@ const StartMatchScreen = ({ navigation, route }) => {
             {(() => {
               const isCustom = scheduleAt && !SCHEDULE_SLOTS.some(sl => sl.date.getTime() === scheduleAt.getTime());
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Pick date" hitSlop={8}
                   style={[s.whenChip, isCustom && s.whenChipActive]}
                   onPress={() => { setTempDate(scheduleAt || new Date()); setShowDatePicker(true); }}
                   activeOpacity={0.85}>
@@ -663,7 +670,7 @@ const StartMatchScreen = ({ navigation, route }) => {
         </View>
         {scheduleAt && (
           <Text style={s.whenReadout}>
-            {scheduleAt.toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            {fmtDateTime(scheduleAt)}
           </Text>
         )}
 

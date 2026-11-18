@@ -19,11 +19,16 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import KeyboardSafe from '../components/KeyboardSafe';
+import ScreenHeader, { HeaderAction } from '../components/ScreenHeader';
+import { useFocusOrder } from '../utils/keyboard';
+import EmptyState from '../components/EmptyState';
 const LEVELS = ['All', 'Club', 'District', 'State', 'National'];
 
 const INITIAL_FORM = { name: '', level: 'Club', experience: '', location: '', bio: '', contactInfo: '' };
 
-export default function UmpireScreen({ navigation }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+export default function UmpireScreen({ navigation }) {
+const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [umpires, setUmpires] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -60,6 +65,10 @@ export default function UmpireScreen({ navigation }) {const DS = useTheme().colo
     setRefreshing(false);
   };
 
+  // Keyboard Next walks name → experience → city → bio → contact; Done on the last
+  // field submits. (Bio is multiline, so Return there adds a line instead.)
+  const field = useFocusOrder(["name", "experience", "location", "bio", "contactInfo"]);
+
   const handleRegister = async () => {
     if (!form.name.trim()) return;
     setSubmitting(true);
@@ -85,7 +94,7 @@ export default function UmpireScreen({ navigation }) {const DS = useTheme().colo
       </View>
       <View style={styles.cardInfo}>
         <View style={styles.nameRow}>
-          <Text style={styles.umpireName}>{item.name}</Text>
+          <Text numberOfLines={1} style={styles.umpireName}>{item.name}</Text>
           {!!item.level &&
         <View style={[styles.levelBadge, { backgroundColor: LEVEL_COLORS[item.level] || DS.surfaceHighest }]}>
               <Text style={styles.levelText}>{item.level}</Text>
@@ -129,15 +138,9 @@ export default function UmpireScreen({ navigation }) {const DS = useTheme().colo
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Find an Umpire</Text>
-        <TouchableOpacity onPress={() => setShowRegister(true)} style={styles.addBtn}>
-          <Icon name="plus" size={22} color={DS.bg} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title="Find an Umpire"
+        right={<HeaderAction icon="plus" label="Register" accessibilityLabel="Register as umpire" onPress={() => setShowRegister(true)} />} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
         {LEVELS.map((l) =>
@@ -154,35 +157,31 @@ export default function UmpireScreen({ navigation }) {const DS = useTheme().colo
       {loading ?
       <ActivityIndicator style={{ flex: 1 }} color={DS.lime} /> :
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={umpires}
         keyExtractor={(i) => i.id}
         renderItem={renderUmpire}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
         ListEmptyComponent={
-        <View style={styles.empty}>
-              <Icon name="whistle" size={48} color={DS.textMuted} />
-              <Text style={styles.emptyText}>No umpires found</Text>
-              <Text style={styles.emptySubText}>Register as an umpire to get listed</Text>
-            </View>
+        <EmptyState icon="whistle" title="No umpires found" subtitle="Register as an umpire to get listed" />
         } />
 
       }
 
       {/* Register Modal */}
-      <Modal visible={showRegister} animationType="slide" transparent>
+      <Modal visible={showRegister} animationType="slide" transparent><KeyboardSafe>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Register as Umpire</Text>
-              <TouchableOpacity onPress={() => {setShowRegister(false);setForm(INITIAL_FORM);}}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => {setShowRegister(false);setForm(INITIAL_FORM);}}>
                 <Icon name="close" size={22} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
-            <ScrollView style={styles.modalBody} showsVerticalScrollIndicator={false}>
+            <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.modalBody} showsVerticalScrollIndicator={false}>
               <Text style={styles.fieldLabel}>Full Name *</Text>
-              <TextInput style={styles.input} placeholder="Your name" placeholderTextColor={DS.textMuted} value={form.name} onChangeText={(v) => setForm((f) => ({ ...f, name: v }))} />
+              <TextInput {...field("name")} autoCapitalize="words" style={styles.input} placeholder="Your name" placeholderTextColor={DS.textMuted} value={form.name} onChangeText={(v) => setForm((f) => ({ ...f, name: v }))} />
 
               <Text style={styles.fieldLabel}>Level</Text>
               <View style={styles.levelRow}>
@@ -200,26 +199,26 @@ export default function UmpireScreen({ navigation }) {const DS = useTheme().colo
               <View style={styles.row}>
                 <View style={{ flex: 1, marginRight: 6 }}>
                   <Text style={styles.fieldLabel}>Experience (years)</Text>
-                  <TextInput style={styles.input} placeholder="e.g. 5" placeholderTextColor={DS.textMuted} keyboardType="number-pad" value={form.experience} onChangeText={(v) => setForm((f) => ({ ...f, experience: v }))} />
+                  <TextInput {...field("experience")} style={styles.input} placeholder="e.g. 5" placeholderTextColor={DS.textMuted} keyboardType="number-pad" value={form.experience} onChangeText={(v) => setForm((f) => ({ ...f, experience: v }))} />
                 </View>
                 <View style={{ flex: 1, marginLeft: 6 }}>
                   <Text style={styles.fieldLabel}>Location</Text>
-                  <TextInput style={styles.input} placeholder="City" placeholderTextColor={DS.textMuted} value={form.location} onChangeText={(v) => setForm((f) => ({ ...f, location: v }))} />
+                  <TextInput {...field("location")} autoCapitalize="words" style={styles.input} placeholder="City" placeholderTextColor={DS.textMuted} value={form.location} onChangeText={(v) => setForm((f) => ({ ...f, location: v }))} />
                 </View>
               </View>
 
               <Text style={styles.fieldLabel}>Bio</Text>
-              <TextInput style={[styles.input, styles.textarea]} placeholder="Brief introduction" placeholderTextColor={DS.textMuted} multiline value={form.bio} onChangeText={(v) => setForm((f) => ({ ...f, bio: v }))} />
+              <TextInput ref={field("bio").ref} style={[styles.input, styles.textarea]} placeholder="Brief introduction" placeholderTextColor={DS.textMuted} multiline value={form.bio} onChangeText={(v) => setForm((f) => ({ ...f, bio: v }))} />
 
               <Text style={styles.fieldLabel}>Contact Info</Text>
-              <TextInput style={styles.input} placeholder="Phone / Email" placeholderTextColor={DS.textMuted} value={form.contactInfo} onChangeText={(v) => setForm((f) => ({ ...f, contactInfo: v }))} />
+              <TextInput {...field("contactInfo", handleRegister, "done")} autoCapitalize="none" autoCorrect={false} style={styles.input} placeholder="Phone / Email" placeholderTextColor={DS.textMuted} value={form.contactInfo} onChangeText={(v) => setForm((f) => ({ ...f, contactInfo: v }))} />
             </ScrollView>
             <TouchableOpacity style={[styles.submitBtn, submitting && { opacity: 0.6 }]} onPress={handleRegister} disabled={submitting}>
               {submitting ? <ActivityIndicator color={DS.bg} /> : <Text style={styles.submitText}>Register</Text>}
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
     </View>);
 
 }

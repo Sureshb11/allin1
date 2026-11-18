@@ -1,6 +1,5 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity, FlatList, Alert, ActivityIndicator } from
+import { View, Text, StyleSheet, TouchableOpacity, FlatList, ActivityIndicator } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -12,6 +11,8 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import { showToast } from '../components/Toast';
+import { LoadingState } from '../components/EmptyState';
 const DIFF_COLORS = { Easy: '#22c55e', Medium: '#d97706', Hard: '#ef4444' };
 
 const formatTime = (seconds) => {
@@ -20,7 +21,8 @@ const formatTime = (seconds) => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
-const QuizScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+const QuizScreen = ({ navigation }) => {
+const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [quiz, setQuiz] = useState(null);
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -32,7 +34,7 @@ const QuizScreen = ({ navigation }) => {const DS = useTheme().colors;const style
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
-      headerTitle: 'Quiz',
+      headerTitle: 'Daily Quiz',
     });
   }, [navigation]);
 
@@ -52,7 +54,7 @@ const QuizScreen = ({ navigation }) => {const DS = useTheme().colors;const style
     try {
       const res = await legendsApi.getDailyQuiz();
       if (res.success) setQuiz(res.data);
-    } catch {Alert.alert('Error', 'Failed to load quiz');} finally
+    } catch {showToast('Failed to load quiz', 'error');} finally
     {setLoading(false);}
   };
 
@@ -74,15 +76,11 @@ const QuizScreen = ({ navigation }) => {const DS = useTheme().colors;const style
     try {
       const res = await legendsApi.submitQuiz(quiz.id, answers);
       if (res.success) navigation.navigate('QuizResult', { quizId: quiz.id, answers, result: res.data });
-    } catch {Alert.alert('Error', 'Failed to submit quiz');}
+    } catch {showToast('Failed to submit quiz', 'error');}
   };
 
   if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={DS.lime} />
-      </View>);
-
+    return <LoadingState label="Loading today's quiz…" />;
   }
 
   if (!quiz) {
@@ -101,10 +99,6 @@ const QuizScreen = ({ navigation }) => {const DS = useTheme().colors;const style
     const diff = quiz.difficulty || 'Medium';
     return (
       <View style={styles.container}>
-        <View style={styles.hero}>
-          <Icon name="help-circle" size={20} color={DS.textMuted} />
-          <Text style={styles.heroTitle}>Daily Quiz</Text>
-        </View>
 
         <View style={styles.introBody}>
           <Text style={styles.quizTitle}>{quiz.title}</Text>
@@ -154,7 +148,8 @@ const QuizScreen = ({ navigation }) => {const DS = useTheme().colors;const style
 
   return (
     <View style={styles.container}>
-      <View style={styles.hero}>
+      {/* progress + timer strip; the shared stack header above clears the status bar */}
+      <View style={[styles.hero, { paddingTop: 12 }]}>
         <View style={styles.heroProgress}>
           <View style={[styles.heroProgressFill, { width: `${progress}%` }]} />
         </View>

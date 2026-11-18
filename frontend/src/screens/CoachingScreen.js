@@ -19,13 +19,29 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import KeyboardSafe from '../components/KeyboardSafe';
+import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
+import { DateField } from '../components/FormKit';
+import { showToast } from '../components/Toast';
+
+// Combine a picked date (or time) with the other half of an existing ISO value.
+function mergeDateTime(pickedIso, prevIso, part) {
+  const picked = new Date(pickedIso);
+  const out = prevIso ? new Date(prevIso) : new Date(picked);
+  if (part === "date") out.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
+  else out.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+  if (!prevIso && part === "date") out.setHours(10, 0, 0, 0);  // sensible default time
+  return out.toISOString();
+}
 const SPECIALITIES = ['All', 'Batting', 'Bowling', 'Wicketkeeping', 'Fielding', 'Fitness', 'Mental'];
 const SPEC_ICONS = {
   Batting: 'cricket', Bowling: 'weather-windy', Wicketkeeping: 'shield-outline',
   Fielding: 'run-fast', Fitness: 'dumbbell', Mental: 'brain', All: 'account-group'
 };
 
-export default function CoachingScreen({ navigation }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+export default function CoachingScreen({ navigation }) {
+const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [coaches, setCoaches] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -64,13 +80,25 @@ export default function CoachingScreen({ navigation }) {const DS = useTheme().co
   };
 
   const handleBook = async () => {
-    if (!bookDate.trim()) return;
+    // Used to return silently on an empty date, and say nothing either way after
+    // booking — the sheet just closed.
+    if (!bookDate) return showToast('Pick a date and time for the session.', 'info');
     setBookingCoach(true);
-    await legendsApi.bookCoach(selectedCoach.id, bookDate, 1, bookNotes);
-    setBookingCoach(false);
-    setSelectedCoach(null);
-    setBookDate('');
-    setBookNotes('');
+    try {
+      const res = await legendsApi.bookCoach(selectedCoach.id, bookDate, 1, bookNotes);
+      if (res && res.success === false) {
+        showToast(res.error || 'Could not book the session. Please try again.', 'error');
+        return;
+      }
+      showToast(`Session requested with ${selectedCoach?.name || 'the coach'}.`, 'success');
+      setSelectedCoach(null);
+      setBookDate('');
+      setBookNotes('');
+    } catch (e) {
+      showToast('Could not book the session. Please try again.', 'error');
+    } finally {
+      setBookingCoach(false);
+    }
   };
 
   const renderCoach = ({ item }) =>
@@ -82,7 +110,7 @@ export default function CoachingScreen({ navigation }) {const DS = useTheme().co
         {item.available && <View style={styles.availDot} />}
       </View>
       <View style={styles.cardInfo}>
-        <Text style={styles.coachName}>{item.name}</Text>
+        <Text numberOfLines={1} style={styles.coachName}>{item.name}</Text>
         {!!item.speciality &&
       <View style={styles.specRow}>
             <Icon name={SPEC_ICONS[item.speciality] || 'teach'} size={13} color={DS.lime} />
@@ -118,13 +146,7 @@ export default function CoachingScreen({ navigation }) {const DS = useTheme().co
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Find a Coach</Text>
-        <View style={{ width: 38 }} />
-      </View>
+      <ScreenHeader title="Find a Coach" />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabs} contentContainerStyle={styles.tabsContent}>
         {SPECIALITIES.map((s) =>
@@ -142,41 +164,44 @@ export default function CoachingScreen({ navigation }) {const DS = useTheme().co
       {loading ?
       <ActivityIndicator style={{ flex: 1 }} color={DS.lime} /> :
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={coaches}
         keyExtractor={(i) => i.id}
         renderItem={renderCoach}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
         ListEmptyComponent={
-        <View style={styles.empty}>
-              <Icon name="teach" size={48} color={DS.textMuted} />
-              <Text style={styles.emptyText}>No coaches found</Text>
-            </View>
+        <EmptyState icon="teach" title="No coaches found" />
         } />
 
       }
 
       {/* Book Modal */}
-      <Modal visible={!!selectedCoach} animationType="slide" transparent>
+      <Modal visible={!!selectedCoach} animationType="slide" transparent><KeyboardSafe>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Book {selectedCoach?.name}</Text>
-              <TouchableOpacity onPress={() => setSelectedCoach(null)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setSelectedCoach(null)}>
                 <Icon name="close" size={22} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
             <View style={styles.modalBody}>
               {!!selectedCoach?.bio && <Text style={styles.bioText}>{selectedCoach.bio}</Text>}
-              <Text style={styles.fieldLabel}>Session Date & Time *</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g. 2026-03-20T10:00:00.000Z"
-                placeholderTextColor={DS.textMuted}
-                value={bookDate}
-                onChangeText={setBookDate} />
-              
+              {/* Native pickers instead of typing an ISO timestamp by hand. Date and
+                  time are separate because Android's picker can't do both at once;
+                  each one keeps the other's half of bookDate. */}
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <DateField
+                  label="Session date" required mode="date"
+                  value={bookDate || null} minimumDate={new Date().toISOString()}
+                  onChange={(iso) => setBookDate(mergeDateTime(iso, bookDate, 'date'))} />
+                <DateField
+                  label="Time" required mode="time"
+                  value={bookDate || null}
+                  onChange={(iso) => setBookDate(mergeDateTime(iso, bookDate, 'time'))} />
+              </View>
+
               <Text style={styles.fieldLabel}>Notes</Text>
               <TextInput
                 style={[styles.input, styles.textarea]}
@@ -198,7 +223,7 @@ export default function CoachingScreen({ navigation }) {const DS = useTheme().co
             </View>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
     </View>);
 
 }

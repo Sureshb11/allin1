@@ -138,6 +138,7 @@ function CountingText({ value, style, burstOnFinish, ...props }) {
 // height — a dashed career mean to read each innings against, and the best one
 // called out — which is what a trend is actually for.
 function Tooltip({ i, x, y, v, activeIndex, color, H }) {
+  const DS = useTheme().colors;
   const style = useAnimatedStyle(() => ({
     opacity: withTiming(activeIndex.value === i ? 1 : 0, { duration: 100 }),
     position: 'absolute',
@@ -150,10 +151,10 @@ function Tooltip({ i, x, y, v, activeIndex, color, H }) {
   return (
     <Reanimated.View style={style} pointerEvents="none">
       <View style={{ width: 1, height: H, backgroundColor: color, position: 'absolute', opacity: 0.4 }} />
-      <View style={{ top: y - 28, backgroundColor: '#0f4c3a', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, zIndex: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4 }}>
-        <Text style={{ color: '#fff', fontSize: 11, fontWeight: '800' }}>{v}</Text>
+      <View style={{ top: y - 28, backgroundColor: DS.lime, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, zIndex: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4 }}>
+        <Text style={{ color: DS.onLime, fontSize: 11, fontWeight: '800' }}>{v}</Text>
       </View>
-      <View style={{ top: y - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: color, position: 'absolute', borderWidth: 2, borderColor: '#fff' }} />
+      <View style={{ top: y - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: color, position: 'absolute', borderWidth: 2, borderColor: DS.surface }} />
     </Reanimated.View>
   );
 }
@@ -208,12 +209,12 @@ function TrendChart({ values, color, areaColor, width }) {
           </Defs>
           <Polygon points={`${INSET},${H} ${points} ${x(values.length - 1)},${H}`} fill="url(#grad)" />
           {/* Career mean — the line every innings is judged against. */}
-          <Line x1={0} y1={y(mean)} x2={width} y2={y(mean)} stroke="#cbd5e1" strokeWidth={1} strokeDasharray="2 2" opacity={1} />
+          <Line x1={0} y1={y(mean)} x2={width} y2={y(mean)} stroke={DS.border} strokeWidth={1} strokeDasharray="2 2" opacity={1} />
           <Polyline points={points} fill="none" stroke={color} strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" />
           {values.map((v, i) => (
-            <Circle key={i} cx={x(i)} cy={y(v)} r={i === bestAt ? 3.5 : 2.5} fill={i === bestAt ? color : '#ffffff'} stroke={color} strokeWidth={1.5} />
+            <Circle key={i} cx={x(i)} cy={y(v)} r={i === bestAt ? 3.5 : 2.5} fill={i === bestAt ? color : DS.surface} stroke={color} strokeWidth={1.5} />
           ))}
-          <SvgText x={x(bestAt)} y={y(best) - 8} fontSize="11" fontWeight="800" fill="#0f4c3a"
+          <SvgText x={x(bestAt)} y={y(best) - 8} fontSize="11" fontWeight="800" fill={color}
             textAnchor={bestAt === 0 ? 'start' : bestAt === values.length - 1 ? 'end' : 'middle'}>
             {best}
           </SvgText>
@@ -479,8 +480,8 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
     : null;
   const chartData = chartSeries && chartSeries.length >= 2 ? chartSeries : [];
   // One accent, plus the app's wicket red where wickets are the subject.
-  const chartColor = tab === 'bowling' ? DS.coral : '#65a38a';
-  const chartAreaColor = tab === 'bowling' ? null : '#ecfdf5';
+  const chartColor = tab === 'bowling' ? DS.coral : DS.lime;
+  const chartAreaColor = null;  // gradient falls back to the line colour, so it follows the theme
   const chartTitle = tab === 'batting' ? 'Scores' : tab === 'bowling' ? 'Wickets' : 'Catches & run outs';
   const chartAvg = chartData.length ? (chartData.reduce((t, v) => t + v, 0) / chartData.length).toFixed(1) : null;
 

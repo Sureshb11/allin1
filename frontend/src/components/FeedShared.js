@@ -30,6 +30,7 @@ import { getSport } from '../sports';
 import { sportColor } from '../sports/colors';
 import { teamNamePairStyle } from '../utils/teamNameSize';
 
+import { fmtNumber } from '../utils/format';
 // Module scope, not inside the skeleton's render body. Declared there it was a
 // new component type every render, so React remounted every bar instead of
 // updating it — which restarts the shimmer, so the one continuous sweep this
@@ -413,7 +414,7 @@ function PostMedia({ kind, media }) {const DS = useTheme().colors;const c = useT
                 <Text style={[c.teamBadgeTxt, { fontSize: 14 }]}>{t.short}</Text>
               </View>
               <Text style={m.resultScore}>{t.score}</Text>
-              <Text style={m.resultName}>{t.name}</Text>
+              <Text numberOfLines={1} style={m.resultName}>{t.name}</Text>
             </View>
           )}
           <Text style={m.vs}>VS</Text>
@@ -502,7 +503,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
           <Text style={p.sub}>{post.author.team} · {post.time}</Text>
         </View>
         </TouchableOpacity>
-        <TouchableOpacity hitSlop={8} onPress={openMenu}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="More options" hitSlop={8} onPress={openMenu}>
           <Icon name="dots-horizontal" size={22} color={DS.textMuted} />
         </TouchableOpacity>
       </View>
@@ -539,11 +540,11 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
             <Icon name="comment-outline" size={ACTION_ICON} color={DS.textPrimary} />
             {(post.commentCount || 0) > 0 && <Text style={p.actionCount}>{post.commentCount}</Text>}
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => onShare(post)} hitSlop={8} style={p.actionBtn} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" onPress={() => onShare(post)} hitSlop={8} style={p.actionBtn} activeOpacity={0.7}>
             <Icon name="share-outline" size={ACTION_ICON} color={DS.textPrimary} />
           </TouchableOpacity>
           <View style={{ flex: 1 }} />
-          <TouchableOpacity hitSlop={8} activeOpacity={0.7} onPress={toggleSave} style={p.actionBtn}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Save" hitSlop={8} activeOpacity={0.7} onPress={toggleSave} style={p.actionBtn}>
             <Icon name={saved ? 'bookmark' : 'bookmark-outline'} size={ACTION_ICON} color={saved ? DS.lime : DS.textPrimary} />
           </TouchableOpacity>
         </View>
@@ -557,8 +558,8 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
         <View style={p.likesRow}>
           <Text style={p.likes}>
             {post.likedBy
-              ? <>Liked by <Text style={p.bold}>{post.likedBy}</Text> and <Text style={p.bold}>{(post.likes - 1).toLocaleString()} others</Text></>
-              : <Text style={p.bold}>{post.likes.toLocaleString()} {post.likes === 1 ? 'like' : 'likes'}</Text>}
+              ? <>Liked by <Text style={p.bold}>{post.likedBy}</Text> and <Text style={p.bold}>{fmtNumber(post.likes - 1)} others</Text></>
+              : <Text style={p.bold}>{fmtNumber(post.likes)} {post.likes === 1 ? 'like' : 'likes'}</Text>}
           </Text>
         </View>
       }
@@ -717,7 +718,7 @@ export function CommentsSheet({ post, onClose, onAdd }) {const DS = useTheme().c
           <View style={cm.sheet}>
             <View style={cm.grab} />
             <Text style={cm.title}>Comments</Text>
-            <FlatList
+            <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
               data={post.comments}
               keyExtractor={(it) => it.id}
               style={{ maxHeight: 320 }}
@@ -1036,7 +1037,7 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
     const r = await pickAndUploadImage('feed');
     setUploadingPhoto(false);
     if (r.url) setComposeImage(r.url);
-    else if (r.error) Alert.alert('Upload failed', r.error);
+    else if (r.error) showToast(r.error, 'error', 3400, { title: 'Upload failed' });
   }, []);
 
   // keep the open sheet in sync with the latest comments
@@ -1239,7 +1240,7 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
                   {composeImage &&
                     <View style={s.composePreviewWrap}>
                       <Image source={{ uri: composeImage }} style={s.composePreview} resizeMode="cover" />
-                      <TouchableOpacity style={s.composePreviewX} onPress={() => setComposeImage(null)}>
+                      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={s.composePreviewX} onPress={() => setComposeImage(null)}>
                         <Icon name="close" size={16} color={DS.white} />
                       </TouchableOpacity>
                     </View>

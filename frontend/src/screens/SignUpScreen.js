@@ -1,6 +1,7 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState } from 'react';
 import { haptic } from '../utils/haptics';
 import ThemeToggleButton from '../components/ThemeToggleButton';
+import KeyboardSafe from '../components/KeyboardSafe';
 import {
   View, Text, StyleSheet, TouchableOpacity, TextInput,
   ScrollView, StatusBar } from
@@ -68,11 +69,11 @@ export default function SignUpScreen({ navigation }) {const DS = useTheme().colo
 
   return (
     <View style={s.root}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
       {/* ── HEADER ── */}
       <View style={[s.header, { justifyContent: 'space-between', paddingRight: 24 }]}>
-        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={s.backBtn} onPress={() => navigation.goBack()}>
           <Icon name="arrow-left" size={22} color={DS.textPrimary} />
         </TouchableOpacity>
         {/* Logo */}
@@ -88,8 +89,12 @@ export default function SignUpScreen({ navigation }) {const DS = useTheme().colo
         <ThemeToggleButton />
       </View>
 
+      {/* KeyboardSafe lifts the JOIN footer above the iOS keyboard while the
+          name field is focused (Android resizes on its own). */}
+      <KeyboardSafe>
       <ScrollView
         contentContainerStyle={s.body}
+        keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled">
         
@@ -137,7 +142,7 @@ export default function SignUpScreen({ navigation }) {const DS = useTheme().colo
             autoCapitalize="words" />
           
           {name.length > 0 && (
-            <TouchableOpacity onPress={() => setName('')} style={s.clearInputBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setName('')} style={s.clearInputBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Icon name="close-circle" size={20} color={DS.textMuted} />
             </TouchableOpacity>
           )}
@@ -207,6 +212,7 @@ export default function SignUpScreen({ navigation }) {const DS = useTheme().colo
           </Text>
         }
       </View>
+      </KeyboardSafe>
     </View>);
 
 }

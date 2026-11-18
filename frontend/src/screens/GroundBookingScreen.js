@@ -1,7 +1,7 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Alert, ActivityIndicator } from
+  FlatList, Alert, ActivityIndicator, RefreshControl } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -20,6 +20,9 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import { showToast } from '../components/Toast';
+import EmptyState, { LoadingState } from '../components/EmptyState';
+import { localISODate, fmtDate } from '../utils/format';
 const SLOT_ICONS = { Morning: 'weather-sunny', Afternoon: 'white-balance-sunny', Evening: 'weather-sunset' };
 
 function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
@@ -85,17 +88,19 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
 export default function GroundBookingScreen({ navigation }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [grounds, setGrounds] = useState([]);
   const [loading, setLoading] = useState(true);
-  const today = new Date().toISOString().split('T')[0];
+  const today = localISODate();   // local day — the UTC date is yesterday before 05:30 IST
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Ground Booking',
+      headerSubtitle: `${fmtDate(new Date(), { weekday: true })} · ${grounds.length} grounds`,
     });
-  }, [navigation]);
+  }, [navigation, today, grounds.length]);
 
-  useEffect(() => {
+  // One loader for first load and pull-to-refresh.
+  const loadGrounds = () =>
     legendsApi.getAvailableGrounds().then((res) => {
       if (res.success) {
         setGrounds((res.data || []).map((g) => ({
@@ -110,21 +115,28 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
       }
       setLoading(false);
     });
-  }, []);
+
+  useEffect(() => { loadGrounds(); }, []);
+
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await loadGrounds(); } finally { setRefreshing(false); }
+  };
 
   const bookGround = (ground, slot) => {
     Alert.alert(
       'Confirm Booking',
-      `Book ${ground.name}\n${slot} · ${today}`,
+      `Book ${ground.name}\n${slot} · ${fmtDate(new Date(), { weekday: true })}`,
       [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Book Now', onPress: async () => {
           try {
             const res = await legendsApi.bookGround(ground.id, today, slot.toLowerCase());
-            if (res.success) Alert.alert('Booked!', 'Ground booked successfully.');else
-            Alert.alert('Failed', res.error || 'Please try again');
-          } catch {Alert.alert('Error', 'Could not complete booking');}
+            if (res.success) showToast('Ground booked successfully.', 'success');else
+            showToast(res.error || 'Please try again', 'error');
+          } catch {showToast('Could not complete booking', 'error');}
         }
       }]
 
@@ -132,39 +144,21 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
   };
 
   if (loading) {
-    return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={DS.lime} />
-      </View>);
-
+    return <LoadingState label="Finding grounds…" />;
   }
 
   return (
     <View style={styles.container}>
-      {/* Hero */}
-      <View style={styles.hero}>
-        <Icon name="stadium-outline" size={20} color={DS.lime} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.heroTitle}>Ground Booking</Text>
-          <Text style={styles.heroDate}>{today}</Text>
-        </View>
-        <View style={styles.groundCountPill}>
-          <Text style={styles.groundCountText}>{grounds.length} grounds</Text>
-        </View>
-      </View>
 
       <FlatList
         data={grounds}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.list}
         renderItem={({ item }) => <GroundCard item={item} onBook={bookGround} />}
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
-        <View style={styles.empty}>
-            <Icon name="stadium-outline" size={52} color={DS.textMuted} />
-            <Text style={styles.emptyTitle}>No grounds available</Text>
-            <Text style={styles.emptySub}>Check back soon</Text>
-          </View>
+        <EmptyState icon="stadium-outline" title="No grounds available" subtitle="Check back soon" />
         } />
       
     </View>);

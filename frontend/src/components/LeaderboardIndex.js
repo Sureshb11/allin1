@@ -19,6 +19,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import CricketCap, { CAP_COLORS, CAP_LABELS } from './CricketCap';
 import { BOARDS } from './leaderboardBoards';
 
+import EmptyState from './EmptyState';
 function LeaderboardGroup({ category, valid, lds, onOpen, s, DS, defaultOpen }) {
   const [open, setOpen] = useState(defaultOpen);
   
@@ -94,11 +95,7 @@ export default function LeaderboardIndex({ leaderboards, onOpen, emptyHint, cont
   
   if (empty) {
     return (
-      <View style={s.empty}>
-        <Icon name="poll" size={36} color={DS.textMuted} />
-        <Text style={s.emptyTitle}>No leaders yet</Text>
-        <Text style={s.emptyHint}>{emptyHint || 'Boards fill in once players have batted or bowled.'}</Text>
-      </View>
+      <EmptyState compact icon="poll" title="No leaders yet" subtitle={emptyHint || 'Boards fill in once players have batted or bowled.'} />
     );
   }
 

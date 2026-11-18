@@ -17,6 +17,8 @@ import { useCurrentUser } from '../utils/currentUser';
 import { haptic } from '../utils/haptics';
 
 
+import EmptyState from '../components/EmptyState';
+import { fmtNumber } from '../utils/format';
 // ── Shimmer Skeleton ────────────────────────────────────────────────────────
 // Module scope, not inside the skeleton's render body. Declared there it was a
 // new component type every render, so React remounted every bar instead of
@@ -206,6 +208,9 @@ function LeaderPulse({ av }) {
 
 // Continuous pulsing glow for the #1 headline number
 function ShimmerText({ children, style }) {
+  // Pulse between the accent and its bright variant so the glow follows the
+  // theme (the old fixed #0f4c3a vanished on the dark background).
+  const { lime: from, limeBright: to } = useTheme().colors;
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = withRepeat(
@@ -218,8 +223,8 @@ function ShimmerText({ children, style }) {
     );
   }, []);
   const animStyle = useAnimatedStyle(() => ({
-    color: interpolateColor(progress.value, [0, 1], ['#0f4c3a', '#10b981']),
-  }));
+    color: interpolateColor(progress.value, [0, 1], [from, to]),
+  }), [from, to]);
   return (
     <Reanimated.Text 
       style={[
@@ -355,7 +360,7 @@ const DynamicIsland = React.forwardRef((props, ref) => {
       { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
-      <Icon name={icon} size={20} color={DS.lime} />
+      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />  {/* the island is always black; a light-mode green vanishes on it */}
       <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{msg}</Text>
     </Reanimated.View>
   );
@@ -439,7 +444,7 @@ function RankRow({ item, rank, board, cols, isMe, isTeam, onPress, onDoubleTapSt
   const meta = isTeam
     ? [item.city, played, `${item.wins || 0}W`, `${item.losses || 0}L`].filter(Boolean).join(' · ')
     : [played, ...(cols || [
-        { label: 'runs', value: (item.runs || 0).toLocaleString() },
+        { label: 'runs', value: fmtNumber(item.runs || 0) },
         { label: 'avg', value: item.average },
         { label: 'SR', value: item.strikeRate },
         { label: 'wkts', value: item.wickets },
@@ -800,7 +805,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
           <Animated.View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, transform: [{ translateY: scrollY.interpolate({ inputRange: [-300, 0, 300], outputRange: [-100, 0, 100], extrapolate: 'clamp' }) }] }}>
             {/* No back affordance of its own — it leaned on the navigator's, so
                 hiding that without this would strand the standalone route. */}
-            <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backBtn} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation?.goBack()} style={styles.backBtn} hitSlop={8}>
               <Icon name="arrow-left" size={22} color={DS.textPrimary} />
             </TouchableOpacity>
             <Icon name="chart-bar" size={22} color={DS.lime} />
@@ -821,7 +826,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                     <TouchableOpacity key={t.id} style={styles.segBtn}
                       onPress={() => handleTabChange(t.id)} activeOpacity={0.85}>
                       {on && <Reanimated.View layout={LinearTransition.springify().damping(18).stiffness(150)} style={[StyleSheet.absoluteFillObject, styles.segBtnOn, { zIndex: 0 }]} />}
-                      <Icon name={t.icon} size={14} color={on ? '#0f4c3a' : '#475569'} style={{ zIndex: 1 }} />
+                      <Icon name={t.icon} size={14} color={on ? DS.lime : DS.textMuted} style={{ zIndex: 1 }} />
                       <Text style={[styles.segText, on && styles.segTextOn, { zIndex: 1 }]}>{t.label}</Text>
                     </TouchableOpacity>
                   );
@@ -834,7 +839,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
           <View style={styles.searchWrap}>
             <View style={styles.searchBar}>
               <Icon name="magnify" size={20} color={DS.textMuted} />
-              <TextInput
+              <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
                 style={styles.searchInput}
                 placeholder={`Search ${tab.toLowerCase()}...`}
                 placeholderTextColor={DS.textMuted}
@@ -851,7 +856,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
           {/* A vertical ScrollView (not a FlatList): a VirtualizedList grabs the
               horizontal drag and blocks the Pavilion pager's swipe; 45 rows don't
               need windowing, and this lets a swipe directional-lock cleanly. */}
-          <Animated.ScrollView
+          <Animated.ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
             ref={scrollRef}
             scrollEventThrottle={16}
             onScroll={Animated.event(
@@ -899,7 +904,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                           onPress={() => handleTabChange(t.id)}
                           activeOpacity={0.85}>
                           {on && <Reanimated.View layout={LinearTransition.springify().damping(18).stiffness(150)} style={[StyleSheet.absoluteFillObject, styles.segBtnOn, { zIndex: 0 }]} />}
-                          <Icon name={t.icon} size={14} color={on ? '#0f4c3a' : '#475569'} style={{ zIndex: 1 }} />
+                          <Icon name={t.icon} size={14} color={on ? DS.lime : DS.textMuted} style={{ zIndex: 1 }} />
                           <Text style={[styles.segText, on && styles.segTextOn, { zIndex: 1 }]}>{t.label}</Text>
                         </TouchableOpacity>
                       );
@@ -912,7 +917,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               <View style={styles.searchWrap}>
                 <View style={styles.searchBar}>
                   <Icon name="magnify" size={20} color={DS.textMuted} />
-                  <TextInput
+                  <TextInput autoCorrect={false} autoCapitalize="none"
                     style={styles.searchInput}
                     placeholder={`Search ${tab.toLowerCase()}...`}
                     placeholderTextColor={DS.textMuted}
@@ -921,7 +926,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                     returnKeyType="search"
                   />
                   {searchQuery.length > 0 && (
-                    <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={10}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSearchQuery('')} hitSlop={10}>
                       <Icon name="close-circle" size={16} color={DS.textMuted} />
                     </TouchableOpacity>
                   )}
@@ -978,18 +983,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                 config yet. Skip all board-dependent rendering and show the
                 "Rankings not available yet" empty state directly. */}
             {noBoards ? (
-              <View style={styles.empty}>
-                <View style={styles.emptyBox}>
-                  <View style={styles.emptyIconWrap}>
-                    <Icon name="podium-remove" size={32} color={'#0f4c3a'} />
-                  </View>
-                  <Text style={styles.emptyTitle}>Rankings not available yet</Text>
-                  <Text style={styles.emptySub}>
-                    We don't have enough match data to rank players for this sport yet.
-                    Play some matches and the leaderboard will fill in.
-                  </Text>
-                </View>
-              </View>
+              <EmptyState icon="podium-remove" title="Rankings not available yet" subtitle="We don't have enough match data to rank players for this sport yet. Play some matches and the leaderboard will fill in." />
             ) : (
             <Reanimated.View key={`${tab}:${board?.id ?? 'empty'}`} entering={swipeDir.current === 1 ? SlideInRight.duration(200).withInitialValues({ transform: [{ translateX: 50 }] }) : SlideInLeft.duration(200).withInitialValues({ transform: [{ translateX: -50 }] })}>
               {/* Podium only when the board is unsearched and deep enough for one —
@@ -1007,23 +1001,11 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               )}
 
               {data.length === 0 ? (
-                <View style={styles.empty}>
-                  <View style={styles.emptyBox}>
-                    <View style={styles.emptyIconWrap}>
-                      <Icon name={board.icon || 'chart-bar'} size={32} color={'#0f4c3a'} />
-                    </View>
-                    <Text style={styles.emptyTitle}>
-                      {searchQuery.trim() ? 'No one matches that search' : 'Rankings not available yet'}
-                    </Text>
-                    <Text style={styles.emptySub}>
-                      {searchQuery.trim()
+                <EmptyState icon={board.icon || 'chart-bar'} title={searchQuery.trim() ? 'No one matches that search' : 'Rankings not available yet'} subtitle={searchQuery.trim()
                         ? 'Try a shorter search, or clear it.'
                         : board.note
                           ? `This board needs ${board.note} — nobody has reached that yet.`
-                          : 'Play a match and the board fills in.'}
-                    </Text>
-                  </View>
-                </View>
+                          : 'Play a match and the board fills in.'} />
               ) : (
                 listRows.map((item, i) => {
                   const sep = i < listRows.length - 1 ? <View style={styles.sep} /> : null;
@@ -1064,7 +1046,7 @@ const makeStyles = (DS) => StyleSheet.create({
   podium: {
     flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 8,
     paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24,
-    borderBottomWidth: 1, borderBottomColor: '#e2e8f0', marginBottom: 16,
+    borderBottomWidth: 1, borderBottomColor: DS.border, marginBottom: 16,
   },
   podiumCol: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 100 },
   // The leader gets the width as well as the height.
@@ -1158,17 +1140,17 @@ const makeStyles = (DS) => StyleSheet.create({
   segTextOn: { color: DS.lime, fontWeight: 'bold' },
 
   // Board selector
-  boardBar: { paddingHorizontal: 16, gap: 24, paddingBottom: 0, borderBottomWidth: 1, borderBottomColor: '#e2e8f0', marginBottom: 16 },
+  boardBar: { paddingHorizontal: 16, gap: 24, paddingBottom: 0, borderBottomWidth: 1, borderBottomColor: DS.border, marginBottom: 16 },
   // L3 filter chips: ghost (transparent + border) when off, bright-green fill when
   // selected — the one place the green accent gets to pop, below the near-black L1/L2.
   boardChip: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent',
   },
-  boardChipActive: { borderBottomColor: '#0f4c3a' },
-  boardChipText: { fontSize: 12, fontWeight: '600', color: '#475569' },
-  boardChipTextActive: { color: '#0f4c3a', fontWeight: 'bold' },
-  boardMeta: { fontSize: 14, color: '#475569', marginHorizontal: 16, marginBottom: 16 },
+  boardChipActive: { borderBottomColor: DS.lime },
+  boardChipText: { fontSize: 12, fontWeight: '600', color: DS.textMuted },
+  boardChipTextActive: { color: DS.lime, fontWeight: 'bold' },
+  boardMeta: { fontSize: 14, color: DS.textMuted, marginHorizontal: 16, marginBottom: 16 },
 
   // Sport switcher: pill chips inside the Rankings tab header area.
 

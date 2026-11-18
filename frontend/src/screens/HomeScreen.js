@@ -496,7 +496,7 @@ export default function HomeScreen({ navigation }) {
       {/* Floating Action Button for Quick Match (Matches Tab Only) */}
       {activeNavTab === 0 && (
         <AnimatedPulse style={[styles.fabContainer, { bottom: 24 + tabClear }]}>
-          <TouchableOpacity 
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} 
             style={[styles.fab, { backgroundColor: sportTint, shadowColor: sportTint }]} 
             activeOpacity={0.9}
             onPress={() => navigation.navigate('StartMatch', { sport: currentSport })}

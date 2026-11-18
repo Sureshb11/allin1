@@ -15,15 +15,16 @@
 // Saved via POST /matches/:id/setup, which also puts the match live.
 
 import { useEffect, useState, useMemo } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert,
-} from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { roleLabel } from '../utils/squadOrder';
 import legendsApi from '../services/LegendsApi';
 import { useTheme } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
 
+import { showToast } from '../components/Toast';
+import ScreenHeader from '../components/ScreenHeader';
+import { LoadingState } from '../components/EmptyState';
 // Squad caps by sport. Generous enough to cover subs; a local side rarely
 // fields the full bench, so this is an upper bound, not a requirement.
 const SQUAD_MAX = {
@@ -83,7 +84,7 @@ export default function MatchSetupScreen({ route, navigation }) {
       const list = cur[teamId] || [];
       if (list.includes(playerId)) return { ...cur, [teamId]: list.filter((id) => id !== playerId) };
       if (list.length >= maxSquad) {
-        Alert.alert('Squad full', `You can pick up to ${maxSquad} players. Remove one first.`);
+        showToast(`You can pick up to ${maxSquad} players. Remove one first.`, 'error', 3400, { title: 'Squad full' });
         return cur;
       }
       return { ...cur, [teamId]: [...list, playerId] };
@@ -91,9 +92,9 @@ export default function MatchSetupScreen({ route, navigation }) {
   };
 
   const start = async () => {
-    if (!tossWinner || !choice) return Alert.alert('Record the toss', 'Pick who won the toss and what they chose.');
+    if (!tossWinner || !choice) return showToast('Pick who won the toss and what they chose.', 'info', 3400, { title: 'Record the toss' });
     const a = xi[team1Id] || [], b = xi[team2Id] || [];
-    if (!a.length || !b.length) return Alert.alert('Squads needed', 'Both teams need at least one player.');
+    if (!a.length || !b.length) return showToast('Both teams need at least one player.', 'info', 3400, { title: 'Squads needed' });
 
     setSaving(true);
     const res = await legendsApi.submitMatchSetup(matchId, {
@@ -102,7 +103,7 @@ export default function MatchSetupScreen({ route, navigation }) {
       squads: [{ teamId: team1Id, playerIds: a }, { teamId: team2Id, playerIds: b }],
     });
     setSaving(false);
-    if (!res.success) return Alert.alert('Could not start', res.error || 'Please try again.');
+    if (!res.success) return showToast(res.error || 'Please try again.', 'error', 3400, { title: 'Could not start' });
 
     navigation.replace('SportScoring', {
       match: {
@@ -118,17 +119,18 @@ export default function MatchSetupScreen({ route, navigation }) {
   const picked = xi[activeTeam] || [];
 
   if (loading) {
-    return <View style={s.centered}><ActivityIndicator size="large" color={DS.lime} /></View>;
+    // Header stays up while loading so there's always a way back.
+    return (
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+        <ScreenHeader title="Match Setup" />
+        <LoadingState label="Loading squads…" />
+      </View>
+    );
   }
 
   return (
     <View style={s.root}>
-      <View style={s.header}>
-        <TouchableOpacity style={s.backBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <Text style={s.title}>Match Setup</Text>
-      </View>
+      <ScreenHeader title="Match Setup" />
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
         {/* ── 1. Toss ── */}
@@ -210,7 +212,7 @@ export default function MatchSetupScreen({ route, navigation }) {
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: DS.bg, paddingTop: 44 },
+  root: { flex: 1, backgroundColor: DS.bg },  // ScreenHeader clears the status bar
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 10 },
   backBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },

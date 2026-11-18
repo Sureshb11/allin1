@@ -8,18 +8,28 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // Toast — 
 import React, { useEffect, useRef, useState } from 'react';
 import { Text, StyleSheet, Animated, Easing, TouchableOpacity, PanResponder, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { haptic } from '../utils/haptics';
 
-
-const KIND = {
-  success: { color: '#abd600', icon: 'check-circle' },
-  error: { color: '#f87171', icon: 'alert-circle' },
-  info: { color: '#60a5fa', icon: 'information' }
-};
+// Colours come from the active palette (accent green / semantic red / neutral),
+// so a toast reads correctly in dark, light and sunlight — the old fixed lime
+// and blue were near-invisible on white and blue is retired from the brand.
+const kindOf = (C, type) => ({
+  success: { color: C.lime, icon: 'check-circle' },
+  error: { color: C.coral, icon: 'alert-circle' },
+  info: { color: C.textVariant, icon: 'information' },
+})[type] || { color: C.textVariant, icon: 'information' };
 
 // Tiny module-level pub/sub so any module can fire a toast without a provider tree.
 let listener = null;
 let seq = 0;
+// options: { title, icon, onPress, haptic: false } — every success/error toast
+// carries a matching tap so the outcome is felt as well as seen; pass
+// haptic:false where the caller already fired its own.
 export function showToast(message, type = 'info', duration = 2600, options = {}) {
+  if (options.haptic !== false) {
+    if (type === 'error') haptic.warn();
+    else if (type === 'success') haptic.tick();
+  }
   listener?.({ id: ++seq, message, type, duration, ...options });
 }
 
@@ -34,7 +44,7 @@ export function showNotification({ title, message, icon, onPress }) {
   listener?.({ id: ++seq, message, title, icon, onPress, type: 'info', duration: 4200 });
 }
 
-export function ToastHost() {const s = useThemedStyles(makeS);
+export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme().colors;
   const [toast, setToast] = useState(null);
   const a = useRef(new Animated.Value(0)).current;
   const pan = useRef(new Animated.ValueXY()).current;
@@ -76,7 +86,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);
   }, [a, pan]);
 
   if (!toast) return null;
-  const k = KIND[toast.type] || KIND.info;
+  const k = kindOf(C, toast.type);
   const style = {
     opacity: a,
     transform: [
@@ -95,7 +105,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);
         <Icon name={toast.icon || k.icon} size={20} color={k.color} />
         <View style={{ flex: 1 }}>
           {!!toast.title && <Text style={s.title} numberOfLines={1}>{toast.title}</Text>}
-          <Text style={s.msg} numberOfLines={2}>{toast.message}</Text>
+          <Text style={s.msg} numberOfLines={3}>{toast.message}</Text>
         </View>
         {!!toast.onPress && <Icon name="chevron-right" size={18} color={k.color} />}
       </TouchableOpacity>

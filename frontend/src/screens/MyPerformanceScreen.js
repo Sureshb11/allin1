@@ -14,6 +14,7 @@ import CareerBoard, { hasCareer } from '../components/CareerBoard';
 import ShotBoard from '../components/ShotBoard';
 import { useCurrentUser } from '../utils/currentUser';
 
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // Shape-matching placeholder: the career line, then the stat table. The spinner
 // it replaces said "something is coming" but not what, so the screen jumped.
 // Module scope, not inside the skeleton's render body. Declared there it was a
@@ -58,7 +59,8 @@ function StatsSkeleton({ DS }) {
   );
 }
 
-export default function MyPerformanceScreen({ navigation, inline, onRegisterFab, ballTypeOverride }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const hideTabBar = useHideTabBarOnScroll();const tabClear = useTabBarClearance();
+export default function MyPerformanceScreen({ navigation, inline, onRegisterFab, ballTypeOverride }) {
+  const insets = useSafeAreaInsets();const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const hideTabBar = useHideTabBarOnScroll();const tabClear = useTabBarClearance();
   const meUser = useCurrentUser();
   const [stats, setStats] = useState(null);
   const [careerStatus, setCareerStatus] = useState('AVAILABLE');
@@ -125,10 +127,10 @@ export default function MyPerformanceScreen({ navigation, inline, onRegisterFab,
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}>
       {/* Hero */}
       {!inline && (
-        <View style={styles.hero}>
+        <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
           {/* The hero had no back affordance — it leaned on the navigator's, so
               hiding that without this would strand the standalone route. */}
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
             <Icon name="arrow-left" size={22} color={DS.textPrimary} />
           </TouchableOpacity>
           <Icon name="chart-bar" size={20} color={DS.lime} />

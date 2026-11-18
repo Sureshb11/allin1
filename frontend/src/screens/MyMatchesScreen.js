@@ -20,6 +20,8 @@ import { makeControls } from '../theme/controls';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useFilterSwipe } from '../utils/useFilterSwipe';
 
+import EmptyState from '../components/EmptyState';
+import { fmtDate } from '../utils/format';
 // Single-accent: team avatars are the deep green (white initials read on it),
 // matching the hexagons on the home feed.
 const getTeamColor = () => '#0a5227';
@@ -193,7 +195,7 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
                   <Icon name="calendar-outline" size={10} color={DS.textMuted} />
                   <Text style={{ fontSize: 9, color: DS.textMuted }} numberOfLines={1}>
-                    {new Date(m.date || m.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                    {fmtDate(m.date || m.createdAt)}
                   </Text>
                 </View>
               ) : null}
@@ -243,10 +245,10 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
             <View style={{ padding: 12, paddingTop: 4, flexDirection: 'row', gap: 8 }}>
               <TouchableOpacity 
                 onPress={() => m.status === 'live' ? onResume(m) : onStart(m)} 
-                style={[{ flex: 1, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 8 }, m.status === 'live' ? { backgroundColor: '#111827' } : { backgroundColor: DS.surfaceHigh }]}
+                style={[{ flex: 1, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 8 }, m.status === 'live' ? { backgroundColor: DS.lime } : { backgroundColor: DS.surfaceHigh }]}
               >
-                <Icon name={m.status === 'live' ? 'play' : 'play-circle'} size={16} color={m.status === 'live' ? DS.lime : DS.textPrimary} />
-                <Text style={{ fontSize: 12, fontWeight: '800', color: m.status === 'live' ? '#fff' : DS.textPrimary, letterSpacing: 0.5 }}>
+                <Icon name={m.status === 'live' ? 'play' : 'play-circle'} size={16} color={m.status === 'live' ? DS.onLime : DS.textPrimary} />
+                <Text style={{ fontSize: 12, fontWeight: '800', color: m.status === 'live' ? DS.onLime : DS.textPrimary, letterSpacing: 0.5 }}>
                   {m.status === 'live' ? 'RESUME SCORING' : 'START MATCH'}
                 </Text>
               </TouchableOpacity>
@@ -417,7 +419,7 @@ export default function MyMatchesScreen({ navigation }) {
       <View style={styles.container}>
         <View style={styles.brandBar}>
           <View style={styles.brandLeft}>
-            <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <Icon name="arrow-left" size={22} color={DS.textPrimary} />
             </TouchableOpacity>
             <BrandLogo scale={0.8} />
@@ -449,7 +451,7 @@ export default function MyMatchesScreen({ navigation }) {
       {/* Brand bar */}
       <View style={styles.brandBar}>
         <View style={styles.brandLeft}>
-          <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Icon name="arrow-left" size={22} color={DS.textPrimary} />
           </TouchableOpacity>
           <BrandLogo scale={0.8} />
@@ -461,7 +463,7 @@ export default function MyMatchesScreen({ navigation }) {
       {/* Search */}
       <View style={[C.searchField, styles.searchRow]}>
         <Icon name="magnify" size={18} color={DS.textMuted} />
-        <TextInput
+        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
           style={C.searchFieldInput}
           placeholder={`Search ${getSport(getSelectedSport().sport?.id)?.individual ? 'players' : 'teams'}, venue, type...`}
           placeholderTextColor={DS.faint}
@@ -469,7 +471,7 @@ export default function MyMatchesScreen({ navigation }) {
           onChangeText={setQuery}
         />
         {query.length > 0 && (
-          <TouchableOpacity onPress={() => setQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Icon name="close-circle" size={18} color={DS.faint} />
           </TouchableOpacity>
         )}
@@ -532,13 +534,7 @@ export default function MyMatchesScreen({ navigation }) {
           />
         )}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <View style={styles.emptyIconWrap}>
-              <Icon name="cricket" size={48} color={DS.textMuted} />
-            </View>
-            <Text style={styles.emptyTitle}>No matches found</Text>
-            <Text style={styles.emptySub}>Check back later</Text>
-          </View>
+          <EmptyState icon="cricket" title="No matches found" subtitle="Check back later" />
         }
       />
         </Reanimated.View>
@@ -546,12 +542,12 @@ export default function MyMatchesScreen({ navigation }) {
 
       {/* Floating Action Button for Quick Match */}
       <AnimatedPulse style={[styles.fabContainer, { bottom: 24 + tabClear }]}>
-        <TouchableOpacity 
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} 
           style={styles.fab} 
           activeOpacity={0.9}
           onPress={() => navigation.navigate('StartMatch')}
         >
-          <Icon name="plus" size={24} color="#000" />
+          <Icon name="plus" size={24} color={DS.onLime} />
         </TouchableOpacity>
       </AnimatedPulse>
     </View>

@@ -1,7 +1,5 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState, useEffect, useLayoutEffect, useCallback} from 'react';
-import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Alert, StatusBar,
-  ActivityIndicator } from
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, StatusBar, ActivityIndicator } from
 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -11,6 +9,7 @@ import legendsApi from '../services/LegendsApi';
 // step here rather than left to expire on the next focus, so walking back out
 // of a read notification does not leave a stale count behind you.
 import { setUnreadCount, bumpUnreadCount } from '../utils/unreadCount';
+import { HeaderAction } from '../components/ScreenHeader';
 
 
 
@@ -19,6 +18,8 @@ import { setUnreadCount, bumpUnreadCount } from '../utils/unreadCount';
 
 
 
+import { showToast } from '../components/Toast';
+import EmptyState from '../components/EmptyState';
 const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   // The dock stands down here: a full-screen list you open, read and leave — there
   // is nothing to navigate sideways to from it.
@@ -60,7 +61,7 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
         setServerUnread(response.unread ?? 0);
         setUnreadCount(response.unread ?? 0);
       }
-    } catch (error) {Alert.alert('Error', 'Failed to load notifications');} finally
+    } catch (error) {showToast('Failed to load notifications', 'error');} finally
     {setRefreshing(false);}
   };
 
@@ -111,9 +112,9 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
         setNotifications(notifications.map((notif) => ({ ...notif, read: true })));
         setServerUnread(0);
         setUnreadCount(0);
-        Alert.alert('Success', 'All notifications marked as read');
+        showToast('All notifications marked as read', 'success');
       }
-    } catch (error) {Alert.alert('Error', 'Failed to mark notifications as read');}
+    } catch (error) {showToast('Failed to mark notifications as read', 'error');}
   };
 
   const getNotificationIcon = (type) => {
@@ -161,7 +162,7 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
               <Icon name={icon} size={20} color={bg} />
             </View>
             <View style={styles.notificationInfo}>
-              <Text style={[styles.notificationTitle, !item.read && styles.unreadTitle]}>
+              <Text numberOfLines={1} style={[styles.notificationTitle, !item.read && styles.unreadTitle]}>
                 {item.title}
               </Text>
               <Text style={styles.notificationTime}>{item.time}</Text>
@@ -185,20 +186,20 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
 
   const unreadCount = Math.max(serverUnread, notifications.filter((n) => !n.read).length);
 
+  // Title, unread count and Mark all read live in the shared stack header
+  // (this screen used to repeat "Notifications" in a second row under it).
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerSubtitle: unreadCount > 0 ? `${unreadCount} unread` : undefined,
+      headerRight: unreadCount > 0
+        ? () => <HeaderAction icon="check-all" label="Mark all read" onPress={markAllAsRead} />
+        : undefined,
+    });
+  }, [navigation, unreadCount]);
+
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
-      <View style={styles.header}>
-        <Icon name="bell-outline" size={20} color={DS.textMuted} />
-        <Text style={styles.headerTitle}>
-          Notifications{unreadCount > 0 ? ` (${unreadCount})` : ''}
-        </Text>
-        {unreadCount > 0 &&
-        <TouchableOpacity style={styles.markAllButton} onPress={markAllAsRead}>
-            <Text style={styles.markAllButtonText}>Mark all read</Text>
-          </TouchableOpacity>
-        }
-      </View>
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.surfaceLow} />
 
       <FlatList
         data={notifications}
@@ -211,13 +212,7 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
-        <View style={styles.emptyContainer}>
-            <View style={styles.emptyIconContainer}>
-              <Icon name="bell-off-outline" size={56} color={DS.textMuted} />
-            </View>
-            <Text style={styles.emptyText}>No notifications</Text>
-            <Text style={styles.emptySubtext}>You're all caught up!</Text>
-          </View>
+        <EmptyState icon="bell-off-outline" title="No notifications" subtitle="You're all caught up!" />
         } />
       
     </View>);

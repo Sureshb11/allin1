@@ -1,14 +1,9 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState, useEffect, useLayoutEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-  Alert } from
+import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
+import { HeaderAction } from '../components/ScreenHeader';
 
 
 
@@ -24,6 +19,8 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import { showToast } from '../components/Toast';
+import EmptyState from '../components/EmptyState';
 const MEDAL_COLORS = ['#FFD700', '#C0C0C0', '#CD7F32'];
 
 const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
@@ -36,7 +33,8 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
-      headerTitle: 'Badges',
+      headerTitle: 'Badges & Achievements',
+      headerRight: () => <HeaderAction icon="tune" accessibilityLabel="Filters" onPress={() => navigation.navigate('BadgeLeaderboardFilter')} />,
     });
   }, [navigation]);
 
@@ -44,6 +42,13 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
     loadBadgeData();
   }, []);
 
+  // Pull-to-refresh re-runs the same loader without swapping the list for the
+  // full-screen loading state.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await loadBadgeData(); } finally { setRefreshing(false); }
+  };
   const loadBadgeData = async () => {
     try {
       const userBadgesResponse = await legendsApi.getUserBadges();
@@ -60,7 +65,7 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
         setLeaderboard(leaderboardResponse.data);
       }
     } catch (error) {
-      Alert.alert('Error', 'Failed to load badge data');
+      showToast('Failed to load badge data', 'error');
     } finally {
     }
   };
@@ -77,7 +82,7 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
           </View>
       }
       </View>
-      <Text style={styles.badgeTitle}>{item.title}</Text>
+      <Text numberOfLines={1} style={styles.badgeTitle}>{item.title}</Text>
       <Text style={styles.badgeDescription} numberOfLines={2}>
         {item.description}
       </Text>
@@ -110,7 +115,7 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
       }
       </View>
       <View style={styles.leaderboardInfo}>
-        <Text style={styles.leaderboardName}>{item.name}</Text>
+        <Text numberOfLines={1} style={styles.leaderboardName}>{item.name}</Text>
         <Text style={styles.leaderboardTeam}>{item.team}</Text>
       </View>
       <View style={styles.leaderboardStats}>
@@ -128,14 +133,6 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Badges & Achievements</Text>
-        <TouchableOpacity
-          style={styles.filterButton}
-          onPress={() => navigation.navigate('BadgeLeaderboardFilter')}>
-          <Icon name="tune" size={18} color={DS.textPrimary} />
-        </TouchableOpacity>
-      </View>
 
       <View style={styles.tabContainer}>
         {tabs.map((tab) =>
@@ -149,7 +146,7 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
             color={activeTab === tab.id ? DS.lime : DS.textMuted}
             style={styles.tabIcon} />
           
-            <Text style={[styles.tabText, activeTab === tab.id && styles.activeTabText]}>
+            <Text numberOfLines={1} style={[styles.tabText, activeTab === tab.id && styles.activeTabText]}>
               {tab.title}
             </Text>
           </TouchableOpacity>
@@ -160,17 +157,14 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
         {activeTab === 'earned' &&
         <FlatList
           data={userBadges}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
           renderItem={({ item }) => renderBadgeItem({ item, isEarned: true })}
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.badgeRow}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-                <Icon name="shield-off-outline" size={48} color={DS.textMuted} style={styles.emptyIcon} />
-                <Text style={styles.emptyText}>No badges earned yet</Text>
-                <Text style={styles.emptySubtext}>Complete matches and achievements to earn badges!</Text>
-              </View>
+          <EmptyState icon="shield-off-outline" title="No badges earned yet" subtitle="Complete matches and achievements to earn badges!" />
           } />
 
         }
@@ -178,16 +172,14 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
         {activeTab === 'available' &&
         <FlatList
           data={availableBadges}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
           renderItem={({ item }) => renderBadgeItem({ item, isEarned: false })}
           keyExtractor={(item) => item.id}
           numColumns={2}
           columnWrapperStyle={styles.badgeRow}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-                <Icon name="shield-search" size={48} color={DS.textMuted} style={styles.emptyIcon} />
-                <Text style={styles.emptyText}>No available badges</Text>
-              </View>
+          <EmptyState icon="shield-search" title="No available badges" />
           } />
 
         }
@@ -195,14 +187,12 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
         {activeTab === 'leaderboard' &&
         <FlatList
           data={leaderboard}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
           renderItem={renderLeaderboardItem}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
           ListEmptyComponent={
-          <View style={styles.emptyContainer}>
-                <Icon name="podium-remove" size={48} color={DS.textMuted} style={styles.emptyIcon} />
-                <Text style={styles.emptyText}>Leaderboard not available</Text>
-              </View>
+          <EmptyState icon="podium-remove" title="Leaderboard not available" />
           } />
 
         }

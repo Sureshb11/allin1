@@ -1,12 +1,14 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
-import {
-  View, Text, StyleSheet, FlatList, TouchableOpacity,
-  Alert, TextInput, Modal, ActivityIndicator, StatusBar,
-} from 'react-native';
+import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, TextInput, Modal, ActivityIndicator, StatusBar } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 
+import { showToast } from '../components/Toast';
+import KeyboardSafe from '../components/KeyboardSafe';
+import { HeaderAction } from '../components/ScreenHeader';
+import { useFocusOrder } from '../utils/keyboard';
+import EmptyState from '../components/EmptyState';
 const makeStatusConfig = (DS) => ({
   analyzed:  { label: 'Analysed',    color: DS.lime,       bg: DS.lime + '26' },
   analyzing: { label: 'Processing...', color: DS.coral,    bg: 'rgba(255,181,158,0.15)' },
@@ -78,6 +80,7 @@ const VideoAnalysisScreen = ({ navigation }) => {
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Video Analysis',
+      headerRight: () => <HeaderAction icon="plus" label="Upload" onPress={() => setShowUpload(true)} />,
     });
   }, [navigation]);
   const [loading, setLoading] = useState(true);
@@ -87,6 +90,13 @@ const VideoAnalysisScreen = ({ navigation }) => {
 
   useEffect(() => { loadData(); }, []);
 
+  // Pull-to-refresh re-runs the same loader without swapping the list for the
+  // full-screen loading state.
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    try { await loadData(); } finally { setRefreshing(false); }
+  };
   const loadData = async () => {
     try {
       const [vRes, aRes] = await Promise.all([
@@ -98,31 +108,34 @@ const VideoAnalysisScreen = ({ navigation }) => {
     } catch {} finally { setLoading(false); }
   };
 
+  // Next moves title → duration; Done on duration uploads.
+  const field = useFocusOrder(["title", "duration"]);
+
   const handleUpload = async () => {
-    if (!form.title.trim()) return Alert.alert('Error', 'Title is required');
+    if (!form.title.trim()) return showToast('Title is required', 'error');
     setUploading(true);
     try {
       const res = await legendsApi.uploadVideo({ title: form.title.trim(), duration: form.duration.trim() || '0:00' });
       if (res.success) {
-        Alert.alert('Uploaded!', 'Video uploaded successfully.');
+        showToast('Video uploaded successfully.', 'success');
         setShowUpload(false);
         setForm({ title: '', duration: '' });
         loadData();
-      } else Alert.alert('Error', res.error || 'Upload failed');
-    } catch { Alert.alert('Error', 'Something went wrong'); }
+      } else showToast(res.error || 'Upload failed', 'error');
+    } catch { showToast('Something went wrong', 'error'); }
     finally { setUploading(false); }
   };
 
   const handleAnalyze = async (videoId) => {
     const res = await legendsApi.analyzeVideo(videoId);
-    if (res.success) { Alert.alert('Done!', 'Analysis complete!'); loadData(); }
-    else Alert.alert('Error', res.error || 'Analysis failed');
+    if (res.success) { showToast('Analysis complete!', 'success'); loadData(); }
+    else showToast(res.error || 'Analysis failed', 'error');
   };
 
   if (loading) {
     return (
       <View style={styles.centered}>
-        <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
+        <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
         <ActivityIndicator size="large" color={DS.lime} />
       </View>
     );
@@ -130,19 +143,11 @@ const VideoAnalysisScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
-      {/* Hero */}
-      <View style={styles.hero}>
-        <Icon name="video-outline" size={20} color={DS.textMuted} />
-        <Text style={styles.heroTitle}>Video Analysis</Text>
-        <TouchableOpacity style={styles.uploadPill} onPress={() => setShowUpload(true)}>
-          <Icon name="plus" size={14} color={DS.bg} />
-          <Text style={styles.uploadPillText}>Upload</Text>
-        </TouchableOpacity>
-      </View>
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={analysisResults}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         keyExtractor={item => item.id}
         contentContainerStyle={styles.list}
         showsVerticalScrollIndicator={false}
@@ -179,22 +184,19 @@ const VideoAnalysisScreen = ({ navigation }) => {
         }
         renderItem={({ item }) => <AnalysisCard item={item} />}
         ListEmptyComponent={
-          <View style={styles.empty}>
-            <Icon name="chart-bar" size={48} color={DS.textMuted} />
-            <Text style={styles.emptyTitle}>No analyses yet</Text>
-            <Text style={styles.emptySub}>Upload a video and tap Analyse</Text>
-          </View>
+          <EmptyState icon="chart-bar" title="No analyses yet" subtitle="Upload a video and tap Analyse" />
         }
       />
 
       {/* Upload Modal */}
-      <Modal visible={showUpload} transparent animationType="slide">
+      <Modal visible={showUpload} transparent animationType="slide"><KeyboardSafe>
         <View style={styles.overlay}>
           <View style={styles.sheet}>
             <View style={styles.sheetHandle} />
             <Text style={styles.sheetTitle}>Upload Match Video</Text>
             <Text style={styles.fieldLabel}>VIDEO TITLE *</Text>
             <TextInput
+              {...field("title")}
               style={styles.input}
               placeholder="e.g. T20 Final Highlights"
               placeholderTextColor={DS.textMuted}
@@ -203,6 +205,8 @@ const VideoAnalysisScreen = ({ navigation }) => {
             />
             <Text style={styles.fieldLabel}>DURATION</Text>
             <TextInput
+              {...field("duration", handleUpload, "done")}
+              keyboardType="numbers-and-punctuation"
               style={styles.input}
               placeholder="e.g. 2:30:00"
               placeholderTextColor={DS.textMuted}
@@ -222,7 +226,7 @@ const VideoAnalysisScreen = ({ navigation }) => {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
     </View>
   );
 };

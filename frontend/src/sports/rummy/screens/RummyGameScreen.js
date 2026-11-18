@@ -12,6 +12,9 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
 
+import { showToast } from '../../../components/Toast';
+import ScreenHeader, { HeaderAction } from '../../../components/ScreenHeader';
+import EmptyState from '../../../components/EmptyState';
 export default function RummyGameScreen({ navigation, route }) {
   const C = useTheme().colors;
   // Rummy/Arena screens use the brighter lime accent (per the design system).
@@ -52,14 +55,14 @@ export default function RummyGameScreen({ navigation, route }) {
     const res = await legendsApi.addRummyRound(gameId, scores);
     setSaving(false);
     if (res.success) { setGame(res.data); setEnter(false); }
-    else Alert.alert('Error', res.error || 'Could not save the round.');
+    else showToast(res.error || 'Could not save the round.', 'error');
   };
 
   const addPlayer = () => {
     setMenu(false);
     Alert.prompt?.('Add Player', 'New player name', async (name) => {
       if (name?.trim()) { const res = await legendsApi.addRummyPlayer(gameId, name.trim()); if (res.success) setGame(res.data); }
-    }) ?? Alert.alert('Add Player', 'Use the New Game screen to add players on this device.');
+    }) ?? showToast('Use the New Game screen to add players on this device.', 'info', 3400, { title: 'Add Player' });
   };
 
   const shareGame = async () => {
@@ -75,14 +78,12 @@ export default function RummyGameScreen({ navigation, route }) {
       <StatusBar barStyle={C.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={A.navy1} />
 
       {/* header */}
-      <View style={s.header}>
-        <TouchableOpacity style={s.iconBtn} onPress={() => navigation.goBack()}>
-          <Icon name="arrow-left" size={22} color={A.ink} />
-        </TouchableOpacity>
-        <Text style={s.title} numberOfLines={1}>{game.name}</Text>
-        <TouchableOpacity style={s.iconBtn} onPress={shareGame}><Icon name="share-variant" size={20} color={A.ink} /></TouchableOpacity>
-        <TouchableOpacity style={s.iconBtn} onPress={() => setMenu(true)}><Icon name="dots-vertical" size={22} color={A.ink} /></TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={game.name}
+        right={<>
+          <HeaderAction icon="share-variant" accessibilityLabel="Share" onPress={shareGame} />
+          <HeaderAction icon="dots-vertical" accessibilityLabel="More options" onPress={() => setMenu(true)} />
+        </>} />
 
       {/* settings strip */}
       <View style={s.settings}>
@@ -103,9 +104,9 @@ export default function RummyGameScreen({ navigation, route }) {
       </View>
 
       {/* rounds table */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
+      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 16 }}>
         {game.rounds.length === 0 ? (
-          <View style={s.empty}><Icon name="cards-outline" size={40} color={A.faint} /><Text style={s.emptyTxt}>No rounds yet. Tap ENTER SCORE.</Text></View>
+          <EmptyState icon="cards-outline" title="No rounds yet. Tap ENTER SCORE." />
         ) : (
           game.rounds.map((r) => (
             <View key={r.id} style={s.roundRow}>
@@ -178,7 +179,7 @@ export default function RummyGameScreen({ navigation, route }) {
 }
 
 const makeStyles = (A) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: A.navy1, paddingTop: 44 },
+  root: { flex: 1, backgroundColor: A.navy1 },  // ScreenHeader clears the status bar
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8 },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1, color: A.ink, fontSize: 17, fontWeight: '800', marginHorizontal: 4 },

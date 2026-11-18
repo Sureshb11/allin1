@@ -18,7 +18,8 @@ const FEATURES = [
 { icon: 'chart-box', title: 'Team Insights', desc: 'Advanced team performance metrics and comparison tools' }];
 
 
-const PremiumScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+const PremiumScreen = ({ navigation }) => {
+  const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -30,8 +31,8 @@ const PremiumScreen = ({ navigation }) => {const DS = useTheme().colors;const st
 
   return (
     <View style={styles.container}>
-    <StatusBar barStyle="light-content" backgroundColor={DS.bg} />
-    <View style={styles.hero}>
+    <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.surfaceLow} />
+    <View style={[styles.hero, { paddingTop: 20 }]}>
       <Icon name="crown" size={32} color="#ffd700" />
       <View style={{ flex: 1 }}>
         <Text style={styles.heroTitle}>All Features Included</Text>
@@ -58,7 +59,7 @@ const PremiumScreen = ({ navigation }) => {const DS = useTheme().colors;const st
             <Icon name={f.icon} size={22} color={DS.lime} />
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.featureTitle}>{f.title}</Text>
+            <Text numberOfLines={1} style={styles.featureTitle}>{f.title}</Text>
             <Text style={styles.featureDesc}>{f.desc}</Text>
             <View style={styles.freePill}>
               <Icon name="check" size={12} color={DS.success} />

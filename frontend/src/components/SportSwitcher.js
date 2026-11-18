@@ -107,7 +107,7 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
                     <View style={[s.itemIcon, { backgroundColor: active ? C.lime : C.surfaceHighest }]}>
                       <Icon name={sport.icon} size={24} color={active ? C.bg : C.textMuted} />
                     </View>
-                    <Text style={[s.itemLabel, active && { color: C.lime, fontWeight: '700' },
+                    <Text numberOfLines={1} style={[s.itemLabel, active && { color: C.lime, fontWeight: '700' },
                       !live && { color: C.textMuted }]}>{sport.name}</Text>
                     {active && <Icon name="check-circle" size={20} color={C.lime} />}
                     {!live && !active && <Text style={s.soonTag}>SOON</Text>}

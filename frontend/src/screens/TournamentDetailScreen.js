@@ -20,6 +20,10 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import Reanimated, { FadeInRight, FadeInLeft, useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import useFilterSwipe from '../utils/useFilterSwipe';
 
+import KeyboardSafe from '../components/KeyboardSafe';
+import { LoadingState } from '../components/EmptyState';
+import ScreenHeader from '../components/ScreenHeader';
+import { fmtDate, fmtTime, fmtNumber } from '../utils/format';
 const TABS = ['Overview', 'Points Table', 'Schedule', 'Leaderboard'];
 
 // Create Tournament asks for ten sections' worth of detail. This screen showed
@@ -42,7 +46,7 @@ const TIEBREAK_LABELS = {
 const REG_TYPE_LABELS = { open: 'Open to any team', invite: 'Invite only', approval: 'Approval required' };
 const CURRENCY_SIGN = { INR: '₹', USD: '$', GBP: '£', AUD: '$', AED: 'د.إ', LKR: 'Rs', PKR: 'Rs', BDT: '৳', NZD: '$', ZAR: 'R' };
 
-const fmtDay = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+const fmtDay = (d) => fmtDate(d, { year: true });
 const joinWith = (...parts) => parts.filter(Boolean).join(', ');
 
 // A titled block of label/value rows that disappears when every row is empty.
@@ -539,9 +543,11 @@ export default function TournamentDetailScreen({ route, navigation }) {
   };
 
   if (loading) {
+    // Header stays up while loading so there's always a way back.
     return (
-      <View style={styles.centered}>
-        <ActivityIndicator size="large" color={DS.lime} />
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+        <ScreenHeader title="Tournament" />
+        <LoadingState label="Loading tournament…" />
       </View>
     );
   }
@@ -636,7 +642,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             value: `${(tournament.teams || []).length} / ${tournament.maxTeams || '—'}` },
           { icon: 'calendar-range', label: 'Dates', value: dateRange },
           { icon: 'currency-inr', label: 'Prize Pool',
-            value: tournament.prizePool ? `${sign}${tournament.prizePool}` : null },
+            value: tournament.prizePool ? `${sign}${fmtNumber(tournament.prizePool, String(tournament.prizePool))}` : null },
           { icon: 'cricket', label: 'Ball', value: tournament.ballType },
         ].filter((c) => c.value).map(({ icon, label, value }) => (
           <View key={label} style={styles.infoCard}>
@@ -880,7 +886,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             style={styles.resourceCard}
             activeOpacity={0.85}
             onPress={() => Linking.openURL('https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf').catch(() => {
-              Alert.alert("Error", "Could not open rulebook PDF.");
+              showToast('Could not open rulebook PDF.', 'error');
             })}
           >
             <Icon name="file-document-outline" size={18} color={DS.lime} />
@@ -937,14 +943,14 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 <Text style={styles.teamAvatarText}>{team.name?.charAt(0).toUpperCase()}</Text>
               </HexAvatar>
               <View style={{ flex: 1 }}>
-                <Text style={styles.teamName}>{team.name}</Text>
+                <Text numberOfLines={1} style={styles.teamName}>{team.name}</Text>
                 <Text style={styles.teamCaptain}>Captain: {captainOf(team)}</Text>
               </View>
               <View style={styles.groupBadge}>
                 <Text style={styles.groupText}>Grp {group}</Text>
               </View>
               {isOrganizer && ['upcoming', 'ongoing'].includes(tournament.status) && !hasPlayed(team.id) && (
-                <TouchableOpacity onPress={() => handleRemoveTeam(team.id, team.name)} disabled={processing} style={{ marginLeft: 12 }}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Delete" hitSlop={8} onPress={() => handleRemoveTeam(team.id, team.name)} disabled={processing} style={{ marginLeft: 12 }}>
                   <Icon name="trash-can-outline" size={20} color={DS.coral} />
                 </TouchableOpacity>
               )}
@@ -992,7 +998,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                   <Text style={styles.teamAvatarText}>{team.name?.charAt(0).toUpperCase()}</Text>
                 </HexAvatar>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.teamName}>{team.name}</Text>
+                  <Text numberOfLines={1} style={styles.teamName}>{team.name}</Text>
                   {/* Who you're actually approving. Older requests predate the
                       requester being recorded, so fall back to the captain. */}
                   <Text style={styles.teamCaptain} numberOfLines={1}>
@@ -1049,7 +1055,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                   <Text style={styles.teamAvatarText}>{r.team?.name?.charAt(0).toUpperCase()}</Text>
                 </HexAvatar>
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.teamName}>{r.team?.name}</Text>
+                  <Text numberOfLines={1} style={styles.teamName}>{r.team?.name}</Text>
                   <Text style={styles.teamCaptain}>Waiting for the organiser to approve</Text>
                 </View>
                 <View style={styles.pendingPill}>
@@ -1246,9 +1252,9 @@ export default function TournamentDetailScreen({ route, navigation }) {
           <Text style={styles.roundText}>Match {index + 1}</Text>
           {!!item.scheduledAt && (
             <Text style={styles.dateText}>
-              {new Date(item.scheduledAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+              {fmtDate(item.scheduledAt)}
               {'  '}
-              {new Date(item.scheduledAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+              {fmtTime(item.scheduledAt)}
             </Text>
           )}
         </View>
@@ -1564,7 +1570,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
           </>
         )}
 
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Icon name="arrow-left" size={24} color={onCover ? '#fff' : DS.textPrimary} />
         </TouchableOpacity>
 
@@ -1579,7 +1585,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                   {tournament.name}
                 </Text>
                 {isOrganizer && (
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit" hitSlop={8}
                     style={[styles.editIconBtn]}
                     onPress={() => navigation.navigate('CreateTournament', { tournamentId })}
                     activeOpacity={0.85}>
@@ -1663,14 +1669,14 @@ export default function TournamentDetailScreen({ route, navigation }) {
       )}
 
       {showParticipantPicker && (
-        <Modal transparent animationType="slide">
+        <Modal transparent animationType="slide"><KeyboardSafe>
           <View style={styles.modalBg}>
             <View style={styles.modalContent}>
               <View style={styles.modalHeader}>
                 <Text style={styles.modalTitle}>
                   {pickerMode === 'join' ? 'Request to Join' : (getSport(tournament?.sport)?.individual ? 'Select Players' : 'Select Teams')} {pickerMode === 'add' && tournament?.maxTeams ? `(${(tournament?.teams || []).length + selectedParticipantIds.size}/${tournament.maxTeams})` : ''}
                 </Text>
-                <TouchableOpacity onPress={() => setShowParticipantPicker(false)}>
+                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setShowParticipantPicker(false)}>
                   <Icon name="close" size={24} color={DS.textPrimary} />
                 </TouchableOpacity>
               </View>
@@ -1700,7 +1706,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 const pendingIds = new Set(myRequests.filter(r => r.status === 'pending').map(r => r.team?.id || r.player?.id));
                 return (
                 <>
-                  <ScrollView>
+                  <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
                     {pickable.map(t => {
                       const isRegistered = (tournament?.teams || []).some(rt => (rt.team?.id === t.id) || (rt.player?.id === t.id));
                       const isPending = pickerMode === 'join' && pendingIds.has(t.id);
@@ -1751,7 +1757,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               })()}
             </View>
           </View>
-        </Modal>
+        </KeyboardSafe></Modal>
       )}
 
       {/* Auto-Schedule Modal */}
@@ -1760,7 +1766,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Auto-Generate Schedule</Text>
-              <TouchableOpacity onPress={() => setShowAutoScheduleModal(false)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setShowAutoScheduleModal(false)}>
                 <Icon name="close" size={24} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -1775,11 +1781,11 @@ export default function TournamentDetailScreen({ route, navigation }) {
               ].map(fmt => (
                 <View key={fmt.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                   <TouchableOpacity style={[styles.formatBtn, scheduleFormat === fmt.id && styles.formatBtnActive]} onPress={() => setScheduleFormat(fmt.id)}>
-                    <Text style={[styles.formatBtnText, scheduleFormat === fmt.id && styles.formatBtnTextActive]}>
+                    <Text numberOfLines={1} style={[styles.formatBtnText, scheduleFormat === fmt.id && styles.formatBtnTextActive]}>
                       {fmt.name}
                     </Text>
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => Alert.alert(fmt.name, fmt.rules)} style={styles.infoBtn}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="More info" hitSlop={8} onPress={() => Alert.alert(fmt.name, fmt.rules)} style={styles.infoBtn}>
                     <Icon name="information-outline" size={24} color={DS.textMuted} />
                   </TouchableOpacity>
                 </View>
@@ -1800,7 +1806,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
 
                 {!autoSplit && (
                   <View style={{ maxHeight: 200, marginBottom: 16, backgroundColor: DS.surfaceLow, borderRadius: 8, padding: 8 }}>
-                    <ScrollView nestedScrollEnabled>
+                    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" nestedScrollEnabled>
                       {(tournament?.teams || []).map(t => (
                         <View key={t.team.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, backgroundColor: DS.surfaceMedium, padding: 8, borderRadius: 8 }}>
                           <Text style={{ color: DS.textPrimary, fontWeight: '600', flex: 1 }} numberOfLines={1}>{t.team.name}</Text>
@@ -1834,12 +1840,12 @@ export default function TournamentDetailScreen({ route, navigation }) {
       </Modal>
 
       {/* Record Result Modal */}
-      <Modal visible={!!resultFixture} transparent animationType="slide" onRequestClose={() => setResultFixture(null)}>
+      <Modal visible={!!resultFixture} transparent animationType="slide" onRequestClose={() => setResultFixture(null)}><KeyboardSafe>
         <View style={styles.modalBg}>
           <View style={styles.modalContent}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>Record Result</Text>
-              <TouchableOpacity onPress={() => setResultFixture(null)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setResultFixture(null)}>
                 <Icon name="close" size={24} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
@@ -1891,7 +1897,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
 
     </View>
   );

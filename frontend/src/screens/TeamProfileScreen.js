@@ -36,6 +36,8 @@ import { useCurrentUser } from '../utils/currentUser';
 import { sportMeta } from '../sports';
 import { useHideTabBarOnScroll, useTabBarClearance, useDockLock } from '../components/AutoHideTabBar';
 
+import KeyboardSafe from '../components/KeyboardSafe';
+import { fmtDate, fmtTime } from '../utils/format';
 const { width: SCREEN_W } = Dimensions.get('window');
 const GALLERY_COLS = 3;
 const GALLERY_GAP = 6;
@@ -117,6 +119,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
   const [manageMember, setManageMember] = useState(null);
   const [manageForm, setManageForm] = useState({ role: '', jersey: '', isCaptain: false, isViceCaptain: false });
   const [savingMember, setSavingMember] = useState(false);
+  const [savingAward, setSavingAward] = useState(false);  // stops a double tap adding the award twice
   const [openingChat, setOpeningChat] = useState(false);
 
   const team = data?.team;
@@ -409,12 +412,18 @@ const TeamProfileScreen = ({ navigation, route }) => {
     const title = award.title.trim();
     if (!title) return showToast('Award title is required.', 'error');
     const entry = { title, year: award.year.trim() || undefined, note: award.note.trim() || undefined };
-    const next = [...(data.awards || []), entry];
-    const res = await legendsApi.updateTeam(teamId, { awards: next });
-    if (res.success) {
-      setAwardModal(false); setAward({ title: '', year: '', note: '' });
-      await load(); showToast('Award added.', 'success');
-    } else showToast(res.error || 'Failed to add award', 'error');
+    if (savingAward) return;
+    setSavingAward(true);
+    try {
+      const next = [...(data.awards || []), entry];
+      const res = await legendsApi.updateTeam(teamId, { awards: next });
+      if (res.success) {
+        setAwardModal(false); setAward({ title: '', year: '', note: '' });
+        await load(); showToast('Award added.', 'success');
+      } else showToast(res.error || 'Failed to add award', 'error');
+    } finally {
+      setSavingAward(false);
+    }
   };
 
   const removeAward = async (index) => {
@@ -493,7 +502,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
             }]} />}
         {/* Floats over the cover: without it, hiding the navigator header would
             leave this screen with no way out. */}
-        <TouchableOpacity style={styles.coverBackBtn} onPress={() => navigation.goBack()} hitSlop={8}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.coverBackBtn} onPress={() => navigation.goBack()} hitSlop={8}>
           <Icon name="arrow-left" size={22} color="#fff" />
         </TouchableOpacity>
         {isAdmin && (
@@ -731,7 +740,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
       </GestureDetector>
 
       {/* ── Add-award modal ── */}
-      <Modal visible={awardModal} transparent animationType="fade" onRequestClose={() => setAwardModal(false)}>
+      <Modal visible={awardModal} transparent animationType="fade" onRequestClose={() => setAwardModal(false)}><KeyboardSafe>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Add Award</Text>
@@ -748,16 +757,16 @@ const TeamProfileScreen = ({ navigation, route }) => {
               <TouchableOpacity style={styles.modalCancel} onPress={() => setAwardModal(false)}>
                 <Text style={styles.modalCancelTxt}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalConfirm} onPress={saveAward}>
-                <Text style={styles.modalConfirmTxt}>Add</Text>
+              <TouchableOpacity style={[styles.modalConfirm, savingAward && { opacity: 0.6 }]} onPress={saveAward} disabled={savingAward}>
+                <Text style={styles.modalConfirmTxt}>{savingAward ? 'Adding…' : 'Add'}</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
 
       {/* ── Manage-member modal (role, jersey, captaincy + admin/owner/remove) ── */}
-      <Modal visible={!!manageMember} transparent animationType="fade" onRequestClose={closeManage}>
+      <Modal visible={!!manageMember} transparent animationType="fade" onRequestClose={closeManage}><KeyboardSafe>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>{manageMember?.name}</Text>
@@ -839,7 +848,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
             )}
           </View>
         </View>
-      </Modal>
+      </KeyboardSafe></Modal>
     </Animated.ScrollView>
   );
 };
@@ -858,13 +867,13 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, searc
                 : <Text style={styles.memberInitial}>{initials(r.name)}</Text>}
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.memberName}>{r.name}</Text>
+              <Text numberOfLines={1} style={styles.memberName}>{r.name}</Text>
               {r.city ? <Text style={styles.memberRole}>{r.city}</Text> : null}
             </View>
-            <TouchableOpacity style={styles.reqApprove} onPress={() => onApprove(r.userId, r.name)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Confirm" hitSlop={8} style={styles.reqApprove} onPress={() => onApprove(r.userId, r.name)}>
               <Icon name="check" size={18} color={DS.bg} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.reqReject} onPress={() => onReject(r.userId)}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.reqReject} onPress={() => onReject(r.userId)}>
               <Icon name="close" size={18} color={DS.textMuted} />
             </TouchableOpacity>
           </View>
@@ -919,7 +928,7 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, searc
           </View>
           <View style={{ flex: 1 }}>
             <View style={styles.memberNameRow}>
-              <Text style={styles.memberName}>{m.name}</Text>
+              <Text numberOfLines={1} style={styles.memberName}>{m.name}</Text>
               {m.isCaptain && <View style={styles.capBadge}><Text style={styles.capTxt}>C</Text></View>}
               {m.isViceCaptain && <View style={styles.viceBadge}><Text style={styles.viceTxt}>VC</Text></View>}
               {m.isOwner
@@ -935,7 +944,7 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, searc
           </View>
         </TouchableOpacity>
         {isAdmin && (
-          <TouchableOpacity onPress={() => onManage(m)}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit" onPress={() => onManage(m)}
             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }} style={styles.memberAction}>
             <Icon name="pencil-outline" size={19} color={DS.textMuted} />
           </TouchableOpacity>
@@ -972,7 +981,7 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
       {Object.entries(grouped).map(([tournamentName, tourneyMatches]) => (
         <View key={tournamentName} style={{ marginBottom: 12 }}>
           <View style={{ backgroundColor: DS.surface, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text style={{ color: DS.textMuted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{tournamentName}</Text>
+            <Text numberOfLines={1} style={{ color: DS.textMuted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{tournamentName}</Text>
             <Icon name="chevron-right" size={18} color={DS.textMuted} />
           </View>
           
@@ -989,7 +998,7 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
             if (!matchLabel) matchLabel = live ? 'Live now' : scheduled ? 'Scheduled' : 'Match';
 
             const d = m.startTime ? new Date(m.startTime) : null;
-            const dateStr = d ? d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
+            const dateStr = fmtDate(d, { year: true });
             if (dateStr && matchLabel.indexOf(dateStr) === -1) {
                 matchLabel += ` • ${dateStr}`;
             }
@@ -1010,7 +1019,7 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     {m.team1?.logoUrl ? <Image source={{ uri: m.team1.logoUrl }} style={{ width: 20, height: 20, borderRadius: 10, marginRight: 8 }} />
                       : <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: DS.surface, marginRight: 8 }} />}
-                    <Text style={{ color: DS.textPrimary, fontSize: 15, fontWeight: isTeam1 ? '700' : '400' }}>{m.team1?.name || 'TBD'}</Text>
+                    <Text numberOfLines={1} style={{ color: DS.textPrimary, fontSize: 15, fontWeight: isTeam1 ? '700' : '400' }}>{m.team1?.name || 'TBD'}</Text>
                   </View>
                   <Text style={{ color: DS.textPrimary, fontSize: 15, fontWeight: '600' }}>{m.score1 || (scheduled ? '—' : '')}</Text>
                 </View>
@@ -1020,14 +1029,14 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                     {m.team2?.logoUrl ? <Image source={{ uri: m.team2.logoUrl }} style={{ width: 20, height: 20, borderRadius: 10, marginRight: 8 }} />
                       : <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: DS.surface, marginRight: 8 }} />}
-                    <Text style={{ color: DS.textPrimary, fontSize: 15, fontWeight: !isTeam1 ? '700' : '400' }}>{m.team2?.name || 'TBD'}</Text>
+                    <Text numberOfLines={1} style={{ color: DS.textPrimary, fontSize: 15, fontWeight: !isTeam1 ? '700' : '400' }}>{m.team2?.name || 'TBD'}</Text>
                   </View>
                   <Text style={{ color: DS.textPrimary, fontSize: 15, fontWeight: '600' }}>{m.score2 || (scheduled ? '—' : '')}</Text>
                 </View>
                 
                 {/* Result or Status string */}
                 <Text style={{ color: live ? DS.danger : DS.link || DS.lime, fontSize: 13, fontWeight: '500' }}>
-                  {m.result || (live ? 'Live' : scheduled ? (d ? d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) : 'Scheduled') : 'No result')}
+                  {m.result || (live ? 'Live' : scheduled ? (d ? fmtTime(d) : 'Scheduled') : 'No result')}
                 </Text>
               </TouchableOpacity>
             );
@@ -1129,7 +1138,7 @@ const HonoursTab = ({ achievements, awards, isAdmin, styles, DS, onAdd, onRemove
           {a.note ? <Text style={styles.awardNote}>{a.note}</Text> : null}
         </View>
         {isAdmin && (
-          <TouchableOpacity onPress={() => onRemove(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => onRemove(i)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
             <Icon name="close-circle-outline" size={20} color={DS.textMuted} />
           </TouchableOpacity>
         )}
@@ -1157,7 +1166,7 @@ const GalleryTab = ({ photos, isAdmin, styles, DS, onAdd, onRemove, busy }) => {
               <Image source={{ uri: p.url }} style={styles.galleryImg} />
             </TouchableOpacity>
             {isAdmin && (
-              <TouchableOpacity style={styles.galleryDel} onPress={() => onRemove(p)}>
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.galleryDel} onPress={() => onRemove(p)}>
                 <Icon name="close" size={13} color="#fff" />
               </TouchableOpacity>
             )}
@@ -1168,7 +1177,7 @@ const GalleryTab = ({ photos, isAdmin, styles, DS, onAdd, onRemove, busy }) => {
       {/* Full-screen swipeable viewer */}
       <Modal visible={viewer !== null} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
         <View style={styles.viewerOverlay}>
-          <TouchableOpacity style={styles.viewerClose} onPress={() => setViewer(null)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={styles.viewerClose} onPress={() => setViewer(null)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
             <Icon name="close" size={26} color="#fff" />
           </TouchableOpacity>
           <ScrollView

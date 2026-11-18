@@ -23,6 +23,8 @@ import { roleLabel } from '../utils/squadOrder';
 import { showToast } from '../components/Toast';
 import { useCurrentUser } from '../utils/currentUser';
 
+import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
 const initialsOf = (name) =>
   (name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
@@ -183,11 +185,7 @@ export default function FollowListScreen({ route, navigation }) {
   ];
 
   const empty = (icon, title, sub) => (
-    <View style={styles.empty}>
-      <Icon name={icon} size={44} color={DS.textMuted} />
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptySub}>{sub}</Text>
-    </View>
+    <EmptyState icon={icon} title={title} subtitle={sub} />
   );
 
   const isFollowers = tab === 'followers';
@@ -196,15 +194,9 @@ export default function FollowListScreen({ route, navigation }) {
     <View style={styles.root}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={10} style={styles.back}>
-          <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-        </TouchableOpacity>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title} numberOfLines={1}>{subjectName || 'Player'}</Text>
-          <Text style={styles.subtitle}>{isTeam ? 'Followers' : 'Followers and following'}</Text>
-        </View>
-      </View>
+      <ScreenHeader
+        title={subjectName || 'Player'}
+        subtitle={isTeam ? 'Followers' : 'Followers and following'} />
 
       {/* Local styles, not theme/controls' segment.
           Pavilion's segment works because every button holds exactly ONE Text.
