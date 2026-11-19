@@ -654,6 +654,10 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       setFormError(res.error || (editingId ? 'Could not save changes' : 'Could not post that listing'));
       return;
     }
+    // Reload now, not after the tick: started 550ms later, the request was
+    // still in flight when the drawer closed and "Listing posted" showed over a
+    // list without the listing in it.
+    load(activeTypeRef.current, queryRef.current);
     // The button holds a tick for a beat before the drawer goes, so the flow
     // confirms rather than just vanishing.
     setPosted(true);
@@ -662,7 +666,6 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       dismissCreate();
       setForm(INITIAL_FORM);
       setEditingId(null);
-      load(activeTypeRef.current, query);
       showToast(editingId ? 'Listing updated' : 'Listing posted', 'success');
     }, 550);
   };
@@ -920,6 +923,23 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                   <Icon name="phone" size={18} color={DS.lime} />
                   <Text style={styles.contactPhone}>{phone}</Text>
                 </TouchableOpacity>
+              )}
+              {/* Your own listing: change it or take it down. openEdit and
+                  handleDelete existed with nothing on screen calling them. */}
+              {isMine && (
+                <View style={styles.ownerActions}>
+                  <TouchableOpacity style={[styles.rowGhostBtn, styles.ownerBtn]} onPress={() => openEdit(item)}
+                    activeOpacity={0.85} accessibilityRole="button" accessibilityLabel="Edit listing">
+                    <Icon name="pencil-outline" size={14} color={DS.lime} />
+                    <Text style={styles.rowGhostText}>Edit</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={[styles.rowGhostBtn, styles.ownerBtn, { borderColor: DS.coral }]}
+                    onPress={() => handleDelete(item)} activeOpacity={0.85}
+                    accessibilityRole="button" accessibilityLabel="Delete listing">
+                    <Icon name="trash-can-outline" size={14} color={DS.coral} />
+                    <Text style={[styles.rowGhostText, { color: DS.coral }]}>Delete</Text>
+                  </TouchableOpacity>
+                </View>
               )}
             </View>
           )}
@@ -1366,6 +1386,8 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1.5, borderColor: DS.lime,
   },
   rowGhostText: { fontSize: 11, fontWeight: '800', color: DS.lime },
+  ownerActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
+  ownerBtn: { flex: 1, height: 38, marginTop: 0 },
   rowFlag: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
     minWidth: 96, height: 34, borderRadius: 8, paddingHorizontal: 10, alignSelf: 'center',
@@ -1408,8 +1430,6 @@ const makeStyles = (DS) => StyleSheet.create({
   contactValue: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 2 },
 
   detailAction: { marginTop: 4, alignItems: 'stretch' },
-  ownerActions: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
-  ownerBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 16 },
   editText: { fontSize: 13, fontWeight: '800', color: DS.lime },
   hideText: { fontSize: 13, fontWeight: '700', color: DS.textMuted },
   hiddenNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14 },
