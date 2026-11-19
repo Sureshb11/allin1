@@ -1,3 +1,4 @@
+import { plural } from '../utils/format';
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
@@ -117,7 +118,7 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
           {!!item.matchesUmpired &&
         <View style={styles.metaItem}>
               <Icon name="whistle" size={12} color={DS.textMuted} />
-              <Text style={styles.metaText}>{item.matchesUmpired} matches</Text>
+              <Text style={styles.metaText}>{plural(item.matchesUmpired, 'match', 'matches')}</Text>
             </View>
         }
         </View>

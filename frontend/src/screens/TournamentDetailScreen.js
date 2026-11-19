@@ -23,7 +23,7 @@ import useFilterSwipe, { filterEntering } from '../utils/useFilterSwipe';
 import KeyboardSafe from '../components/KeyboardSafe';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import ScreenHeader from '../components/ScreenHeader';
-import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN } from '../utils/format';
+import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN, plural } from '../utils/format';
 const TABS = ['Overview', 'Points Table', 'Schedule', 'Leaderboard'];
 
 // Create Tournament asks for ten sections' worth of detail. This screen showed
@@ -418,7 +418,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
       const tRes = await legendsApi.getTournament(tournamentId);
       if (tRes.success) setTournament(tRes.data); // Reload teams for group badges
       setShowAutoScheduleModal(false);
-      showToast(`Generated ${res.data?.count ?? ''} fixtures`, 'success');
+      showToast((res.data?.count != null ? `Generated ${plural(res.data.count, 'fixture')}` : 'Fixtures generated'), 'success');
     } else {
       showToast(res.error || 'Failed to generate schedule', 'error');
     }
@@ -971,7 +971,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                     {requester?.name
                       ? `Requested by ${requester.name}`
                       : `Captain: ${captainOf(team)}`}
-                    {squadSize ? ` · ${squadSize} players` : ''}
+                    {squadSize ? ` · ${plural(squadSize, 'player')}` : ''}
                   </Text>
                   {/* Their record, so you can judge without having to ask. */}
                   {record?.matches > 0 && (

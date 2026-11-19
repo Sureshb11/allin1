@@ -1,129 +1,173 @@
-import { useFocusOrder } from "../utils/keyboard";
-import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
+import { View, ScrollView, Platform } from 'react-native';
+import { useTheme } from '../theme/ThemeContext';
 import legendsApi from '../services/LegendsApi';
-
-
-
-
-
-
-
-
+import { useFocusOrder } from '../utils/keyboard';
 import { showToast } from '../components/Toast';
+import { HeaderAction } from '../components/ScreenHeader';
+import EmptyState, { LoadingState } from '../components/EmptyState';
+import { SectionCard, TextField, TextArea, useCreateStyles } from '../components/create';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
-const FIELDS = [
-  { key: 'teamName', label: 'Team Name' },
-  { key: 'shortName', label: 'Short Name' },
-  { key: 'city', label: 'City' }, { key: 'state', label: 'State' },
-  { key: 'website', label: 'Website' },
-  { key: 'country', label: 'Country' }, { key: 'homeGround', label: 'Home Ground' },
-  { key: 'foundedYear', label: 'Founded Year', keyboard: 'numeric' }, { key: 'teamColors', label: 'Team Colors' },
-  { key: 'bio', label: 'Bio', multiline: true }, { key: 'achievements', label: 'Achievements', multiline: true }
-];
-const FIELD_KEYS = FIELDS.map(f => f.key);
 
-const EditTeamProfileScreen = ({ navigation, route }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+// Edit Team — on the same form kit as Create Team, so creating a team and then
+// editing it look like one product. It was a column of unlabelled grey boxes
+// with no placeholders, no grouping and a Save button below the fold.
+//
+// Save lives in the header so the keyboard can never cover it.
+
+const ORDER = ['teamName', 'shortName', 'foundedYear', 'city', 'state', 'country', 'homeGround', 'teamColors', 'website', 'bio', 'achievements'];
+const EMPTY = {
+  teamName: '', shortName: '', website: '', city: '', state: '', country: '', homeGround: '',
+  teamColors: '', bio: '', achievements: '', foundedYear: '',
+};
+const THIS_YEAR = new Date().getFullYear();
+
+function validate(p) {
+  const e = {};
+  if (!p.teamName.trim()) e.teamName = 'A team needs a name';
+  if (p.shortName.trim().length > 6) e.shortName = 'Keep it to 6 characters or fewer';
+  if (p.foundedYear) {
+    const y = Number(p.foundedYear);
+    if (!/^\d{4}$/.test(p.foundedYear) || y < 1800 || y > THIS_YEAR) e.foundedYear = `A year between 1800 and ${THIS_YEAR}`;
+  }
+  if (p.website.trim() && !/^(https?:\/\/)?[^\s.]+\.[^\s]{2,}$/i.test(p.website.trim())) e.website = 'That doesn’t look like a web address';
+  return e;
+}
+
+const EditTeamProfileScreen = ({ navigation, route }) => {
+  const DS = useTheme().colors;
+  const s = useCreateStyles();
   const { teamId } = route.params || {};
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(!!teamId);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
-  const getFieldProps = useFocusOrder(FIELD_KEYS);
-  const [teamProfile, setTeamProfile] = useState({
-    teamName: '', shortName: '', website: '', city: '', state: '', country: '', homeGround: '',
-    teamColors: '', bio: '', achievements: '', foundedYear: ''
-  });
+  const [errors, setErrors] = useState({});
+  const [p, setP] = useState(EMPTY);
+  const field = useFocusOrder(ORDER);
+  const set = (k) => (v) => {
+    setP((prev) => ({ ...prev, [k]: v }));
+    if (errors[k]) setErrors((prev) => ({ ...prev, [k]: undefined }));
+  };
+
+  const loadTeam = useCallback(async () => {
+    setLoading(true);
+    setLoadFailed(false);
+    const res = await legendsApi.getTeam(teamId);
+    if (res.success && res.data) {
+      const t = res.data;
+      setP({
+        teamName: t.name || '', city: t.city || '', state: t.state || '',
+        shortName: t.shortName || '', website: t.website || '',
+        country: t.country || '', homeGround: t.homeGround || '',
+        teamColors: t.colors || '', bio: t.bio || '',
+        achievements: t.achievements || '',
+        foundedYear: t.foundedYear ? String(t.foundedYear) : '',
+      });
+    } else {
+      setLoadFailed(true);
+    }
+    setLoading(false);
+  }, [teamId]);
+
+  useEffect(() => { if (teamId) loadTeam(); }, [teamId, loadTeam]);
+
+  // Back asks before discarding edits (baseline re-taken once the team has loaded).
+  const { markSaved } = useUnsavedChangesGuard(p, { ready: !loading });
+
+  const handleSave = useCallback(async () => {
+    if (saving) return;
+    const e = validate(p);
+    setErrors(e);
+    if (Object.keys(e).length) { showToast('Check the highlighted fields', 'error'); return; }
+    setSaving(true);
+    const site = p.website.trim();
+    const data = {
+      name: p.teamName.trim(),
+      shortName: p.shortName.trim().toUpperCase() || undefined,
+      website: site ? (/^https?:\/\//i.test(site) ? site : `https://${site}`) : undefined,
+      city: p.city.trim() || undefined,
+      state: p.state.trim() || undefined,
+      country: p.country.trim() || undefined,
+      homeGround: p.homeGround.trim() || undefined,
+      colors: p.teamColors.trim() || undefined,
+      bio: p.bio.trim() || undefined,
+      achievements: p.achievements.trim() || undefined,
+      foundedYear: p.foundedYear ? parseInt(p.foundedYear, 10) : undefined,
+    };
+    const res = teamId ? await legendsApi.updateTeam(teamId, data) : await legendsApi.createTeam(data);
+    setSaving(false);
+    if (!res.success) { showToast(res.error || 'Couldn’t save the team', 'error'); return; }
+    showToast('Team saved', 'success');
+    markSaved();
+    navigation.goBack();
+  }, [p, saving, teamId, markSaved, navigation]);
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
-      headerBackVisible: true,
       headerTitle: 'Edit Team',
+      headerSubtitle: p.teamName || undefined,
+      headerRight: loading || loadFailed ? undefined
+        : () => <HeaderAction icon="check" label="Save" busy={saving} onPress={handleSave} />,
     });
-  }, [navigation]);
+  }, [navigation, p.teamName, loading, loadFailed, saving, handleSave]);
 
-  useEffect(() => {
-    if (teamId) loadTeam();
-  }, []);
-
-  const loadTeam = async () => {
-    setLoading(true);
-    try {
-      const res = await legendsApi.getTeam(teamId);
-      if (res.success && res.data) {
-        const t = res.data;
-        setTeamProfile({
-          teamName: t.name || '', city: t.city || '', state: t.state || '',
-          shortName: t.shortName || '', website: t.website || '',
-          country: t.country || '', homeGround: t.homeGround || '',
-          teamColors: t.colors || '', bio: t.bio || '',
-          achievements: t.achievements || '',
-          foundedYear: t.foundedYear ? String(t.foundedYear) : ''
-        });
-      }
-    } catch (e) {/* ignore */} finally {setLoading(false);}
-  };
-
-  // Back asks before discarding edits (baseline re-taken once the team has loaded).
-  const { markSaved } = useUnsavedChangesGuard(teamProfile, { ready: !loading });
-
-  const handleSave = async () => {
-    if (!teamProfile.teamName.trim()) return showToast('Team name is required', 'error');
-    setSaving(true);
-    try {
-      const data = {
-        name: teamProfile.teamName.trim(),
-        shortName: teamProfile.shortName.trim() || undefined,
-        website: teamProfile.website.trim() || undefined,
-        city: teamProfile.city.trim() || undefined,
-        state: teamProfile.state.trim() || undefined,
-        country: teamProfile.country.trim() || undefined,
-        homeGround: teamProfile.homeGround.trim() || undefined,
-        colors: teamProfile.teamColors.trim() || undefined,
-        bio: teamProfile.bio.trim() || undefined,
-        achievements: teamProfile.achievements.trim() || undefined,
-        foundedYear: teamProfile.foundedYear ? parseInt(teamProfile.foundedYear, 10) : undefined
-      };
-      const res = teamId ? await legendsApi.updateTeam(teamId, data) : await legendsApi.createTeam(data);
-      if (res.success) {showToast('Team profile saved!', 'success');markSaved();navigation.goBack();} else
-      showToast(res.error || 'Failed to save', 'error');
-    } catch (e) {showToast('Something went wrong', 'error');} finally {setSaving(false);}
-  };
-
-  if (loading) return <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}><ActivityIndicator size="large" color={DS.lime} /></View>;
-
-
-
+  if (loading) return <LoadingState label="Loading team…" />;
+  if (loadFailed) {
+    return (
+      <View style={{ flex: 1, backgroundColor: DS.bg, justifyContent: 'center' }}>
+        <EmptyState icon="cloud-off-outline" title="Couldn't load this team"
+          subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: loadTeam }} />
+      </View>
+    );
+  }
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container}>
-      <View style={styles.form}>
-        {FIELDS.map((f) =>
-        <View key={f.key} style={styles.inputGroup}>
-            <Text style={styles.label}>{f.label}</Text>
-            <TextInput style={[styles.input, f.multiline && styles.textArea]} value={teamProfile[f.key]}
-          onChangeText={(text) => setTeamProfile({ ...teamProfile, [f.key]: text })}
-          placeholderTextColor={DS.textMuted}
-          keyboardType={f.keyboard || 'default'} multiline={f.multiline} numberOfLines={f.multiline ? 3 : 1}
-          {...getFieldProps(f.key, handleSave)} />
-          </View>
-        )}
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color={DS.bg} /> : <Text style={styles.saveButtonText}>Save Team Profile</Text>}
-        </TouchableOpacity>
-      </View>
-    </ScrollView>);
+    <ScrollView
+      style={{ flex: 1, backgroundColor: DS.bg }}
+      contentContainerStyle={[s.body, { paddingBottom: 48 }]}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="interactive"
+      automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}>
 
+      <SectionCard title="The team" icon="shield-outline">
+        <TextField label="Team name" required value={p.teamName} onChangeText={set('teamName')}
+          error={errors.teamName} placeholder="e.g. Mumbai Warriors" autoCapitalize="words" {...field('teamName')} />
+        <TextField label="Short name" value={p.shortName} onChangeText={set('shortName')} error={errors.shortName}
+          placeholder="e.g. MWR" autoCapitalize="characters" maxLength={6}
+          helper="Shown where the full name won’t fit — scorecards, fixture lists" {...field('shortName')} />
+        <TextField label="Founded" value={p.foundedYear} onChangeText={(v) => set('foundedYear')(v.replace(/\D/g, ''))}
+          error={errors.foundedYear} placeholder={`e.g. ${THIS_YEAR - 5}`} keyboardType="number-pad" maxLength={4}
+          last {...field('foundedYear')} />
+      </SectionCard>
+
+      <SectionCard title="Where you play" icon="map-marker-outline">
+        <TextField label="City or town" value={p.city} onChangeText={set('city')} placeholder="e.g. Porur"
+          autoCapitalize="words" {...field('city')} />
+        <TextField label="State" value={p.state} onChangeText={set('state')} placeholder="e.g. Tamil Nadu"
+          autoCapitalize="words" {...field('state')} />
+        <TextField label="Country" value={p.country} onChangeText={set('country')} placeholder="e.g. India"
+          autoCapitalize="words" {...field('country')} />
+        <TextField label="Home ground" value={p.homeGround} onChangeText={set('homeGround')}
+          placeholder="Where you usually play" autoCapitalize="words" last {...field('homeGround')} />
+      </SectionCard>
+
+      <SectionCard title="Identity" icon="palette-outline">
+        <TextField label="Team colours" value={p.teamColors} onChangeText={set('teamColors')}
+          placeholder="e.g. Navy and gold" {...field('teamColors')} />
+        <TextField label="Website" value={p.website} onChangeText={set('website')} error={errors.website}
+          placeholder="https://" autoCapitalize="none" autoCorrect={false} keyboardType="url" last {...field('website')} />
+      </SectionCard>
+
+      <SectionCard title="About" icon="text-box-outline">
+        <TextArea label="Bio" value={p.bio} onChangeText={set('bio')} maxLength={500}
+          placeholder="Who you are, how you play, who’s welcome" {...field('bio')} />
+        <TextArea label="Achievements" value={p.achievements} onChangeText={set('achievements')} maxLength={500}
+          placeholder="Titles, records, memorable wins" last {...field('achievements', handleSave)} />
+      </SectionCard>
+    </ScrollView>
+  );
 };
-
-const makeStyles = (DS) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: DS.bg },
-  form: { padding: 16 },
-  inputGroup: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '600', color: DS.textMuted, marginBottom: 8 },
-  input: { backgroundColor: DS.surfaceLow, borderRadius: 10, padding: 12, fontSize: 16, color: DS.textPrimary },
-  textArea: { height: 80, textAlignVertical: 'top' },
-  saveButton: { backgroundColor: DS.lime, paddingVertical: 15, borderRadius: 10, alignItems: 'center', marginTop: 20 },
-  saveButtonText: { color: DS.bg, fontSize: 16, fontWeight: '600' }
-});
 
 export default EditTeamProfileScreen;

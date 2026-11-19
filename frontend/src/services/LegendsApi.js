@@ -429,6 +429,16 @@ class LegendsApi {
     }
   }
 
+  // Flag a post for the admins. Was a toast that sent nothing.
+  async reportPost(postId, reason) {
+    try {
+      const json = await this.request(`/posts/${postId}/report`, { method: 'POST', body: reason ? { reason } : {} });
+      return { success: true, already: !!json.already };
+    } catch (error) {
+      return { success: false, status: error.status, error: error.message };
+    }
+  }
+
   async addComment(postId, text) {
     try {
       const json = await this.request(`/posts/${postId}/comments`, { method: 'POST', body: { text } });

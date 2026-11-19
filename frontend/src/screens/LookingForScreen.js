@@ -379,7 +379,10 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
   const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
   const [myPhone, setMyPhone] = useState('');
-  const [sharePhone, setSharePhone] = useState(true);
+  // Opt-in, not opt-out: ticked by default, every listing published your phone
+  // number to anyone browsing Scout unless you noticed and unticked it. People
+  // can still reach you through Connect, which opens an in-app chat.
+  const [sharePhone, setSharePhone] = useState(false);
 
   // "Post a listing" now lives in a bottom sheet (draggable, snap point, backdrop)
   // instead of a full-screen Modal. It renders in the app-root provider's portal,
@@ -405,6 +408,8 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
   const openCreate = useCallback(() => {
     setEditingId(null);
     setForm(INITIAL_FORM);
+    setSharePhone(false);   // a fresh listing never inherits an edited one's choice
+    setFormError('');
     createSheetRef.current?.present();
   }, []);
 
@@ -467,6 +472,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
   const cityTimer = useRef(null);
   const onLocationChange = (text) => {
     setForm(f => ({ ...f, location: text }));
+    if (text.trim()) setFormError('');   // the "Add a location" message outlived the fix
     if (cityTimer.current) clearTimeout(cityTimer.current);
     if (text.trim().length < 2) { setCitySuggest([]); return; }
     cityTimer.current = setTimeout(async () => {
@@ -661,6 +667,14 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
     }, 550);
   };
 
+  // The footer is rendered by the sheet through a portal, and it kept an old
+  // handleCreate — one that still saw the empty form — so Post said "Add a
+  // location" with the location filled in (found posting a listing). The
+  // button calls through a ref to whatever handleCreate is current.
+  const handleCreateRef = useRef(handleCreate);
+  handleCreateRef.current = handleCreate;
+  const onPost = useCallback(() => handleCreateRef.current(), []);
+
   // The sheet pins this itself, so the action is never scrolled away from and
   // it rides above the keyboard instead of being covered by it.
   const renderFooter = useCallback((props) => (
@@ -672,11 +686,11 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
           icon="send"
           loading={submitting}
           done={posted}
-          onPress={handleCreate}
+          onPress={onPost}
         />
       </StickyFooter>
     </BottomSheetFooter>
-  ), [formError, editingId, submitting, posted, handleCreate]);
+  ), [formError, editingId, submitting, posted, onPost]);
 
   // Remove a listing outright. Marking filled keeps it as a record and closes
   // its requests; this is for the ones that shouldn't exist — a typo, a

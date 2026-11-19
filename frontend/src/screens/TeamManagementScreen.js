@@ -228,9 +228,12 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
     }
   }, [navigation, inline]);
 
-  useEffect(() => {
+  // On focus, not just mount: deleting or editing a team on its profile and
+  // coming back left the list stale — "Team deleted." over a list that still
+  // showed it, and a count that still included it.
+  useFocusEffect(useCallback(() => {
     loadData();
-  }, []);
+  }, []));   // eslint-disable-line react-hooks/exhaustive-deps
 
   const mapTeam = (t) => ({
     id: t.id,
@@ -242,8 +245,12 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
     facepile: t.facepile || [],
     squadSize: t.squadSize ?? (t.players ? t.players.length : 0),
     ownerId: t.ownerId,
-    matches: 0,
-    wins: 0,
+    // The real record (GET /teams/categorized sends it since the W/L/D fix);
+    // these were hard-coded 0s, so every card read 0 / 0 / 0.
+    matches: t.record?.matches ?? 0,
+    wins: t.record?.wins ?? 0,
+    losses: t.record?.losses ?? 0,
+    draws: t.record?.draws ?? 0,
   });
 
   // Pull-to-refresh re-runs the same loader without swapping the list for the
@@ -384,8 +391,9 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
   // which tapping the card opens.
 
   const renderTeam = ({ item }) => {
-    const losses = item.matches - item.wins;
-    const draws = 0;
+    // From the server's record: "matches − wins" counted every tie as a loss.
+    const losses = item.losses ?? Math.max(0, item.matches - item.wins);
+    const draws = item.draws ?? 0;
     const isFollowed = followedIds.has(item.id);
     const mineTab = tab === 'mine';
     return (
@@ -405,7 +413,7 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
           <View style={styles.teamInfo}>
             <Text numberOfLines={1} style={styles.teamName}>{item.name}</Text>
             <Text style={styles.teamSubtitle}>
-              <Text style={styles.memberCount}>{item.players} members</Text>
+              <Text style={styles.memberCount}>{item.players} {item.players === 1 ? 'member' : 'members'}</Text>
             </Text>
             {mineTab && <Text style={styles.roleTag}>CAPTAIN</Text>}
           </View>

@@ -574,7 +574,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
       {(post.commentCount || post.comments.length) > 0 &&
       <TouchableOpacity onPress={() => onComment(post)} activeOpacity={0.7} style={p.commentsBtn}>
           <Icon name="comment-text-outline" size={14} color={DS.textMuted} style={{ marginRight: 5 }} />
-          <Text style={p.viewComments}>View all {post.commentCount || post.comments.length} comments</Text>
+          <Text style={p.viewComments}>{(post.commentCount || post.comments.length) === 1 ? 'View 1 comment' : `View all ${fmtNumber(post.commentCount || post.comments.length)} comments`}</Text>
         </TouchableOpacity>
       }
 
@@ -600,11 +600,20 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
               </TouchableOpacity>
             )}
 
+            {/* Not on your own post (delete it instead). It used to thank you and
+                send nothing; now it reaches the admins. */}
+            {!post.mine && (
             <TouchableOpacity style={p.sheetRow}
-              onPress={() => { setMenuOpen(false); showToast('Thanks — we\'ll review this post.', 'success'); }}>
+              onPress={async () => {
+                setMenuOpen(false);
+                const r = await legendsApi.reportPost(post.id);
+                if (r.success) showToast(r.already ? 'You\'ve already reported this post.' : 'Reported. Our team will review it.', 'success');
+                else showToast(r.status === 404 ? 'Reporting isn\'t available yet. Please try again later.' : (r.error || 'Couldn\'t report the post'), 'error');
+              }}>
               <Icon name="flag-outline" size={19} color={DS.textVariant} />
               <Text style={p.sheetRowText}>Report post</Text>
             </TouchableOpacity>
+            )}
 
             <TouchableOpacity style={p.sheetCancel} onPress={() => setMenuOpen(false)}>
               <Text style={p.sheetCancelText}>Cancel</Text>
@@ -932,7 +941,9 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
     const res = await legendsApi.addComment(id, text);
     if (res.success) {
       setPosts((prev) => prev.map((po) => (po.id === id
-        ? { ...po, comments: [...po.comments, { id: res.data?.id || 'c' + Date.now(), user: 'You', text, color: DS.lime }], commentCount: (po.commentCount || 0) + 1 }
+        // The server returns the stored comment, author name included — use it
+        // rather than "You", which showed until the next poll replaced it.
+        ? { ...po, comments: [...po.comments, { id: res.data?.id || 'c' + Date.now(), user: res.data?.authorName || 'You', text, color: res.data?.authorName ? colorFor(res.data.authorName) : DS.lime }], commentCount: (po.commentCount || 0) + 1 }
         : po)));
     }
   }, [DS.lime]);

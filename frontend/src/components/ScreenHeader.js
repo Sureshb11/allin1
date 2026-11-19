@@ -15,7 +15,7 @@
 // It clears the status bar / notch / Dynamic Island itself (safe-area inset),
 // so callers never pad for it.
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -83,17 +83,22 @@ export function NavScreenHeader({ navigation, route, options, back }) {
 }
 
 /** A compact accent pill for a header's right slot ("Sell", "Upload" …). */
-export function HeaderAction({ icon, label, onPress, accessibilityLabel }) {
+// `busy` swaps the icon for a spinner and ignores taps — a header Save that
+// stayed live during the request could be tapped twice.
+export function HeaderAction({ icon, label, onPress, accessibilityLabel, busy }) {
   const DS = useTheme().colors;
   const s = useThemedStyles(makeStyles);
   return (
     <TouchableOpacity
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel || label}
+      accessibilityState={{ busy: !!busy, disabled: !!busy }}
+      disabled={!!busy}
       hitSlop={6}
       onPress={onPress}
       style={label ? s.pill : s.iconBtn}>
-      {!!icon && <Icon name={icon} size={label ? 14 : 20} color={label ? DS.onLime : DS.textPrimary} />}
+      {busy ? <ActivityIndicator size="small" color={label ? DS.onLime : DS.textPrimary} />
+        : !!icon && <Icon name={icon} size={label ? 14 : 20} color={label ? DS.onLime : DS.textPrimary} />}
       {!!label && <Text style={s.pillText}>{label}</Text>}
     </TouchableOpacity>
   );

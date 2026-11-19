@@ -19,10 +19,11 @@
 import React, { useState, useCallback, useRef, useEffect, useMemo, forwardRef } from 'react';
 import {
   View, Text, TextInput, TouchableOpacity, ActivityIndicator, Image, Animated, Easing, Alert,
-  ScrollView,
+  ScrollView, Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { BottomSheetTextInput, BottomSheetScrollView, useBottomSheetInternal } from '@gorhom/bottom-sheet';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../../theme/ThemeContext';
 import { makeCreateStyles, SPACE, DURATION, PRESS_SCALE, TAP } from './tokens';
 
@@ -82,8 +83,11 @@ export function Pressable({ onPress, disabled, style, children, ...rest }) {
  */
 export function useDrawerSheet() {
   const DS = useTheme().colors;
+  const insets = useSafeAreaInsets();
   return useMemo(() => ({
     snapPoints: ['94%'],
+    // Never under the status bar, whatever the keyboard does.
+    topInset: insets.top,
     enablePanDownToClose: true,
     // `interactive` + `adjustResize` is the ONE pairing gorhom special-cases on
     // Android. BottomSheet.tsx bails out of its keyboard handler and zeroes the
@@ -101,12 +105,18 @@ export function useDrawerSheet() {
     // nothing and BottomSheetFooter, positioned off that height, jumps up under
     // the header. That was the "Continue button moves to the top" bug, and it is
     // why both `extend` and the earlier `fillParent` attempt failed.
-    keyboardBehavior: 'interactive',
+    //
+    // iOS is the opposite case. `interactive` there lifts the whole 94% sheet by
+    // the keyboard's height, so its header slid under the clock and the field
+    // being typed in ended up behind the footer — you couldn't see what you
+    // typed (Create Team, found in testing). `extend` keeps the sheet where it
+    // is and shrinks the content above the keyboard instead.
+    keyboardBehavior: Platform.OS === 'ios' ? 'extend' : 'interactive',
     keyboardBlurBehavior: 'restore',
     android_keyboardInputMode: 'adjustResize',
     backgroundStyle: { backgroundColor: DS.bg },
     handleIndicatorStyle: { backgroundColor: DS.faint, width: 44 },
-  }), [DS]);
+  }), [DS, insets.top]);
 }
 
 /** The backdrop, at one opacity, dismissing on tap. */
@@ -124,18 +134,40 @@ export const DRAWER_BACKDROP = { appearsOnIndex: 0, disappearsOnIndex: -1, opaci
  * with the unsafe read so this is still usable on an ordinary screen. One less
  * thing a drawer has to remember, and the body padding comes for free.
  */
+// A focused field asks the drawer around it to bring it into view. With the
+// sheet no longer lifted on iOS ('extend'), the content area already ends at
+// the footer above the keyboard, but nothing scrolled — a field low in the form
+// was typed into behind the footer.
+const DrawerRevealContext = React.createContext(null);
+
 export function DrawerScroll({ children, contentContainerStyle, ...rest }) {
   const s = useCreateStyles();
   const Scroll = useBottomSheetInternal(true) ? BottomSheetScrollView : ScrollView;
+  const scrollRef = useRef(null);
+  const reveal = useCallback((node) => {
+    // After the keyboard has risen and the sheet has resized.
+    setTimeout(() => {
+      const scroll = scrollRef.current;
+      const inner = scroll?.getInnerViewNode?.();
+      if (!scroll || !node?.measureLayout || !inner) return;
+      node.measureLayout(inner, (x, y) => {
+        // Leave the field's label showing above it.
+        scroll.scrollTo?.({ y: Math.max(0, y - 56), animated: true });
+      }, () => {});
+    }, Platform.OS === 'ios' ? 320 : 120);
+  }, []);
   return (
-    <Scroll
-      contentContainerStyle={[s.body, contentContainerStyle]}
-      showsVerticalScrollIndicator={false}
-      keyboardShouldPersistTaps="handled"
-      {...rest}
-    >
-      {children}
-    </Scroll>
+    <DrawerRevealContext.Provider value={reveal}>
+      <Scroll
+        ref={scrollRef}
+        contentContainerStyle={[s.body, contentContainerStyle]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        {...rest}
+      >
+        {children}
+      </Scroll>
+    </DrawerRevealContext.Provider>
   );
 }
 
@@ -240,6 +272,12 @@ export const TextField = forwardRef(({
   const [focused, setFocused] = useState(false);
   const Auto = useSheetAwareInput();
   const Control = Input || Auto;
+  const reveal = React.useContext(DrawerRevealContext);
+  const inner = useRef(null);
+  const setRef = useCallback((n) => {
+    inner.current = n;
+    if (typeof ref === 'function') ref(n); else if (ref) ref.current = n;
+  }, [ref]);
   return (
     <Field label={label} required={required} error={error} helper={helper} last={last}>
       <Control
@@ -256,17 +294,19 @@ export const TextField = forwardRef(({
         placeholder={placeholder}
         placeholderTextColor={DS.textMuted}
         multiline={multiline}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
-        ref={ref}
         accessibilityLabel={label}
         {...rest}
+        onFocus={(e) => { setFocused(true); reveal?.(inner.current); rest.onFocus?.(e); }}
+        onBlur={(e) => { setFocused(false); rest.onBlur?.(e); }}
+        ref={setRef}
       />
     </Field>
   );
 });
 
-export const TextArea = (props) => <TextField multiline {...props} />;
+// forwardRef: a plain arrow dropped the ref, so a Next/Return focus chain
+// (useFocusOrder) stopped dead at the first text area and React warned.
+export const TextArea = forwardRef((props, ref) => <TextField multiline ref={ref} {...props} />);
 
 // ── A row that opens something ───────────────────────────────────────────────
 export function SelectField({

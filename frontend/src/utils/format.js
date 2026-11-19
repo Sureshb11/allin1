@@ -87,3 +87,10 @@ export function fmtPrice(n, fallback = '—') {
   const paise = x % 1 !== 0;   // ₹99.50, not ₹99.5; whole rupees stay ₹1,500
   return `₹${x.toLocaleString(LOCALE, { minimumFractionDigits: paise ? 2 : 0, maximumFractionDigits: paise ? 2 : 0 })}`;
 }
+
+/** "1 match" / "3 matches" — a count with its noun in the right number.
+ *  Several labels said "1 members", "1 fixtures", "1 stories". */
+export function plural(n, one, many = `${one}s`) {
+  const x = Number(n) || 0;
+  return `${fmtNumber(x)} ${x === 1 ? one : many}`;
+}

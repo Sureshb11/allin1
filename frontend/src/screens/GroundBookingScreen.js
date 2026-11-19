@@ -22,7 +22,7 @@ import legendsApi from '../services/LegendsApi';
 
 import { showToast } from '../components/Toast';
 import EmptyState, { LoadingState } from '../components/EmptyState';
-import { localISODate, fmtDate, fmtPrice } from '../utils/format';
+import { localISODate, fmtDate, fmtPrice, plural } from '../utils/format';
 const SLOT_ICONS = { Morning: 'weather-sunny', Afternoon: 'white-balance-sunny', Evening: 'weather-sunset' };
 
 function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
@@ -96,7 +96,7 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Ground Booking',
-      headerSubtitle: `${fmtDate(new Date(), { weekday: true })} · ${grounds.length} grounds`,
+      headerSubtitle: `${fmtDate(new Date(), { weekday: true })} · ${plural(grounds.length, 'ground')}`,
     });
   }, [navigation, today, grounds.length]);
 

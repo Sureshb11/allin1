@@ -1,3 +1,4 @@
+import { plural } from '../utils/format';
 import React, { useState, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, FlatList, RefreshControl, ActivityIndicator,
@@ -87,7 +88,7 @@ export default function NewsFeedScreen({ navigation }) {
       headerBackVisible: true,
       headerTitle: 'Cricket News',
       // story count rides in the shared header instead of a second title row
-      headerSubtitle: news.length ? `${news.length} stories` : undefined,
+      headerSubtitle: news.length ? plural(news.length, 'story', 'stories') : undefined,
     });
   }, [navigation, news.length]);
 
