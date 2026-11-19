@@ -26,6 +26,11 @@ export function requireAdmin(req, res, next) {
   next();
 }
 
+/** Every admin's user id — who to tell when something needs moderating. */
+export function adminIds() {
+  return [...ADMIN_IDS];
+}
+
 /** Check whether a userId is an admin (for conditional logic, not middleware). */
 export function isAdmin(userId) {
   return ADMIN_IDS.has(userId);

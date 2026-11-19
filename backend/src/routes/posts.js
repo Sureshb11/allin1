@@ -4,12 +4,16 @@ import { prisma } from '../lib/prisma.js';
 import { authMiddleware, optionalAuth } from '../lib/auth.js';
 import { getSportParticipantType } from '../lib/sports.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
+import { adminIds } from '../lib/adminAuth.js';
 
 const router = Router();
 
 // Saves live in the polymorphic `Like` table under their own targetType — see
 // the note on POST /:id/save.
 const SAVE_TYPE = 'post_save';
+// One row per (reporter, post) in the Like table — the unique key makes a
+// repeat report a no-op instead of a second alert to the admins.
+const REPORT_TYPE = 'post_report';
 
 // GET /posts?sport=cricket — community feed posts for a sport (+ comment counts)
 // GET /posts?sport=&playerId= — the community feed, or one person's posts.
@@ -118,7 +122,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     // towards nothing forever.
     await prisma.$transaction([
       prisma.comment.deleteMany({ where: { postId: post.id } }),
-      prisma.like.deleteMany({ where: { targetType: { in: ['post', SAVE_TYPE] }, targetId: post.id } }),
+      prisma.like.deleteMany({ where: { targetType: { in: ['post', SAVE_TYPE, REPORT_TYPE] }, targetId: post.id } }),
       prisma.post.delete({ where: { id: post.id } }),
     ]);
 
@@ -299,6 +303,38 @@ router.post('/', async (req, res) => {
 // database. Every query that counts likes filters on targetType, so these rows
 // can never inflate a like count. If saves ever need their own fields, they can
 // move to a dedicated table by copying the rows out.
+// POST /posts/:id/report — flag a post for the admins.
+//
+// "Report post" used to show "Thanks — we'll review this post" and send
+// nothing: no one was ever told. This notifies every admin (ADMIN_USER_IDS) in
+// the app and by push, once per reporter per post.
+const ReportSchema = z.object({ reason: z.string().max(200).optional() });
+router.post('/:id/report', authMiddleware, async (req, res) => {
+  try {
+    const { reason } = ReportSchema.parse(req.body || {});
+    const me = req.user.sub;
+    const post = await prisma.post.findUnique({ where: { id: req.params.id }, select: { id: true, authorId: true, authorName: true, text: true } });
+    if (!post) return res.status(404).json({ error: 'Post not found' });
+    if (post.authorId === me) return res.status(400).json({ error: 'You can delete your own post instead' });
+
+    const key = { userId_targetType_targetId: { userId: me, targetType: REPORT_TYPE, targetId: post.id } };
+    if (await prisma.like.findUnique({ where: key })) return res.json({ reported: true, already: true });
+    await prisma.like.create({ data: { userId: me, targetType: REPORT_TYPE, targetId: post.id } });
+
+    const reporter = await prisma.user.findUnique({ where: { id: me }, select: { firstName: true, lastName: true } });
+    const who = `${reporter?.firstName || ''} ${reporter?.lastName || ''}`.trim() || 'Someone';
+    await safeNotify(() => notifyUsers(adminIds().filter((id) => id !== post.authorId), {
+      type: 'report',
+      title: 'Post reported',
+      message: `${who} reported ${post.authorName || 'a'}'s post: "${(post.text || '').slice(0, 60)}"${reason ? ` — ${reason}` : ''}`,
+      data: { postId: post.id, reporterId: me },
+    }));
+    res.json({ reported: true });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 router.post('/:id/save', authMiddleware, async (req, res) => {
   try {
     const userId = req.user.sub, targetId = req.params.id;

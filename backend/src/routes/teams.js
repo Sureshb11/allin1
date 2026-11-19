@@ -48,6 +48,37 @@ function teamFacepile(players = []) {
   }));
 }
 
+// Win/loss/draw per team from completed matches. Match.result is free text
+// ("<Team> won by 42 runs"), so a win is a result that starts with the team's
+// name; a tie or a completed match with no result string is a draw.
+function tallyRecords(teams, played) {
+  const byName = Object.fromEntries(teams.map((t) => [t.id, t.name]));
+  const rec = {};
+  for (const t of teams) rec[t.id] = { matches: 0, wins: 0, losses: 0, draws: 0 };
+  for (const m of played) {
+    const res = m.result || '';
+    for (const id of [m.team1Id, m.team2Id]) {
+      if (!rec[id]) continue;                       // opponent outside this sport scope
+      rec[id].matches += 1;
+      const name = byName[id];
+      if (!res || /tie/i.test(res)) { rec[id].draws += 1; continue; }   // played, no winner
+      if (name && res.startsWith(name)) rec[id].wins += 1;
+      else rec[id].losses += 1;
+    }
+  }
+  return rec;
+}
+
+async function recordsFor(teams) {
+  const ids = teams.map((t) => t.id);
+  if (!ids.length) return {};
+  const played = await prisma.match.findMany({
+    where: { status: 'completed', OR: [{ team1Id: { in: ids } }, { team2Id: { in: ids } }] },
+    select: { team1Id: true, team2Id: true, result: true },
+  });
+  return tallyRecords(teams, played);
+}
+
 router.get('/', async (req, res) => {
   // Sport isolation: scope the team list to a sport when asked (the team pickers
   // pass the current sport so, e.g., a cricket tournament never sees football teams).
@@ -88,20 +119,7 @@ router.get('/', async (req, res) => {
   const runsFor = Object.fromEntries(battedAgg.map((a) => [a.battingTeamId, a._sum.totalRuns || 0]));
   const wktsFor = Object.fromEntries(bowledAgg.map((a) => [a.bowlingTeamId, a._sum.totalWickets || 0]));
 
-  const byName = Object.fromEntries(teams.map((t) => [t.id, t.name]));
-  const rec = {};
-  for (const id of ids) rec[id] = { matches: 0, wins: 0, losses: 0 };
-  for (const m of played) {
-    const res = m.result || '';
-    for (const id of [m.team1Id, m.team2Id]) {
-      if (!rec[id]) continue;                       // opponent outside this sport scope
-      rec[id].matches += 1;
-      const name = byName[id];
-      if (!res || /tie/i.test(res)) continue;       // played, but no winner
-      if (name && res.startsWith(name)) rec[id].wins += 1;
-      else rec[id].losses += 1;
-    }
-  }
+  const rec = tallyRecords(teams, played);
 
   const enriched = teams.map((t) => {
     const r = rec[t.id];
@@ -168,8 +186,16 @@ router.get('/categorized', authMiddleware, async (req, res) => {
     });
     const followed = follows.map((f) => f.team);
 
-    // Same four faces on every card, wherever the card is listed.
-    const withPile = (t) => ({ ...t, facepile: teamFacepile(t.players), squadSize: (t.players || []).length });
+    // Same four faces on every card, wherever the card is listed — and the
+    // team's real W/L/D. The Teams tab cards drew 0 / 0 / 0 for every team
+    // because this list never carried a record.
+    const records = await recordsFor([...mine, ...opponents, ...followed]);
+    const withPile = (t) => ({
+      ...t,
+      facepile: teamFacepile(t.players),
+      squadSize: (t.players || []).length,
+      record: records[t.id] || { matches: 0, wins: 0, losses: 0, draws: 0 },
+    });
     res.json({ mine: mine.map(withPile), opponents: opponents.map(withPile), followed: followed.map(withPile) });
   } catch (e) {
     res.status(500).json({ error: e.message });
