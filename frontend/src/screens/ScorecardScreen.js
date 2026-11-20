@@ -464,8 +464,20 @@ function computePartnerships(innings, nameById) {
 // 2nd-innings chase math: runs still needed, balls left, required run rate, current
 // run rate, and a naive win-read for the chasing side. Only meaningful once a target
 // is set (innings 2). Returns null otherwise.
+// An innings' name. Super Over innings are numbered from 101 (two per round);
+// the second leg is a chase over one over, which computeChase handles too.
+export function inningsName(inn, idx, long = false) {
+  const n = inn?.inningNumber || idx + 1;
+  if (n > 100) { const r = Math.ceil((n - 100) / 2); return `Super Over${r > 1 ? ` ${r}` : ''}`; }
+  const ord = ['1st', '2nd', '3rd', '4th'][n - 1] || `${n}th`;
+  return long ? `${ord} Innings` : ord;
+}
+const isSuperOverChase = (inn) => inn?.inningNumber > 100 && inn.inningNumber % 2 === 0;
+
 function computeChase(innings, totalOvers, squadSize = 11) {
-  if (!innings || !innings.targetScore || innings.inningNumber !== 2) return null;
+  if (!innings || !innings.targetScore || !(innings.inningNumber === 2 || isSuperOverChase(innings))) return null;
+  // A Super Over chase is one over and two wickets.
+  if (isSuperOverChase(innings)) { totalOvers = 1; squadSize = 3; }
   const target = innings.targetScore;
   const need = Math.max(0, target - innings.totalRuns);
   let legal = 0;
@@ -667,7 +679,7 @@ function buildCommentary(innings) {
 function computeHighlights(match) {
   const groups = [];
   (match.innings || []).forEach((innings, inningIdx) => {
-    const inningsLabel = inningIdx === 0 ? '1st Innings' : '2nd Innings';
+    const inningsLabel = inningsName(innings, inningIdx, true);
     const teamName = innings.battingTeam?.name || '';
     const items = [];
     const batterRuns = {};
@@ -827,7 +839,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
   const fow = computeFOW(innings, nameById);
   const powerplay = computePowerplay(innings, totalOvers);
   const partnerships = computePartnerships(innings, nameById);
-  const label = index === 0 ? '1st' : '2nd';
+  const label = inningsName(innings, index);
 
   const Header = collapsible ? TouchableOpacity : View;
 
@@ -842,7 +854,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
               {(innings.battingTeam?.name || 'TEAM').toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.inningsLabel}>{label} Innings</Text>
+          <Text style={styles.inningsLabel}>{innings?.inningNumber > 100 ? label : `${label} Innings`}</Text>
         </View>
 
         <View style={styles.inningsScoreBanner}>
@@ -2224,7 +2236,7 @@ export default function ScorecardScreen({ route, navigation }) {
                           <Text style={[C.segText, active && C.segTextOn, { fontSize: 12, fontWeight: '900' }]} numberOfLines={1}>
                             {(inn.battingTeam?.name || `Innings ${i + 1}`).toUpperCase()}
                           </Text>
-                          <Text style={[C.segText, active && C.segTextOn, { fontSize: 10 }]}>{i === 0 ? '1st' : '2nd'} inns</Text>
+                          <Text style={[C.segText, active && C.segTextOn, { fontSize: 10 }]}>{inn?.inningNumber > 100 ? inningsName(inn, i) : `${inningsName(inn, i)} inns`}</Text>
                         </TouchableOpacity>
                       );
                     })}

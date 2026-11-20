@@ -181,6 +181,11 @@ new columns, or the deployed API 500s until it lands.
 - A horizontal chip/tab row that sits in a column next to a `flex:1` list needs
   `style={{ flexGrow: 0, flexShrink: 0 }}` — otherwise it stretches (empty list) or gets squeezed
   and clips its text.
+- **Super Over innings are numbered from 101** (101/102 the first, 103/104 a second) — see
+  `backend/src/lib/superOver.js`. Their runs decide the result and nothing else, so any new query
+  that totals runs, wickets or balls for stats must filter them out with `REGULAR_INNINGS` /
+  `REGULAR_OVER` / `REGULAR_BALL` (or `regularInnings()` on loaded rows). The result text names the
+  winner first — "<Team> won the Super Over (scores level at N)" — so result parsers read it as a win.
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
   `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
   is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use

@@ -450,7 +450,7 @@ export default function TossLineupScreen({ route, navigation }) {
         return showToast(`${stray[2]}'s captain or keeper isn't in the selected XI.`, 'error', 3400, { title: 'Check the squad' });
       }
 
-      await legendsApi.submitToss(matchId, {
+      const tossRes = await legendsApi.submitToss(matchId, {
         tossWinnerId: tossWinner === team1 ? team1Id : team2Id,
         tossDecision: decision.toLowerCase(),
         battingTeamId,
@@ -461,6 +461,14 @@ export default function TossLineupScreen({ route, navigation }) {
         ],
         ballIntelligenceEnabled: ballIntel,
       });
+      // submitToss reports failure in its result rather than throwing, so the
+      // catch below never saw it: a rejected toss went straight on to scoring
+      // with no toss recorded and no XIs saved (the scorecard then showed
+      // "Unknown" for anyone who hadn't faced a ball).
+      if (!tossRes.success) {
+        showToast(tossRes.error || 'Failed to set up match. Please try again.', 'error');
+        return;
+      }
 
       const battingXI = battingTeamId === team1Id ? team1XI : team2XI;
       const bowlingXI = bowlingTeamId === team1Id ? team1XI : team2XI;

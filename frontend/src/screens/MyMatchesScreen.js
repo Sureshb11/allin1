@@ -245,7 +245,7 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
 
           {m.result ? (
             <View style={styles.resultBanner}>
-              <Text style={styles.resultBannerText} numberOfLines={1}>{m.result}</Text>
+              <Text style={[styles.resultBannerText, { textAlign: 'center' }]} numberOfLines={2}>{m.result}</Text>
             </View>
           ) : null}
 
@@ -318,7 +318,7 @@ function LiveScoreTicker({ matches }) {
   );
 }
 
-export default function MyMatchesScreen({ navigation }) {
+export default function MyMatchesScreen({ navigation, route }) {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
   // Search + filters come from the shared control language, so this screen,
@@ -390,6 +390,16 @@ export default function MyMatchesScreen({ navigation }) {
       sport: m.sport || 'cricket',
     });
   };
+
+  // Create Match with "Now" lands here asking to start straight away.
+  // Consumed once, so coming back from the toss doesn't reopen it.
+  useEffect(() => {
+    const m = route?.params?.autoStart;
+    if (!m) return;
+    navigation.setParams({ autoStart: undefined });
+    startMatch(m);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route?.params?.autoStart]);
 
   const onRefresh = async () => { setRefreshing(true); await loadMatches(); setRefreshing(false); };
 

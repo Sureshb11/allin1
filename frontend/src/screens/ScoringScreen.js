@@ -151,6 +151,13 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // scorer can't see, or confirm an undo of, that over's final ball.
   const [lastOverBalls, setLastOverBalls] = useState([]);
   const [isInnings2, setIsInnings2] = useState(false);
+  // Super Over: null, or { round, leg, levelScore }. A tied chase can be decided
+  // by one over a side (2 wickets), the side that batted second batting first.
+  // Its innings are numbered from 101 server-side so its runs count towards
+  // nothing but the result. Leg 2 reuses the chase logic (isInnings2 = true).
+  const [superOver, setSuperOver] = useState(null);
+  // A chase that finished level: ask whether to play a Super Over.
+  const [levelPrompt, setLevelPrompt] = useState(null);   // { score }
   // The innings break. Set when the 1st innings ends, cleared when the scorer
   // chooses to carry on — it's what the break screen renders from, and it has to
   // be captured BEFORE finishInnings resets batStats/bowlStats for the 2nd.
@@ -476,6 +483,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       // the shot prompt instead of silently dropping the rest of the wheel.
       setBiEnabled(!!d.ballIntelligenceEnabled);
       setIsInnings2(!!d.isInnings2);
+      setSuperOver(d.superOver ? { ...d.superOver, levelScore: d.levelScore } : null);
       if (d.isInnings2 && d.target) setFirstInningsScore({ runs: d.target - 1, wickets: 0, overs: 0 });
       setCurrentScore({ runs: d.totalRuns, wickets: d.wickets, overs: d.completedOvers, balls: d.ballInOver });
       // Partnership isn't persisted ball-by-ball; anchor it to the rebuilt total so
@@ -618,7 +626,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     };
     return [tail(a, ca), tail(b, cb)];
   };
-  const totalOvers = parseInt(matchData.overs, 10) || 20;
+  const totalOvers = superOver ? 1 : (parseInt(matchData.overs, 10) || 20);   // a Super Over is one over
   // How far back Undo can reach. The old cap of 50 snapshots couldn't wind back
   // a whole innings — a T20 is 120+ deliveries — so a scorer who spotted a
   // mistake early had no way to reach it. History is cleared at the innings
@@ -630,6 +638,19 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // next-over bowler pick isn't already up (the modal auto-opens at over's end).
   const canChangeBowler = scoringReady && !matchComplete && !mustPickBowler && !!currentBowler;
   const target = isInnings2 ? firstInningsScore.runs + 1 : 0;
+  // The figures as of the last render. The innings can end inside the same
+  // handler that scored its last ball, before those figures re-render, so the
+  // break card and its undo snapshot read from here after a tick — they were
+  // reading the closure and always missed the final delivery.
+  const liveRef = useRef({});
+  liveRef.current = {
+    batStats, bowlStats, bowlerOvers, lastOverBowlerId, bowlerLastOver,
+    outBatters, retiredBatters, history, currentOver, lastOverBalls, ballCount, overComplete,
+    pendingCreaseSwap, pnrStartRuns, pnrBalls, striker, nonStriker, currentBowler,
+  };
+  const inningsLabel = superOver
+    ? `Super Over${superOver.round > 1 ? ` ${superOver.round}` : ''}`
+    : (isInnings2 ? '2nd Innings' : '1st Innings');
   const need = isInnings2 ? Math.max(0, target - currentScore.runs) : 0;
   const ballsLeft = isInnings2 ? Math.max(1, totalOvers * 6 - (currentScore.overs * 6 + currentScore.balls)) : 1;
   // Live run rates: current (CRR) always; required (RRR) during a chase.
@@ -696,7 +717,8 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // Computed live, not frozen: "Add from squad" can grow the XI mid-innings.
   // The floor of 1 is for a degenerate squad, so nothing can end an innings
   // before a ball is bowled.
-  const allOutAt = Math.max(1, battingXI.length - 1);
+  // A Super Over ends at two wickets.
+  const allOutAt = superOver ? Math.min(2, Math.max(1, battingXI.length - 1)) : Math.max(1, battingXI.length - 1);
 
   const persistBall = async (runs, extras, extraType, isWicket, wicketType, countsAsBall = true, dismissedId = null, catcher = null, directHit = null, dropped = null) => {
     // Never skip the save silently: the local score would keep advancing (and
@@ -776,16 +798,73 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   const checkWinCondition = (newScore) => {
     if (!isInnings2) return false;
     if (newScore.runs >= target) {
+      if (superOver) { endMatch(superOverResult(battingTeamName), newScore); return true; }
       const wRemain = Math.max(0, allOutAt - newScore.wickets);
       endMatch(`${battingTeamName} won by ${wRemain} wicket${wRemain !== 1 ? 's' : ''}`, newScore);
       return true;
     }
     if (newScore.wickets >= allOutAt || newScore.overs >= totalOvers && newScore.balls === 0) {
       const diff = target - 1 - newScore.runs;
-      endMatch(diff === 0 ? 'Match Tied!' : `${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}`, newScore);
+      // Level: offer a Super Over rather than ending it as a tie on the spot.
+      if (diff === 0) { scoresLevel(newScore); return true; }
+      if (superOver) { endMatch(superOverResult(bowlingTeamName), newScore); return true; }
+      endMatch(`${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}`, newScore);
       return true;
     }
     return false;
+  };
+
+  // Named winner first, and no "tie" in it: every result parser (team records,
+  // career W/L, awards, tournaments) reads "<Team> won …" as that team's win.
+  const superOverResult = (winner) =>
+    `${winner} won the Super Over (scores level at ${superOver?.levelScore ?? target - 1})`;
+
+  // A chase finished level — on the main match, or on a Super Over. Stop
+  // scoring and ask; the main innings' score is saved for the card either way.
+  const scoresLevel = async (finalScore) => {
+    haptic.success();
+    setShowBowlerModal(false); setMustPickBowler(false);
+    setShowPlayerModal(false);
+    setOverComplete(null);
+    if (!superOver) {
+      const scoreStr = `${finalScore.runs}/${finalScore.wickets} (${finalScore.overs}.${finalScore.balls})`;
+      await legendsApi.updateMatch(matchData.id, { [summaryFieldFor(battingTeamId)]: scoreStr });
+    }
+    setLevelPrompt({ score: finalScore });
+  };
+
+  const endAsTie = () => {
+    const score = levelPrompt?.score || currentScore;
+    setLevelPrompt(null);
+    endMatch(superOver ? 'Match tied · Super Over also level' : 'Match tied', score);
+  };
+
+  // Play one: the side batting now (it batted second) bats first in the Super
+  // Over — so no swap. Same reset a new innings gets, with a one-over, two-wicket
+  // limit coming from `superOver` itself.
+  const startSuperOver = async () => {
+    if (savingRef.current) return;
+    const level = superOver?.levelScore ?? (target - 1);
+    const round = (superOver?.round || 0) + 1;
+    const inn = await legendsApi.createInning(matchData.id, { battingTeamId, bowlingTeamId, superOver: true });
+    if (!inn.success) { showToast(inn.error || "Couldn't start the Super Over", 'error'); return; }
+    setLevelPrompt(null);
+    setSuperOver({ round, leg: 1, levelScore: level });
+    setIsInnings2(false);
+    setFirstInningsScore({ runs: 0, wickets: 0, overs: 0 });
+    setCurrentInningId(inn.data.id);
+    setCurrentScore({ runs: 0, wickets: 0, overs: 0, balls: 0 });
+    setCurrentOver([]); setLastOverBalls([]); setBallCount(0); setHistory([]); setOverComplete(null);
+    setPendingShot(null); setLastShot(null);
+    // Everyone can bat again; nobody has bowled in this innings.
+    setBatStats({}); setBowlStats({}); setBowlerOvers({}); setLastOverBowlerId(null); setBowlerLastOver({});
+    setOutBatters([]); setRetiredBatters([]); setPendingCreaseSwap(false);
+    setPnrStartRuns(0); setPnrBalls(0);
+    milestoneRef.current = { bat: {}, bowl: {}, streak: { id: null, n: 0 } };
+    setStriker(null); setNonStriker(null); setCurrentBowler(null);
+    undoInningsRef.current = null;
+    setScoringReady(false);
+    showToast(`Super Over · ${battingTeamName} bat first`, 'success');
   };
 
   const endMatch = async (result, finalScore) => {
@@ -799,7 +878,11 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     const scoreStr = `${finalScore.runs}/${finalScore.wickets} (${finalScore.overs}.${finalScore.balls})`;
     // The match ends during the 2nd innings, so battingTeamId is the chasing side —
     // write its own summary field, not a hardcoded score2.
-    await legendsApi.updateMatch(matchData.id, { status: 'completed', [summaryFieldFor(battingTeamId)]: scoreStr, result });
+    await legendsApi.updateMatch(matchData.id, {
+      status: 'completed', result,
+      // A Super Over's score isn't the match's — the card keeps the level scores.
+      ...(superOver ? {} : { [summaryFieldFor(battingTeamId)]: scoreStr }),
+    });
     computeMvp();
     // The MVP awards popup (fired by the matchComplete effect) now announces the
     // result — no separate native alert needed.
@@ -811,7 +894,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     const sc = await legendsApi.getScorecard(matchData.id);
     if (!sc.success) return;
     const pts = {};
-    (sc.data?.innings || []).forEach((inn) => (inn.oversData || []).forEach((over) => {
+    (sc.data?.innings || []).filter((inn) => inn.inningNumber < 100).forEach((inn) => (inn.oversData || []).forEach((over) => {
       (over.balls || []).forEach((ball) => {
         const bat = ball.batterId;
         if (bat) {
@@ -971,6 +1054,8 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // Keep the match summary in sync on every ball so watchers (and the scorer's own
   // scorecard) always match the live score — for BOTH innings and the correct team.
   const syncMatchSummary = (scoreStr) => {
+    // The match's own scores stay on the card — a Super Over doesn't overwrite them.
+    if (superOver) return;
     legendsApi.updateMatch(matchData.id, { [summaryFieldFor(battingTeamId)]: scoreStr });
   };
 
@@ -982,7 +1067,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   //   by the four run-out sheets. Present ONLY for a run out — every other dismissal
   //   is a plain legal ball with no runs, which is what the null path scores.
   const handleScore = async (value, addRuns = 0, wicketType = 'bowled', dismissed = 'striker', catcher = null, penaltyReason = null, isRetry = false, runOut = null, dropped = null, outExtra = null) => {
-    if (matchComplete || undoing) return;
+    if (matchComplete || undoing || levelPrompt) return;
     // Debounce: ignore a new tap while the previous ball is still being saved. Rapid
     // taps during the async save read a stale score and used to pile balls into one
     // over (8–12 ball overs). Real scoring is seconds apart, so this only drops
@@ -1357,6 +1442,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     if (!res.success) return { ok: false, error: res.error };
 
     setIsInnings2(false);
+    if (superOver) setSuperOver((so) => ({ ...so, leg: 1 }));
     setCurrentInningId(snap.inningId);
     setCurrentScore(snap.score);
     setCurrentOver(snap.currentOver); setLastOverBalls(snap.lastOverBalls);
@@ -1379,7 +1465,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     setScoringReady(true);
     setInningsBreak(null);
     undoInningsRef.current = null;
-    showToast('Back in the 1st innings', 'success');
+    showToast(superOver ? 'Back in the Super Over' : 'Back in the 1st innings', 'success');
     return { ok: true };
   };
 
@@ -1388,6 +1474,9 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   const finishInnings = async (reason, scoreOverride) => {
     const score = scoreOverride || currentScore;
     if (!isInnings2) {
+      // Let the last ball's figures render first (see liveRef).
+      await new Promise((r) => setTimeout(r, 40));
+      const L = liveRef.current;
       // Snapshot the innings while the figures still exist. Everything below
       // resets batStats/bowlStats/XIs for the second innings, so the break
       // screen has to take its copy here or it has nothing to show.
@@ -1396,12 +1485,12 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       // conceded, so an economical wicketless spell still shows rather than the
       // card coming back empty when nobody took one.
       const topBatters = battingXI
-        .map((p) => ({ name: p.name, ...(batStats[p.id] || {}) }))
+        .map((p) => ({ name: p.name, ...(L.batStats[p.id] || {}) }))
         .filter((b) => (b.balls || 0) > 0)
         .sort((a, b) => (b.runs || 0) - (a.runs || 0) || (a.balls || 0) - (b.balls || 0))
         .slice(0, 3);
       const topBowlers = bowlingXI
-        .map((p) => ({ name: p.name, ...(bowlStats[p.id] || {}) }))
+        .map((p) => ({ name: p.name, ...(L.bowlStats[p.id] || {}) }))
         .filter((b) => (b.balls || 0) > 0)
         .sort((a, b) => (b.wickets || 0) - (a.wickets || 0) || (a.runs || 0) - (b.runs || 0))
         .slice(0, 3);
@@ -1417,6 +1506,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         reason,
         batters: topBatters,
         bowlers: topBowlers,
+        superOver: superOver ? { round: superOver.round } : null,
       });
       // Everything the reset below is about to throw away. "Rain / abandoned"
       // sits next to the reasons you actually mean in the picker, so ending the
@@ -1424,21 +1514,25 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       // (not state) so restoring it can't race a re-render.
       undoInningsRef.current = {
         inningId: currentInningId,
-        score, currentOver, lastOverBalls, ballCount, history, overComplete,
-        batStats, bowlStats, bowlerOvers, lastOverBowlerId, bowlerLastOver,
-        outBatters, retiredBatters, pendingCreaseSwap,
-        pnrStartRuns, pnrBalls,
+        score, currentOver: L.currentOver, lastOverBalls: L.lastOverBalls, ballCount: L.ballCount,
+        history: L.history, overComplete: L.overComplete,
+        batStats: L.batStats, bowlStats: L.bowlStats, bowlerOvers: L.bowlerOvers,
+        lastOverBowlerId: L.lastOverBowlerId, bowlerLastOver: L.bowlerLastOver,
+        outBatters: L.outBatters, retiredBatters: L.retiredBatters, pendingCreaseSwap: L.pendingCreaseSwap,
+        pnrStartRuns: L.pnrStartRuns, pnrBalls: L.pnrBalls,
         battingTeamName, bowlingTeamName, battingTeamId, bowlingTeamId,
         battingXI, bowlingXI, keeperId,
-        striker, nonStriker, currentBowler,
+        striker: L.striker, nonStriker: L.nonStriker, currentBowler: L.currentBowler,
         milestones: copyMilestones(),
       };
       setFirstInningsScore(score);
       const s1 = `${score.runs}/${score.wickets} (${score.overs}.${score.balls})`;
       // battingTeamId is still the 1st-innings batting side here (the swap is below).
-      await legendsApi.updateMatch(matchData.id, { [summaryFieldFor(battingTeamId)]: s1 });
+      // A Super Over's first leg isn't the match's score — the card keeps that.
+      if (!superOver) await legendsApi.updateMatch(matchData.id, { [summaryFieldFor(battingTeamId)]: s1 });
       const inn = await legendsApi.createInning(matchData.id, {
         battingTeamId: bowlingTeamId, bowlingTeamId: battingTeamId, targetScore: score.runs + 1,
+        ...(superOver && { superOver: true }),
       });
       // A failed create used to fall through with currentInningId = '', which
       // persistBall now rejects — so every ball of the 2nd innings would alert
@@ -1452,6 +1546,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         return;
       }
       setIsInnings2(true);
+      if (superOver) setSuperOver((so) => ({ ...so, leg: 2 }));
       setCurrentInningId(inn.data.id);
       setCurrentScore({ runs: 0, wickets: 0, overs: 0, balls: 0 });
       setCurrentOver([]); setLastOverBalls([]); setBallCount(0); setHistory([]); setOverComplete(null);
@@ -1470,17 +1565,21 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       setBattingTeamId(bowlingTeamId); setBowlingTeamId(battingTeamId);
       setStriker(null); setNonStriker(null); setCurrentBowler(null);
       setScoringReady(false);
-      showToast(`1st innings ended · ${reason}`, 'success');
+      showToast(superOver ? `Super Over · ${bowlingTeamName} need ${score.runs + 1}` : `1st innings ended · ${reason}`, 'success');
     } else {
       let result;
       if (reason === 'Match conceded') result = `${bowlingTeamName} won — ${battingTeamName} conceded`;
-      else if (reason === 'Rain / abandoned') result = 'Match abandoned · no result';
+      // Abandoning a Super Over leaves the match as it was: tied.
+      else if (reason === 'Rain / abandoned') result = superOver ? 'Match tied · Super Over abandoned' : 'Match abandoned · no result';
       else if (score.runs >= target) {
-        const wr = 10 - score.wickets;
-        result = `${battingTeamName} won by ${wr} wicket${wr !== 1 ? 's' : ''}`;
+        // Wickets in hand from the real batting depth, as checkWinCondition does
+        // (this read 10 − wickets, wrong for any XI that isn't eleven).
+        const wr = Math.max(0, allOutAt - score.wickets);
+        result = superOver ? superOverResult(battingTeamName) : `${battingTeamName} won by ${wr} wicket${wr !== 1 ? 's' : ''}`;
       } else {
         const diff = target - 1 - score.runs;
-        result = diff === 0 ? 'Match Tied!' : `${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}`;
+        if (diff === 0) { scoresLevel(score); return; }
+        result = superOver ? superOverResult(bowlingTeamName) : `${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}`;
       }
       endMatch(result, score);
     }
@@ -1900,7 +1999,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
           <View style={setup.inningsBanner}>
             <Icon name="cricket" size={16} color={DS.lime} />
             <Text style={setup.inningsText}>
-              {battingTeamName || 'Batting Team'} — {isInnings2 ? '2nd Innings' : '1st Innings'}
+              {battingTeamName || 'Batting Team'} — {inningsLabel}
             </Text>
           </View>
 
@@ -2069,7 +2168,9 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         <TouchableOpacity activeOpacity={0.85} style={styles.sbScoreRow}
           onPress={() => matchData?.id && navigation.navigate('Scorecard', { matchId: matchData.id })}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.sbTeam} numberOfLines={1}>{battingTeamName || 'Batting'}</Text>
+            <Text style={styles.sbTeam} numberOfLines={1}>
+              {battingTeamName || 'Batting'}{superOver ? <Text style={{ color: DS.lime }}>{`  ·  ${inningsLabel.toUpperCase()}`}</Text> : null}
+            </Text>
             <View style={styles.scoreRow}>
               <Text style={styles.scoreMain}>{currentScore.runs}<Text style={styles.scoreWkts}>/{currentScore.wickets}</Text></Text>
               <Text style={styles.scoreOvers}> ({overStr}/{totalOvers})</Text>
@@ -3673,6 +3774,35 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
             </TouchableOpacity>
             <TouchableOpacity style={styles.modalClose} onPress={() => setEndPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
+      {/* ── Scores level: Super Over, tie, or it was a mis-tap ── */}
+      <Modal visible={!!levelPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>{superOver ? 'Super Over level too' : 'Scores level'}</Text>
+            <Text style={[styles.modalSub, { fontSize: 13 }]}>
+              {superOver
+                ? `Both sides made ${target - 1} in the Super Over. Play another, or end it as a tie.`
+                : `${battingTeamName} finished on ${target - 1}, the same as ${bowlingTeamName}. Decide it with a Super Over — one over each, two wickets — or end it as a tie.`}
+            </Text>
+            <TouchableOpacity style={[styles.confirmBtn, { backgroundColor: DS.lime }]} onPress={startSuperOver}
+              accessibilityRole="button">
+              <Text style={[styles.confirmBtnText, { color: DS.onLime }]}>
+                {superOver ? 'Play another Super Over' : 'Play a Super Over'}
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={[styles.confirmBtn, { backgroundColor: DS.surfaceHighest, marginTop: 10 }]} onPress={endAsTie}
+              accessibilityRole="button">
+              <Text style={[styles.confirmBtnText, { color: DS.textPrimary }]}>End as a tie</Text>
+            </TouchableOpacity>
+            {/* The last ball was wrong — take it back and carry on scoring. */}
+            <TouchableOpacity style={styles.modalClose} onPress={() => { setLevelPrompt(null); undoLastBall(); }}>
+              <Text style={styles.modalCloseText}>Undo last ball</Text>
             </TouchableOpacity>
           </View>
         </View>

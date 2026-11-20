@@ -18,7 +18,7 @@ reading this codebase.*
 | Transfer scorer mid-match | ✅ | |
 | Offline-safe scoring | ✅ | `clientEventId` idempotency on the ball endpoint |
 | Ball-by-ball commentary | ✅ | Commentary tab |
-| **Super Over** | ❌ | Tournaments list "Super over" as a rule, but the scorer can't play one — a tie just ends tied |
+| Super Over | ✅ | **Built 2026-11-20.** A tied chase offers a Super Over (1 over, 2 wickets, repeatable). Its runs count towards the result only — not careers, team totals, NRR or MVP |
 | **DLS revised targets** | ❌ | Same: listed as a tournament rule only. CricHeroes advertises an ICC-standard DLS calculator |
 | Match notes (reason for penalty, etc.) | ❌ | |
 
@@ -89,7 +89,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | # | Build | Why | Effort |
 |---|---|---|---|
 | 1 | ~~**Make Video Analysis honest**~~ — **done 2026-11-20** | It showed invented numbers as real analysis | S |
-| 2 | **Super Over in the scorer** | Ties happen in local cricket; tournaments already advertise it as a rule | M |
+| 2 | ~~**Super Over in the scorer**~~ — **done 2026-11-20** (backend part takes effect on deploy) | Ties happen in local cricket | M |
 | 3 | **Manhattan chart** | Data already computed; one chart on the Scorecard tab | S |
 | 4 | **Tournament boundary tracker** | Small, visible, organisers love it | S |
 | 5 | **City/state leaderboard filter** | "Best batter in Chennai" is the hook that makes local players care | M |

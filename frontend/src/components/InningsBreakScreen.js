@@ -110,7 +110,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <View style={s.badge}>
           <Icon name="timer-sand" size={14} color={CONTROL.green} />
-          <Text style={s.badgeTxt}>INNINGS BREAK</Text>
+          <Text style={s.badgeTxt}>{data.superOver ? 'SUPER OVER' : 'INNINGS BREAK'}</Text>
         </View>
 
         {/* What just happened */}
@@ -127,7 +127,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
         <View style={s.targetCard}>
           <Icon name="target" size={18} color={CONTROL.onGreen} />
           <Text style={s.targetTxt}>
-            {data.bowlingTeam} need <Text style={s.targetNum}>{data.target}</Text> to win
+            {data.bowlingTeam} need <Text style={s.targetNum}>{data.target}</Text> to win{data.superOver ? ' the Super Over' : ''}
           </Text>
         </View>
 
@@ -164,7 +164,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
           </View>
           <View style={s.detailRow}>
             <Icon name="timer-outline" size={14} color={DS.textMuted} />
-            <Text style={s.detailTxt}>{data.totalOvers} overs a side</Text>
+            <Text style={s.detailTxt}>{data.superOver ? 'Super Over · 1 over, 2 wickets' : `${data.totalOvers} over${Number(data.totalOvers) === 1 ? '' : 's'} a side`}</Text>
           </View>
           {!!venue && (
             <View style={s.detailRow}>
@@ -195,7 +195,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
           {undoing
             ? <ActivityIndicator size="small" color={DS.textMuted} />
             : <Icon name="undo-variant" size={15} color={DS.textMuted} />}
-          <Text style={s.undoTxt}>Ended by mistake? Resume the 1st innings</Text>
+          <Text style={s.undoTxt}>Ended by mistake? Resume {data.superOver ? 'the Super Over' : 'the 1st innings'}</Text>
         </TouchableOpacity>
       )}
 

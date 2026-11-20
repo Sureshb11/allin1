@@ -13,6 +13,7 @@
 import { prisma } from './prisma.js';
 import { isLegalDelivery, isBowlerWicket, isBallFaced, offTheBat, batRuns as sharedBatRuns } from './deliveries.js';
 import { venueKey } from './venue.js';
+import { REGULAR_INNINGS } from './superOver.js';
 
 // One definition, in lib/deliveries.js — this list used to exist here, in
 // mvp.js and in routes/matches.js, identically and separately.
@@ -111,6 +112,7 @@ export async function teamStats(teamId, filters = {}) {
       team2: { select: { id: true, name: true } },
       squads: { select: { playerId: true, teamId: true, isCaptain: true, player: { select: { name: true } } } },
       innings: {
+        where: REGULAR_INNINGS,   // Super Over runs don't count towards team figures
         orderBy: { inningNumber: 'asc' },
         include: {
           oversData: {

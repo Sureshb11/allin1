@@ -7,6 +7,7 @@ import { bySquadOrder } from '../lib/squadOrder.js';
 import { authMiddleware, optionalAuth } from '../lib/auth.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { isTeamAdmin } from '../lib/teamAuth.js';
+import { REGULAR_INNINGS } from '../lib/superOver.js';
 
 const router = Router();
 
@@ -112,8 +113,8 @@ router.get('/', async (req, res) => {
     // Runs scored = every innings this team batted. Wickets taken = the wickets
     // that fell in innings it bowled. The card has always had RUNS and WICKETS
     // columns; with stats null they rendered 0 for everyone.
-    prisma.inning.groupBy({ by: ['battingTeamId'], _sum: { totalRuns: true }, where: { battingTeamId: { in: ids } } }),
-    prisma.inning.groupBy({ by: ['bowlingTeamId'], _sum: { totalWickets: true }, where: { bowlingTeamId: { in: ids } } }),
+    prisma.inning.groupBy({ by: ['battingTeamId'], _sum: { totalRuns: true }, where: { battingTeamId: { in: ids }, ...REGULAR_INNINGS } }),
+    prisma.inning.groupBy({ by: ['bowlingTeamId'], _sum: { totalWickets: true }, where: { bowlingTeamId: { in: ids }, ...REGULAR_INNINGS } }),
   ]) : [[], [], []];
 
   const runsFor = Object.fromEntries(battedAgg.map((a) => [a.battingTeamId, a._sum.totalRuns || 0]));
@@ -606,7 +607,7 @@ router.get('/:id/insights', async (req, res) => {
 
     // Top batters from innings where this team batted
     const battingInnings = await prisma.inning.findMany({
-      where: { battingTeamId: teamId },
+      where: { battingTeamId: teamId, ...REGULAR_INNINGS },
       include: {
         oversData: {
           include: { balls: { include: { batter: true } } },
@@ -776,8 +777,8 @@ router.get('/:id/profile', authMiddleware, async (req, res) => {
         where: { status: 'completed', OR: [{ team1Id: { in: ids } }, { team2Id: { in: ids } }] },
         select: { team1Id: true, team2Id: true, result: true },
       }),
-      prisma.inning.groupBy({ by: ['battingTeamId'], _sum: { totalRuns: true }, where: { battingTeamId: { in: ids } } }),
-      prisma.inning.groupBy({ by: ['bowlingTeamId'], _sum: { totalWickets: true }, where: { bowlingTeamId: { in: ids } } }),
+      prisma.inning.groupBy({ by: ['battingTeamId'], _sum: { totalRuns: true }, where: { battingTeamId: { in: ids }, ...REGULAR_INNINGS } }),
+      prisma.inning.groupBy({ by: ['bowlingTeamId'], _sum: { totalWickets: true }, where: { bowlingTeamId: { in: ids }, ...REGULAR_INNINGS } }),
     ]) : [[], [], []];
 
     const runsFor = Object.fromEntries(battedAgg.map((a) => [a.battingTeamId, a._sum.totalRuns || 0]));

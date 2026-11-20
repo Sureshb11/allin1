@@ -14,13 +14,14 @@
 import { zoneFromAngle } from './ballIntelligence.js';
 import { aggregateShots, strengthsAndWeaknesses, playerDna } from './shotAnalytics.js';
 import { inningsPhase, bowlingKind } from './deliveries.js';
+import { REGULAR_BALL } from './superOver.js';
 
 export const playerShots = async (prisma, playerIds, player) => {
   const ids = (Array.isArray(playerIds) ? playerIds : [playerIds]).filter(Boolean);
   if (!ids.length) return null;
 
   const rows = await prisma.ballIntelligence.findMany({
-    where: { ball: { batterId: { in: ids } } },
+    where: { ball: { batterId: { in: ids }, ...REGULAR_BALL } },   // career shots: no Super Over balls
     orderBy: { createdAt: 'asc' },
     select: {
       shotAngle: true, shotZone: true, shotDistance: true, shotType: true,

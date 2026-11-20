@@ -14,6 +14,7 @@
 
 import { prisma } from './prisma.js';
 import { isBowlerWicket, isLegalDelivery, isBallFaced } from './deliveries.js';
+import { REGULAR_INNINGS } from './superOver.js';
 
 const oversStr = (balls) => `${Math.floor(balls / 6)}.${balls % 6}`;
 
@@ -26,7 +27,7 @@ export async function tournamentLeaderboard(tournamentId) {
   if (!matchIds.length) return { batsmen: [], bowlers: [], mvp: [] };
 
   const innings = await prisma.inning.findMany({
-    where: { matchId: { in: matchIds } },
+    where: { matchId: { in: matchIds }, ...REGULAR_INNINGS },   // a Super Over decides a tie, not a leaderboard
     include: { oversData: { include: { balls: true } } },
   });
 

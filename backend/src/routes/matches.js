@@ -18,6 +18,7 @@ import { maybeStoreAiLine } from '../lib/momentCommentary.js';
 import { commentaryFor } from '../lib/shotCommentary.js';
 import { matchShotSummary } from '../lib/shotAnalytics.js';
 import { getSportParticipantType } from '../lib/sports.js';
+import { nextSuperOverNumber, superOverOf, REGULAR_INNINGS } from '../lib/superOver.js';
 
 const router = Router();
 
@@ -1308,7 +1309,12 @@ router.get('/:id/live-state', async (req, res) => {
       ballIntelligenceEnabled: match.ballIntelligenceEnabled,
       inningId: inning.id,
       inningNumber: inning.inningNumber,
-      isInnings2: inning.inningNumber === 2,
+      // A Super Over's second leg is a chase too: same target logic, one over.
+      isInnings2: inning.inningNumber === 2 || superOverOf(inning.inningNumber)?.leg === 2,
+      superOver: superOverOf(inning.inningNumber),
+      // What the match itself finished level on — the Super Over result names it.
+      levelScore: superOverOf(inning.inningNumber)
+        ? (innings.find((i) => i.inningNumber === 2)?.totalRuns ?? null) : null,
       battingTeamId: inning.battingTeamId,
       bowlingTeamId: inning.bowlingTeamId,
       battingTeam: inning.battingTeam?.name,
@@ -1625,7 +1631,10 @@ router.post('/:id/toss', authMiddleware, async (req, res) => {
         await tx.matchPlayer.createMany({ data: squadRows(matchId, data.squads), skipDuplicates: true });
       }
       return m;
-    });
+    // Up to eight round trips in one transaction. Prisma's default 5 s limit
+    // was enough next to the database, but a cold start or a slow link tipped
+    // it over and the toss failed outright ("Transaction already closed").
+    }, { timeout: 15000, maxWait: 10000 });
 
     // The toss is what puts a match on air — tell both teams' circles it's live,
     // once. The scorer already knows, so they're left out.
@@ -1704,13 +1713,18 @@ router.delete('/:id/innings/:inningId', authMiddleware, async (req, res) => {
       });
     }
 
+    // Back to the innings before it (the first, or the previous Super Over leg), still live.
+    const prev = await prisma.inning.findFirst({
+      where: { matchId: req.params.id, inningNumber: { lt: inning.inningNumber } },
+      orderBy: { inningNumber: 'desc' }, select: { inningNumber: true },
+    });
+    const back = prev?.inningNumber || 1;
     await prisma.$transaction([
       prisma.over.deleteMany({ where: { inningId: inning.id } }),
       prisma.inning.delete({ where: { id: inning.id } }),
-      // Back to the first innings, still live.
-      prisma.match.update({ where: { id: req.params.id }, data: { currentInnings: 1, status: 'live' } }),
+      prisma.match.update({ where: { id: req.params.id }, data: { currentInnings: back, status: 'live' } }),
     ]);
-    res.json({ success: true, resumedInningNumber: 1 });
+    res.json({ success: true, resumedInningNumber: back });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
@@ -1719,15 +1733,25 @@ router.delete('/:id/innings/:inningId', authMiddleware, async (req, res) => {
 router.post('/:id/innings', authMiddleware, async (req, res) => {
   try {
     if (!(await assertScorer(req, res, req.params.id))) return;
-    const { battingTeamId, bowlingTeamId, targetScore } = req.body;
+    const { battingTeamId, bowlingTeamId, targetScore, superOver } = req.body;
+    // The second innings is always number 2. A Super Over takes the next number
+    // from 101 up (see lib/superOver.js), so its runs stay out of every stat.
+    let inningNumber = 2;
+    if (superOver) {
+      const existing = await prisma.inning.findMany({ where: { matchId: req.params.id }, select: { inningNumber: true } });
+      if (!existing.some((i) => i.inningNumber === 2)) {
+        return res.status(400).json({ error: 'A Super Over can only follow a completed second innings.' });
+      }
+      inningNumber = nextSuperOverNumber(existing.map((i) => i.inningNumber));
+    }
     const inning = await prisma.inning.create({
-      data: { matchId: req.params.id, inningNumber: 2, battingTeamId, bowlingTeamId, targetScore },
+      data: { matchId: req.params.id, inningNumber, battingTeamId, bowlingTeamId, targetScore },
     });
     await prisma.match.update({
       where: { id: req.params.id },
-      data: { currentInnings: 2, status: 'live' },
+      data: { currentInnings: inningNumber, status: 'live' },
     });
-    res.status(201).json({ inning });
+    res.status(201).json({ inning, superOver: superOverOf(inningNumber) });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
@@ -1824,6 +1848,7 @@ router.get('/:id/insights', async (req, res) => {
         team1: true,
         team2: true,
         innings: {
+          where: REGULAR_INNINGS,   // the match's own innings; a Super Over isn't a phase of play
           include: {
             battingTeam: true,
             bowlingTeam: true,

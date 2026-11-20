@@ -14,7 +14,7 @@ import { getSelectedSport, setSelectedSport } from '../utils/selectedSport';
 import { SPORTS, getDashboard } from '../sports/dashboard';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
-import { MatchCard, FILTERS, FILTER_STATUS_MAP } from './MyMatchesScreen';
+import { MatchCard, FILTERS, FILTER_STATUS_MAP, MatchSkeleton } from './MyMatchesScreen';
 import EmptyState from '../components/EmptyState';
 import TeamManagementScreen from './TeamManagementScreen';
 import TournamentsScreen from './TournamentsScreen';
@@ -437,7 +437,9 @@ export default function HomeScreen({ navigation }) {
                 onResume={(m) => navigation.navigate('Scoring', { resume: true, matchId: m.id })}
               />
             )}
-            ListEmptyComponent={matchesError && !liveMatches.length ? (
+            // `loading` was set and cleared but never read, so the list said
+            // "No matches yet" for the seconds it took the first load to land.
+            ListEmptyComponent={loading ? <MatchSkeleton DS={DS} /> : matchesError && !liveMatches.length ? (
               <EmptyState icon="cloud-off-outline" title="Couldn't load matches" subtitle="Check your connection and try again."
                 action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); load(); } }} />
             ) : (

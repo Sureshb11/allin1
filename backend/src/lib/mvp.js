@@ -41,6 +41,7 @@ const ASSIST_WKT = new Set(['caught', 'stumped']);
 // the two used to disagree in four places.
 
 import { isLegalDelivery } from './deliveries.js';
+import { regularInnings } from './superOver.js';
 
 // Not one of the over's six. 'deadBall' is a wicket taken without a delivery (the
 // non-striker run out backing up, Law 38.3). The list itself lives in
@@ -110,7 +111,9 @@ export function economyBonus({ teamSR, playerSR, srPct, ballsBowled }) {
 }
 
 export function computeAwards(match) {
-  const innings = match.innings || [];
+  // A Super Over decides the result (read from match.result below); its runs
+  // and wickets earn no MVP points, as they count towards no other figures.
+  const innings = regularInnings(match.innings);
   // Every points table below is keyed by the match's overs-per-side, so this must
   // be a real number: an innings row with no totalOvers made Math.max return NaN,
   // and every `ov <= n` lookup then fell through to the Test-match column.

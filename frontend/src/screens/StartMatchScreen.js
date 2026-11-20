@@ -392,24 +392,22 @@ const StartMatchScreen = ({ navigation, route }) => {
       //
       // The end state is identical — feed underneath, My Matches on top — but
       // reached by dismissing and pushing rather than by replacing the world.
-      navigation.goBack();
-      navigation.navigate('MyMatches');
       // "Now" means now. Scheduled fixtures wait in My Matches; a match you
       // said starts now goes straight to the toss — it used to land in the
-      // list as "Upcoming" and need a second START MATCH tap. My Matches is
-      // underneath, so Back from the toss still lands somewhere sensible.
+      // list as "Upcoming" and need a second START MATCH tap. My Matches opens
+      // the toss itself (autoStart): a third navigate fired from this closing
+      // sheet left the sheet stuck on screen over the toss.
       const m = matchRes.data;
-      if (!scheduleAt && !indiv && m?.id) {
-        navigation.navigate('TossLineup', {
-          matchId: m.id,
-          team1: team1.name, team2: team2.name,
-          team1Id: team1.id, team2Id: team2.id,
-          overs: String(m.overs || parsedOvers || 20),
-          venue: m.venue || venue.trim(),
-          matchType: m.matchType || format.label,
-          sport: m.sport || sport.id,
-        });
-      }
+      const autoStart = !scheduleAt && !indiv && m?.id ? {
+        id: m.id,
+        team1: { id: team1.id, name: team1.name }, team2: { id: team2.id, name: team2.name },
+        overs: m.overs || parsedOvers || 20,
+        venue: m.venue || venue.trim(),
+        matchType: m.matchType || format.label,
+        sport: m.sport || sport.id,
+      } : undefined;
+      navigation.goBack();
+      navigation.navigate('MyMatches', autoStart ? { autoStart } : undefined);
     } catch {
       showToast('Something went wrong. Please try again.', 'error');
     } finally {

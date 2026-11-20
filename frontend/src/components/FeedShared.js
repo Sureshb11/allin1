@@ -115,6 +115,9 @@ export const mapPost = (po) => ({
 // Returns null for 1st innings, finished chases, or missing toss data.
 const chaseLine = (m) => {
   if (String(m.status) !== 'live' || (m.currentInnings || 1) < 2) return null;
+  // Super Over innings are numbered from 101. The card's scores are the
+  // match's own (level), so a chase line from them would read "need 1".
+  if ((m.currentInnings || 0) > 100) return 'Scores level · Super Over in progress';
   if (!m.tossWinnerId || !m.team1Id || !m.team2Id) return null;
   const other = (id) => (id === m.team1Id ? m.team2Id : m.team1Id);
   const firstId = m.tossDecision === 'bat' ? m.tossWinnerId : other(m.tossWinnerId);

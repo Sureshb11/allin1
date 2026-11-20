@@ -7,6 +7,7 @@ import { playerCareer } from '../lib/playerCareer.js';
 import { canonicalRole } from '../lib/squadOrder.js';
 import { resyncShotZones } from '../lib/ballIntelligence.js';
 import { LEGAL_DELIVERY_WHERE } from '../lib/deliveries.js';
+import { REGULAR_INNINGS } from '../lib/superOver.js';
 import { playerShots } from '../lib/playerShots.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { benchmarkForPlayer } from '../lib/benchmark.js';
@@ -59,27 +60,31 @@ const stripPII = (stats) => {
 // Fielding panel reading 0 catches for a player the leaderboard listed with
 // catches. Same input, two answers, because only one route did the work.
 async function aggregateStats(whereMatch, overRows) {
+  // Every query below reaches the match through the innings, and Super Over
+  // innings are left out on the way: they decide a tie, not a career.
+  const innWhere = { ...REGULAR_INNINGS, ...(whereMatch ? { match: whereMatch } : {}) };
+  const ballWhere = { over: { inning: innWhere } };
   const [batAgg, catchAgg, runOutAgg, disAgg, bowlAgg, mpAgg, inningAgg, legalAgg] = await Promise.all([
-    prisma.ball.groupBy({ by: ['batterId'], _sum: { runs: true }, _count: { _all: true }, where: whereMatch ? { over: { inning: { match: whereMatch } } } : undefined }),
+    prisma.ball.groupBy({ by: ['batterId'], _sum: { runs: true }, _count: { _all: true }, where: ballWhere }),
     prisma.ball.groupBy({
       by: ['wicketAssists'], _count: { _all: true },
-      where: { isWicket: true, wicketType: 'caught', wicketAssists: { not: null }, ...(whereMatch ? { over: { inning: { match: whereMatch } } } : {}) },
+      where: { isWicket: true, wicketType: 'caught', wicketAssists: { not: null }, ...ballWhere },
     }),
     prisma.ball.groupBy({
       by: ['wicketAssists'], _count: { _all: true },
-      where: { isWicket: true, wicketType: 'runout', wicketAssists: { not: null }, ...(whereMatch ? { over: { inning: { match: whereMatch } } } : {}) },
+      where: { isWicket: true, wicketType: 'runout', wicketAssists: { not: null }, ...ballWhere },
     }),
-    prisma.ball.groupBy({ by: ['dismissedPlayerId'], _count: { _all: true }, where: { dismissedPlayerId: { not: null }, ...(whereMatch ? { over: { inning: { match: whereMatch } } } : {}) } }),
-    prisma.over.groupBy({ by: ['bowlerId'], _sum: { runs: true, extras: true, wickets: true }, _count: { _all: true }, where: whereMatch ? { inning: { match: whereMatch } } : undefined }),
+    prisma.ball.groupBy({ by: ['dismissedPlayerId'], _count: { _all: true }, where: { dismissedPlayerId: { not: null }, ...ballWhere } }),
+    prisma.over.groupBy({ by: ['bowlerId'], _sum: { runs: true, extras: true, wickets: true }, _count: { _all: true }, where: { inning: innWhere } }),
     prisma.matchPlayer.groupBy({ by: ['playerId'], _count: { _all: true }, where: whereMatch ? { match: whereMatch } : undefined }),
-    prisma.ball.groupBy({ by: ['batterId', 'overId'], _sum: { runs: true }, where: whereMatch ? { over: { inning: { match: whereMatch } } } : undefined }),
+    prisma.ball.groupBy({ by: ['batterId', 'overId'], _sum: { runs: true }, where: ballWhere }),
     prisma.ball.groupBy({
       by: ['overId'], _count: { _all: true },
       // Shared filter, not a fourth handwritten copy — this one was missing
       // 'deadBall', so a non-striker run out before release counted toward the
       // bowler's overs here and flattered the economy on every screen fed by
       // this aggregate.
-      where: { ...LEGAL_DELIVERY_WHERE, ...(whereMatch ? { over: { inning: { match: whereMatch } } } : {}) },
+      where: { ...LEGAL_DELIVERY_WHERE, ...ballWhere },
     }),
   ]);
 
