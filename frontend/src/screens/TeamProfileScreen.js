@@ -107,6 +107,8 @@ const TeamProfileScreen = ({ navigation, route }) => {
   const [addingMember, setAddingMember] = useState(false);
   // Link an existing app user by their registered mobile number
   const [searchPhone, setSearchPhone] = useState('');
+  const [newName, setNewName] = useState('');
+  const [addingByName, setAddingByName] = useState(false);
   const [searching, setSearching] = useState(false);
   const [foundUser, setFoundUser] = useState(null);
   const [awardModal, setAwardModal] = useState(false);
@@ -281,6 +283,20 @@ const TeamProfileScreen = ({ navigation, route }) => {
     setAddingMember(false);
     if (res.success) { setSearchPhone(''); setFoundUser(null); await load(); showToast(`${name} added.`, 'success'); }
     else showToast(res.error || 'Failed to add member', 'error');
+  };
+
+  // Add someone who isn't on Local Legends — most of a local side. The squad
+  // could only take registered users found by mobile number, so a team made
+  // from Create Match could never get the squad it needs to start a match.
+  const addByName = async () => {
+    const name = newName.trim().replace(/\s+/g, ' ');
+    if (!name) return showToast('Type the player\u2019s name', 'error');
+    if (addingByName) return;
+    setAddingByName(true);
+    const res = await legendsApi.createPlayer({ name, role: 'Player', teamId, sport: team?.sport });
+    setAddingByName(false);
+    if (res.success) { setNewName(''); await load(); showToast(`${name} added.`, 'success'); }
+    else showToast(res.error || 'Couldn\u2019t add that player', 'error');
   };
 
   const removeMember = async (player) => {
@@ -711,6 +727,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
             members={data.members || []} isAdmin={isAdmin} styles={styles} DS={DS}
             roleLabel={roleFor}
             addingMember={addingMember}
+            newName={newName} setNewName={setNewName} addByName={addByName} addingByName={addingByName}
             searchPhone={searchPhone} setSearchPhone={setSearchPhone} searchUser={searchUser}
             searching={searching} foundUser={foundUser} setFoundUser={setFoundUser} addFoundMember={addFoundMember}
             canLeave={!!myMembership && !myMembership.isOwner} onLeave={leaveTeam}
@@ -860,7 +877,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
 };
 
 // ── Small presentational pieces ────────────────────────────────────────────────
-const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, searchPhone, setSearchPhone, searchUser, searching, foundUser, setFoundUser, addFoundMember, canLeave, onLeave, joinRequests, onApprove, onReject, onOpenMember, isOwner, onManage, onDelete }) => (
+const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newName, setNewName, addByName, addingByName, searchPhone, setSearchPhone, searchUser, searching, foundUser, setFoundUser, addFoundMember, canLeave, onLeave, joinRequests, onApprove, onReject, onOpenMember, isOwner, onManage, onDelete }) => (
   <View>
     {/* Pending join requests — admins only. */}
     {isAdmin && joinRequests.length > 0 && (
@@ -889,9 +906,21 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, searc
 
     {isAdmin && (
       <View>
-        {/* Add a member by their registered mobile number, linked to their account. */}
+        {/* By name: a player who isn't on the app. */}
         <View style={styles.addRow}>
-          <TextInput style={styles.addInput} placeholder="Add member by mobile number"
+          <TextInput style={styles.addInput} placeholder="Add a player by name"
+            placeholderTextColor={DS.textMuted} value={newName} onChangeText={setNewName}
+            autoCapitalize="words" autoCorrect={false} returnKeyType="next" onSubmitEditing={addByName} blurOnSubmit={false}
+            maxLength={60} accessibilityLabel="Player name" />
+          <TouchableOpacity style={styles.addBtn} onPress={addByName} disabled={addingByName}
+            accessibilityRole="button" accessibilityLabel="Add player">
+            {addingByName ? <ActivityIndicator size="small" color={DS.bg} /> : <Icon name="plus" size={22} color={DS.bg} />}
+          </TouchableOpacity>
+        </View>
+
+        {/* Or someone on the app, by their registered mobile number — linked to their account. */}
+        <View style={styles.addRow}>
+          <TextInput style={styles.addInput} placeholder="Or find someone on the app by mobile"
             placeholderTextColor={DS.textMuted} value={searchPhone}
             onChangeText={(t) => { setSearchPhone(t); setFoundUser(null); }}
             keyboardType="phone-pad" returnKeyType="search" onSubmitEditing={searchUser} />

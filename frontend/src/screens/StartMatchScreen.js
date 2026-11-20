@@ -25,7 +25,7 @@ import { useTabBarClearance, useDockLock } from '../components/AutoHideTabBar';
 import Reanimated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence, Easing } from 'react-native-reanimated';
 
 import KeyboardSafe from '../components/KeyboardSafe';
-import { fmtDateTime } from '../utils/format';
+import { fmtDateTime, plural } from '../utils/format';
 /* ─── Kinetic Athlete Design Tokens ─────────────────────── */
 // Themed palette factory (faithful in dark; adapts to light). `black` is the
 // on-accent text colour (dark text on bright lime / light text on olive lime),
@@ -142,7 +142,7 @@ const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cri
         <Text style={s.teamRowName}>{item.name}</Text>
         {item.players !== undefined && (
           <Text style={s.teamRowSub}>
-            {Array.isArray(item.players) ? item.players.length : item.players} players
+            {plural(Array.isArray(item.players) ? item.players.length : item.players, 'player')}
           </Text>
         )}
       </View>
@@ -394,6 +394,22 @@ const StartMatchScreen = ({ navigation, route }) => {
       // reached by dismissing and pushing rather than by replacing the world.
       navigation.goBack();
       navigation.navigate('MyMatches');
+      // "Now" means now. Scheduled fixtures wait in My Matches; a match you
+      // said starts now goes straight to the toss — it used to land in the
+      // list as "Upcoming" and need a second START MATCH tap. My Matches is
+      // underneath, so Back from the toss still lands somewhere sensible.
+      const m = matchRes.data;
+      if (!scheduleAt && !indiv && m?.id) {
+        navigation.navigate('TossLineup', {
+          matchId: m.id,
+          team1: team1.name, team2: team2.name,
+          team1Id: team1.id, team2Id: team2.id,
+          overs: String(m.overs || parsedOvers || 20),
+          venue: m.venue || venue.trim(),
+          matchType: m.matchType || format.label,
+          sport: m.sport || sport.id,
+        });
+      }
     } catch {
       showToast('Something went wrong. Please try again.', 'error');
     } finally {
@@ -465,6 +481,34 @@ const StartMatchScreen = ({ navigation, route }) => {
   const handleDismiss = useCallback(() => {
     if (navigation.isFocused()) navigation.goBack();
   }, [navigation]);
+
+  // "Add" on the empty-squad warning. The sheet lives in the app-root portal,
+  // so a screen pushed from here opened BEHIND it — Add looked like it did
+  // nothing. Put the sheet away, open the empty team's squad, and on the way
+  // back bring the sheet up again with fresh player counts, so the warning
+  // clears once the squad is in.
+  const leftForSquad = useRef(false);
+  const teamsRef = useRef({ team1, team2 });
+  teamsRef.current = { team1, team2 };
+  const openSquad = () => {
+    const t = emptyTeams[0];
+    if (!t?.id) return;
+    leftForSquad.current = true;
+    navigation.navigate('TeamProfile', { teamId: t.id, initialTab: 'squad' });
+    sheetRef.current?.dismiss();
+  };
+  useFocusEffect(useCallback(() => {
+    if (!leftForSquad.current) return;
+    leftForSquad.current = false;
+    sheetRef.current?.present();
+    const { team1: a, team2: b } = teamsRef.current;
+    [[a, setTeam1], [b, setTeam2]].forEach(([t, set]) => {
+      if (!t?.id) return;
+      legendsApi.getTeam(t.id).then((res) => {
+        if (res.success && res.data) set((cur) => (cur?.id === t.id ? { ...cur, players: res.data.players || [] } : cur));
+      });
+    });
+  }, []));
 
   const renderBackdrop = useCallback(
     (props) => <BottomSheetBackdrop {...props} {...DRAWER_BACKDROP} />,
@@ -555,7 +599,7 @@ const StartMatchScreen = ({ navigation, route }) => {
             and a button; it only ever says which side is empty and where to go. */}
         {emptyTeams.length > 0 && (
           <TouchableOpacity style={[s.squadWarn, { borderColor: c.warn }]}
-            onPress={() => navigation.navigate('TeamManagement')} activeOpacity={0.8}>
+            onPress={openSquad} activeOpacity={0.8}>
             <Icon name="account-alert-outline" size={15} color={c.warn} />
             <Text style={s.squadWarnText} numberOfLines={1}>
               {emptyTeams.map((t) => t.name).join(' & ')} {emptyTeams.length > 1 ? 'have' : 'has'} no players

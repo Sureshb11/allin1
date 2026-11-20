@@ -746,6 +746,31 @@ router.post('/', authMiddleware, async (req, res) => {
     const data = PlayerSchema.parse(req.body);
     if (data.stats) data.stats = stripPII(data.stats);
     data.role = foldRole(data.role, data.sport);
+    // Who may put a player on a team. This was open to any signed-in user, so
+    // anyone could stuff another side's squad — and link any account to it.
+    //   · a team admin, always;
+    //   · the scorer of an unfinished match that team is in — the scoring
+    //     screen adds a forgotten player to either side mid-match.
+    // Linking an app account is admin-only (or linking yourself): a scorer's
+    // quick-add is always a name.
+    if (data.teamId) {
+      const uid = req.user.sub;
+      const admin = await isTeamAdmin(data.teamId, uid);
+      if (!admin) {
+        const scoring = await prisma.match.findFirst({
+          where: {
+            OR: [{ team1Id: data.teamId }, { team2Id: data.teamId }],
+            AND: [{ OR: [{ scorerId: uid }, { createdBy: uid }] }],
+            status: { notIn: ['completed', 'abandoned', 'cancelled'] },
+          },
+          select: { id: true },
+        });
+        if (!scoring) return res.status(403).json({ error: 'Only a team admin can add players to this team' });
+        if (data.userId && data.userId !== uid) {
+          return res.status(403).json({ error: 'Only a team admin can add someone from the app' });
+        }
+      }
+    }
     // Prevent duplicates on the same team: a linked app user can only appear once,
     // and a guest can't be added twice under the exact same name.
     if (data.teamId) {

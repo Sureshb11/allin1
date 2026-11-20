@@ -2,7 +2,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useSt
 import {
   View, Text, Image, StyleSheet, TouchableOpacity, ScrollView,
   Alert, Modal, Share, StatusBar, Dimensions, BackHandler,
-  Animated, PanResponder } from
+  Animated, PanResponder, Platform } from
 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -605,6 +605,18 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     const words = (n || '').split(/[^A-Za-z]+/).filter(Boolean);
     if (words.length > 1) return words.map((w) => w[0]).join('').slice(0, 3).toUpperCase() || '—';
     return (words[0] || '').slice(0, 3).toUpperCase() || '—';
+  };
+  // Two names that start alike ("Chennai Super Kings" / "Chennai Strikers XI",
+  // "QA Test XI A" / "QA Test XI B") came out identical — "CSK v CSK" tells the
+  // scorer nothing. On a clash, end each code on its own last word instead.
+  const teamCodes = (a, b) => {
+    const ca = shortCode(a), cb = shortCode(b);
+    if (ca !== cb) return [ca, cb];
+    const tail = (n, c) => {
+      const w = (n || '').split(/[^A-Za-z0-9]+/).filter(Boolean);
+      return w.length > 1 ? (c.slice(0, 2) + w[w.length - 1][0]).toUpperCase() : c;
+    };
+    return [tail(a, ca), tail(b, cb)];
   };
   const totalOvers = parseInt(matchData.overs, 10) || 20;
   // How far back Undo can reach. The old cap of 50 snapshots couldn't wind back
@@ -2039,9 +2051,9 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
             <Icon name="chevron-left" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.topTeams} numberOfLines={1}>
-            <Text style={styles.topTeamActive}>{shortCode(battingTeamName)}</Text>
+            <Text style={styles.topTeamActive}>{teamCodes(battingTeamName, bowlingTeamName)[0]}</Text>
             <Text style={styles.topVs}>  v  </Text>
-            <Text style={styles.topTeamDim}>{shortCode(bowlingTeamName)}</Text>
+            <Text style={styles.topTeamDim}>{teamCodes(battingTeamName, bowlingTeamName)[1]}</Text>
           </Text>
           {!matchComplete &&
             <View style={styles.liveTag}><View style={styles.liveDot} /><Text style={styles.liveTagText}>LIVE</Text></View>}
@@ -4060,7 +4072,9 @@ const makeStyles = (DS) => {
   modalOverlay: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'flex-end' },
   modalSheet: {
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: 24, borderTopRightRadius: 24,
-    padding: 20, maxHeight: '60%'
+    // 60% clipped the longer sheets — More Options' Close sat under the home
+    // indicator, unreachable. Room to grow, and clear of the indicator.
+    padding: 20, paddingBottom: Platform.OS === 'ios' ? 36 : 20, maxHeight: '88%'
   },
   modalHandle: { width: 40, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, marginBottom: 6, textAlign: 'center' },
