@@ -1165,9 +1165,13 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
     );
   }
 
-  const motm = awards.manOfMatch;
-  const fighter = awards.fighter;
-  const awardRows = [
+  // Abandoned / no result: nothing was decided, so nothing is awarded — the
+  // score and everyone's points still show. Older matches were saved with
+  // awards anyway, so it's decided here from the result as well as server-side.
+  const noResult = /no result|abandon/i.test(String(match?.result || ''));
+  const motm = noResult ? null : awards.manOfMatch;
+  const fighter = noResult ? null : awards.fighter;
+  const awardRows = noResult ? [] : [
     fighter && { key: 'fighter', label: 'Fighter of the Match', icon: 'arm-flex', color: DS.warn || DS.coral, p: fighter },
     awards.bestBatter && { key: 'bat', label: 'Best Batter', icon: 'cricket', color: DS.blue, p: awards.bestBatter },
     awards.bestBowler && { key: 'bowl', label: 'Best Bowler', icon: 'bowling', color: DS.success || DS.lime, p: awards.bestBowler },
@@ -1177,7 +1181,7 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
   const t1 = match?.team1?.name || 'Team 1';
   const t2 = match?.team2?.name || 'Team 2';
 
-  if (!motm && awardRows.length === 0) {
+  if (!noResult && !motm && awardRows.length === 0) {
     return (
       <View style={{ gap: 12 }}>
         {shotSection}
@@ -1207,6 +1211,10 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
           </View>
         }
       </View>
+
+      {noResult &&
+        <Text style={styles.emptyTabText}>No awards for an abandoned match.</Text>
+      }
 
       {motm &&
         <View style={styles.summaryHero}>
@@ -2090,7 +2098,7 @@ export default function ScorecardScreen({ route, navigation }) {
         {/* Chase line ("NEED X off Y balls") — non-live tabs only; on the LIVE tab
             it lives inside the combined score/win card below. The toss (a fixed
             fact) stays confined to the INFO tab. */}
-        {chase && chase.need > 0 && activeTab !== 'live' &&
+        {chase && chase.need > 0 && activeTab !== 'live' && match?.status !== 'completed' &&
           <View style={styles.chaseRow}>
             <Icon name="target" size={13} color={DS.coral} />
             <Text style={styles.tossSummaryLine} numberOfLines={1}>

@@ -2,9 +2,9 @@ import React, { useState, useEffect, useCallback, useMemo, useLayoutEffect, useR
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView,
   Alert, ActivityIndicator, Modal, TextInput, FlatList,
-  StatusBar, Animated
+  StatusBar, Animated, Platform
 } from 'react-native';
-import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetFooter } from '@gorhom/bottom-sheet';
+import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetFooter, BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -466,6 +466,18 @@ const StartMatchScreen = ({ navigation, route }) => {
 
 
   const sheetRef = useRef(null);
+  // Bring a focused field into view. The sheet's content area ends at the
+  // footer above the keyboard, but nothing scrolled — Venue, the last field,
+  // was typed into behind CREATE. Same reveal as the form kit's DrawerScroll.
+  const scrollRef = useRef(null);
+  const revealRef = useRef({});
+  const reveal = (key) => () => setTimeout(() => {
+    const node = revealRef.current[key];
+    const scroll = scrollRef.current;
+    const inner = scroll?.getInnerViewNode?.();
+    if (!node?.measureLayout || !inner) return;
+    node.measureLayout(inner, (x, y) => scroll.scrollTo?.({ y: Math.max(0, y - 56), animated: true }), () => {});
+  }, Platform.OS === 'ios' ? 320 : 120);
   useEffect(() => {
     const timer = setTimeout(() => {
       sheetRef.current?.present();
@@ -526,6 +538,7 @@ const StartMatchScreen = ({ navigation, route }) => {
       >
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={K.bg} />
       <BottomSheetScrollView
+        ref={scrollRef}
         contentContainerStyle={[s.scroll, { paddingBottom: FOOTER_CLEARANCE }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
@@ -627,14 +640,16 @@ const StartMatchScreen = ({ navigation, route }) => {
         </View>
 
         {/* Overs / scoring unit, and the ball, on one line. */}
-        <View style={s.inlineRow}>
+        <View style={s.inlineRow} ref={(r) => { revealRef.current.overs = r; }} collapsable={false}>
           <View style={s.inlineCell}>
             <Text style={s.miniLabel}>{sportFmt.unit.toUpperCase()}</Text>
             {isCustomFormat ? (
-              <TextInput
+              // The sheet's own input, so the drawer rises with the keyboard and
+              // CREATE stays above it — a plain TextInput left it covered.
+              <BottomSheetTextInput
                 style={s.oversInput}
                 value={overs} onChangeText={setOvers}
-                keyboardType="numeric" maxLength={3}
+                keyboardType="numeric" maxLength={3} onFocus={reveal('overs')}
                 placeholder={String(FORMATS[0].value)} placeholderTextColor={K.textMuted}
                 accessibilityLabel={`${sportFmt.unit}, editable`}
               />
@@ -667,13 +682,14 @@ const StartMatchScreen = ({ navigation, route }) => {
         {/* Venue — optional, so it is a single field rather than a card row. */}
         <View style={s.rowLabelled}>
           <Text style={s.miniLabel}>VENUE</Text>
-          <View style={s.venueRow}>
+          <View style={s.venueRow} ref={(r) => { revealRef.current.venue = r; }} collapsable={false}>
             <Icon name="map-marker-outline" size={16} color={K.lime} />
-            <TextInput
+            <BottomSheetTextInput
               style={s.venueInput}
               value={venue} onChangeText={setVenue}
               placeholder="Where is it being played?"
               placeholderTextColor={K.textMuted}
+              autoCapitalize="words" returnKeyType="done" onFocus={reveal('venue')}
             />
           </View>
         </View>

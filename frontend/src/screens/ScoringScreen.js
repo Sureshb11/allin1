@@ -2347,7 +2347,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         <View style={styles.completeActions}>
             <View style={styles.resultCard}>
               <Text style={styles.resultCardText}>{matchResult}</Text>
-              {mvp &&
+              {mvp && !/no result|abandon/i.test(String(matchResult || '')) &&
                 <View style={styles.mvpRow}>
                   <Icon name="star-circle" size={18} color={DS.lime} />
                   <Text style={styles.mvpText}>

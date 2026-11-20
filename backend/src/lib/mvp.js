@@ -328,7 +328,11 @@ export function computeAwards(match) {
   // calculation with nothing to weigh has no winner. Without this the fallback
   // below ("else the overall leader") handed Man of the Match to whoever sorted
   // first on zero points, and notifyMatchResult pushed them a trophy for it.
-  if (!list.some((p) => p.total > 0)) {
+  // Abandoned / no result: nothing was decided, so nothing is awarded — no
+  // Man of the Match for two balls before the rain, and no trophy push or
+  // career honour for it. A tie or draw is a result and still awards.
+  const abandoned = /\b(no result|abandon)/.test(r);
+  if (abandoned || !list.some((p) => p.total > 0)) {
     return {
       manOfMatch: null, fighter: null, bestBatter: null, bestBowler: null, bestFielder: null,
       mvp: list.map(out), winnerTeamId,

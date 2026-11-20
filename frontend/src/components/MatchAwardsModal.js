@@ -74,14 +74,20 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
   // reads first, the accounting is one tap under it.
   const [showAll, setShowAll] = useState(false);
 
-  const motm = awards?.manOfMatch;
-  const fighter = awards?.fighter;
+  // An abandoned match has no result, so it has no awards either — naming a
+  // Man of the Match for two balls before the rain is a trophy for nothing.
+  // Matches saved before the server stopped awarding them still carry awards,
+  // so this is decided here from the result too. A tie still awards: it's a
+  // result, just a level one.
+  const noResult = /no result|abandon/i.test(String(result || ''));
+  const motm = noResult ? null : awards?.manOfMatch;
+  const fighter = noResult ? null : awards?.fighter;
   const ranked = awards?.mvp || [];
   const minor = [
     { key: 'bat', label: 'Best Batter', icon: 'cricket', color: DS.blue, p: awards?.bestBatter },
     { key: 'bowl', label: 'Best Bowler', icon: 'bowling', color: DS.success, p: awards?.bestBowler },
     { key: 'field', label: 'Best Fielder', icon: 'hand-back-right', color: DS.lime, p: awards?.bestFielder },
-  ].filter((x) => x.p);
+  ].filter((x) => x.p && !noResult);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
@@ -90,7 +96,7 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
           {/* Trophy header */}
           <View style={s.header}>
             <View style={s.trophyRing}>
-              <Icon name="trophy-variant" size={34} color={DS.onLime} />
+              <Icon name={noResult ? 'weather-pouring' : 'trophy-variant'} size={34} color={DS.onLime} />
             </View>
             <Text style={s.title}>MATCH COMPLETE</Text>
             {!!result && <Text style={s.result} numberOfLines={2}>{result}</Text>}
@@ -100,6 +106,10 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
             <View style={s.loading}><ActivityIndicator color={DS.lime} /><Text style={s.loadingTxt}>Calculating awards…</Text></View>
           ) : (
             <ScrollView style={{ maxHeight: 440 }} contentContainerStyle={{ paddingBottom: 8 }} showsVerticalScrollIndicator={false}>
+              {noResult && (
+                <Text style={s.noAwards}>No awards for an abandoned match. Everyone's points are below.</Text>
+              )}
+
               {/* Man of the Match — hero */}
               {motm && (
                 <View style={s.heroCard}>
@@ -199,6 +209,7 @@ const makeStyles = (DS) => StyleSheet.create({
   result: { fontSize: 17, fontWeight: '900', color: DS.textPrimary, textAlign: 'center', marginTop: 6 },
   loading: { paddingVertical: 40, alignItems: 'center', gap: 10 },
   loadingTxt: { color: DS.textMuted, fontSize: 13 },
+  noAwards: { color: DS.textMuted, fontSize: 14, textAlign: 'center', marginVertical: 12, lineHeight: 20 },
 
   heroCard: {
     backgroundColor: DS.lime + '14', borderRadius: 18, padding: 14, marginBottom: 12,

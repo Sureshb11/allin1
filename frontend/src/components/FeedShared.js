@@ -230,7 +230,11 @@ function CircleMatchCard({ match, onPress }) {
   const batting = pa.overs != null ? pa : pb.overs != null ? pb : null;
   const rr = batting && batting.overs > 0 ? (batting.runs / batting.overs) : null;
   const progress = batting && match.overs ? Math.min(batting.overs / match.overs, 1) : 0;
-  const league = (match.matchType || 'T20').toUpperCase() + ' LEAGUE';
+  // Just the format. It used to append " LEAGUE" to every match, so a friendly
+  // between two pickup sides read as a league fixture — matches carry no
+  // tournament link to justify it. Custom says how long it is instead.
+  const mt = String(match.matchType || 'T20');
+  const league = /^custom$/i.test(mt) && match.overs ? `${match.overs} OVERS` : mt.toUpperCase();
 
   // Both sides share one size, taken from the longer name, so a card never
   // shows one team's name visibly smaller than its opponent's.

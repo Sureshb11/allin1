@@ -261,3 +261,17 @@ test('a direct-hit run out pays the fielder more than a shared one', () => {
   assert.equal(+shared.toFixed(4), +(direct * RUN_OUT.sharedHit).toFixed(4));
   assert.equal(unrecorded, direct, 'not recorded must score exactly as it always did');
 });
+
+test('an abandoned match awards nothing, but still ranks everyone\'s points', () => {
+  const play = { totalRuns: 4, oversData: [over(1, P.starc, [ball({ runs: 4 })])] };
+  const a = computeAwards(match({ ...play, result: 'Match abandoned · no result' }));
+  assert.equal(a.manOfMatch, null);
+  assert.equal(a.fighter, null);
+  assert.equal(a.bestBatter, null);
+  assert.equal(a.bestBowler, null);
+  assert.ok(by(a, 'Rohit').bat > 0, 'points are still counted for the table');
+
+  // A tie is a result — it still has a Man of the Match.
+  const tie = computeAwards(match({ ...play, result: 'Match tied' }));
+  assert.ok(tie.manOfMatch, 'a tie still awards');
+});
