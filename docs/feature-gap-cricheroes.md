@@ -1,0 +1,113 @@
+# Cricket feature gap list — Local Legends vs CricHeroes
+
+*Compiled 2026-11-20 from CricHeroes' **public** material only — their App Store
+listing, website and blog/help snippets. Nothing was decompiled or scraped. Their
+claims are marketing; their internals are unknown. Local Legends status comes from
+reading this codebase.*
+
+**Status key:** ✅ have it · 🟡 partly / weaker · ❌ missing · ⚠️ looks real but isn't
+
+---
+
+## Scoring
+
+| Feature | Local Legends | Notes |
+|---|---|---|
+| Ball-by-ball live scoring, followers watch live | ✅ | `ScoringScreen`, live scorecard polling |
+| Undo, extras (WD/NB/B/LB), penalty runs, retire, short run, dropped catch | ✅ | Tested live 2026-11-20 |
+| Transfer scorer mid-match | ✅ | |
+| Offline-safe scoring | ✅ | `clientEventId` idempotency on the ball endpoint |
+| Ball-by-ball commentary | ✅ | Commentary tab |
+| **Super Over** | ❌ | Tournaments list "Super over" as a rule, but the scorer can't play one — a tie just ends tied |
+| **DLS revised targets** | ❌ | Same: listed as a tournament rule only. CricHeroes advertises an ICC-standard DLS calculator |
+| Match notes (reason for penalty, etc.) | ❌ | |
+
+## Stats & insights
+
+| Feature | Local Legends | Notes |
+|---|---|---|
+| International-style scorecard + share as image | ✅ | `ScorecardScreen` → WhatsApp share |
+| Wagon wheel / shot zones | ✅ | Ball Intelligence |
+| Worm (run-rate) graph | ✅ | Scorecard tab |
+| **Manhattan (runs-per-over bars)** | ❌ | Data is already there (per-over totals feed the worm) |
+| Partnerships | 🟡 | Live partnership row; no partnership chart |
+| MVP + Man of the Match / Best awards | ✅ | Adapted from CricHeroes' *published* algorithm (credited in `mvp.js`) |
+| Player insights (form, strengths) | ✅ | My Performance, Match Insights, Ball Lab |
+| Badges & career awards | ✅ | |
+| **City / state / national leaderboards** | 🟡 | Leaderboards are sport-wide only — no location filter |
+| Team rankings | ✅ | Rankings pill |
+| **Scorer leaderboard / scoring-quality score** | ❌ | |
+
+## Tournaments
+
+| Feature | Local Legends | Notes |
+|---|---|---|
+| Create tournament, team join requests, organiser tools | ✅ | |
+| Points table + NRR + tie-breakers | ✅ | `lib/standings.js` |
+| Auto-schedule fixtures, phases/groups | ✅ | `POST /:id/auto-schedule`, phases |
+| Tournament leaderboard / stats | ✅ | |
+| **Boundary tracker** | ❌ | Boundaries already exist as a tie-break; a "most 4s/6s" board is small |
+| **Shareable invite link** that opens the app | ❌ | No deep-link scheme configured (`AndroidManifest` has no URL scheme) |
+
+## Streaming & video
+
+| Feature | Local Legends | Notes |
+|---|---|---|
+| **Live stream from phone / OBS with score overlay** | ❌ | Large build (RTMP + overlay page) |
+| **AI match highlights** | ❌ | Depends on streaming/video capture |
+| Video Analysis | ❌ | Was fake (random numbers, no real upload). **Fixed 2026-11-20:** now an honest "coming soon" page linking to the real shot analysis; the backend no longer invents results |
+
+## Community & services
+
+| Feature | Local Legends | Notes |
+|---|---|---|
+| Find players / teams / opponents ("Looking for") | ✅ | Scout |
+| Umpires, scorers, commentators directory | ✅ / 🟡 | Umpires screen; scorers/commentators only as Scout categories |
+| Grounds + booking | ✅ | CricHeroes lists grounds; we also book |
+| Coaching / academies | 🟡 | Coaching exists; no academy pages |
+| Feed, follow, chat | ✅ | |
+| Quizzes | ✅ | |
+| **Polls in the feed** | ❌ | |
+| Store / marketplace | ✅ | Peer marketplace (CricHeroes runs a branded store) |
+| **Voice search** | ❌ | Low value |
+| **Official associations' matches** | ❌ | A partnerships question, not code |
+| Premium subscription | 🟡 | Screen exists; no payments wired |
+
+## Where Local Legends is already ahead
+
+- **19 sports in one app**, each with its own themed feed — CricHeroes is cricket-only.
+- **Historical stats upload** — bring your pre-app career in.
+- **Ground booking**, not just a ground directory.
+- **Peer marketplace** for second-hand gear.
+
+---
+
+## Recommended order
+
+Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2 weeks, L ≈ month+).
+
+| # | Build | Why | Effort |
+|---|---|---|---|
+| 1 | ~~**Make Video Analysis honest**~~ — **done 2026-11-20** | It showed invented numbers as real analysis | S |
+| 2 | **Super Over in the scorer** | Ties happen in local cricket; tournaments already advertise it as a rule | M |
+| 3 | **Manhattan chart** | Data already computed; one chart on the Scorecard tab | S |
+| 4 | **Tournament boundary tracker** | Small, visible, organisers love it | S |
+| 5 | **City/state leaderboard filter** | "Best batter in Chennai" is the hook that makes local players care | M |
+| 6 | **Shareable match & tournament links** (deep links + a public web scorecard page) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
+| 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
+| 8 | **Polls in the feed** | Cheap engagement | S–M |
+| 9 | **Scorer leaderboard** | Rewards the people who do the scoring work | M |
+| 10 | **Premium payments** | Business decision first: what's paid, which store billing | L |
+| 11 | **Live streaming with score overlay, then AI highlights** | CricHeroes' biggest differentiator, and the biggest build by far | L |
+
+**Where `modern-web-guidance` becomes useful:** items 6 and 11 both need a small web
+surface (a public scorecard page, an OBS browser-source overlay). If we build those,
+that guide set is the right reference for them; it still doesn't apply to the React
+Native app itself.
+
+## Sources
+
+- CricHeroes on the App Store — https://apps.apple.com/us/app/cricheroes-cricket-scoring-app/id1222844050
+- CricHeroes website — https://www.cricheroes.com/
+- CricHeroes blog / FAQ (super over, DLS, penalty runs mentions) — https://blog.cricheroes.com/ , https://cricheroes.com/faq
+- Slashdot product description — https://slashdot.org/software/p/CricHeroes/

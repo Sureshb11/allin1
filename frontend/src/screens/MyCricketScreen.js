@@ -17,7 +17,7 @@ const SECTIONS = [
     title: 'Analyze',
     data: [
       { icon: 'chart-line', label: 'My Performance', sub: 'Batting & bowling', screen: 'MyPerformance' },
-      { icon: 'video-outline', label: 'Highlights', sub: 'Watch & analyse', screen: 'VideoAnalysis' },
+      { icon: 'video-outline', label: 'Highlights', sub: 'Coming soon', screen: 'VideoAnalysis' },
       { icon: 'chart-bar', label: 'Rankings', sub: 'Player & team boards', screen: 'Statistics' },
     ]
   },

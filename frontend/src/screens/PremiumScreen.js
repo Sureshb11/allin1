@@ -11,8 +11,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 const FEATURES = [
 { icon: 'chart-line', title: 'Advanced Analytics', desc: 'Detailed match insights, player performance analytics, and tactical reports' },
 { icon: 'trophy', title: 'Tournament Management', desc: 'Create and manage professional tournaments with advanced features' },
-{ icon: 'database', title: 'Unlimited Storage', desc: 'Store unlimited match videos, photos, and scorecards' },
-{ icon: 'video', title: 'Video Analysis', desc: 'AI-powered video analysis for technique improvement' },
+{ icon: 'database', title: 'Unlimited Storage', desc: 'Store unlimited match videos, photos, and scorecards', soon: true },
+{ icon: 'video', title: 'Video Analysis', desc: 'AI-powered video analysis for technique improvement', soon: true },
 { icon: 'headset', title: 'Priority Support', desc: '24/7 premium customer support and faster response times' },
 { icon: 'stadium', title: 'Ground Directory', desc: 'Access to premium cricket grounds and booking discounts' },
 { icon: 'chart-box', title: 'Team Insights', desc: 'Advanced team performance metrics and comparison tools' }];
@@ -61,10 +61,18 @@ const PremiumScreen = ({ navigation }) => {
           <View style={{ flex: 1 }}>
             <Text numberOfLines={1} style={styles.featureTitle}>{f.title}</Text>
             <Text style={styles.featureDesc}>{f.desc}</Text>
-            <View style={styles.freePill}>
-              <Icon name="check" size={12} color={DS.success} />
-              <Text style={styles.freePillText}>Available for FREE</Text>
-            </View>
+            {/* Video upload and analysis aren't built — they said "Available for
+                FREE" like everything else. */}
+            {f.soon ?
+              <View style={[styles.freePill, { backgroundColor: DS.surfaceHigh }]}>
+                <Icon name="clock-outline" size={12} color={DS.textMuted} />
+                <Text style={[styles.freePillText, { color: DS.textMuted }]}>Coming soon</Text>
+              </View> :
+              <View style={styles.freePill}>
+                <Icon name="check" size={12} color={DS.success} />
+                <Text style={styles.freePillText}>Available for FREE</Text>
+              </View>
+            }
           </View>
         </View>
         )}

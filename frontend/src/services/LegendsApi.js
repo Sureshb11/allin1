@@ -1428,42 +1428,8 @@ class LegendsApi {
     }
   }
 
-  // Video Analysis APIs
-  async getMatchVideos() {
-    try {
-      const json = await this.request('/videos');
-      return { success: true, data: json.videos || [] };
-    } catch (error) {
-      return { success: false, error: error.message, data: [] };
-    }
-  }
-
-  async getVideoAnalyses() {
-    try {
-      const json = await this.request('/videos/analyses/all');
-      return { success: true, data: json.analyses || [] };
-    } catch (error) {
-      return { success: false, error: error.message, data: [] };
-    }
-  }
-
-  async uploadVideo(videoData) {
-    try {
-      const json = await this.request('/videos', { method: 'POST', body: videoData });
-      return { success: true, data: json.video };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  }
-
-  async analyzeVideo(videoId) {
-    try {
-      const json = await this.request(`/videos/${videoId}/analyze`, { method: 'POST' });
-      return { success: true, data: json.analysis };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
-  }
+  // Video analysis isn't built (see VideoAnalysisScreen) — its client methods
+  // were removed with the screen's fake upload/analyse flow.
 
   // Quiz APIs
   async getDailyQuiz() {
