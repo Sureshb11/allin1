@@ -1,4 +1,5 @@
 import { createNavigationContainerRef } from '@react-navigation/native';
+import { getSelectedSport } from './selectedSport';
 
 // Where a tapped notification should land.
 //
@@ -36,4 +37,33 @@ export function openFromNotification(data) {
   } catch {
     return false;
   }
+}
+
+// ── Shared links ──────────────────────────────────────────────────────────────
+// locallegends://match/<id> from a shared scorecard page. Same destinations as
+// a notification, but a link can arrive before the user is anywhere a scorecard
+// can open: on the sport picker of a cold start, or signed out. Those cases
+// park the link and the main app opens it the moment it mounts.
+let pendingLink = null;
+
+export function openFromLink(data) {
+  if (!data) return;
+  const root = navigationRef.isReady() ? navigationRef.getRootState() : null;
+  const top = root?.routes?.[root.index ?? 0]?.name;
+  if (top === 'MainApp') { openFromNotification(data); return; }
+  pendingLink = data;
+  // Signed in and sitting on the Arena picker with a sport already chosen
+  // before: go straight in. No saved sport (first launch) or signed out → the
+  // link waits until they get there themselves.
+  const sport = getSelectedSport().sport;
+  if (top === 'SportPicker' && sport?.id && sport.id !== 'rummy') {
+    navigationRef.reset({ index: 0, routes: [{ name: 'MainApp', params: { sport } }] });
+  }
+}
+
+/** The link parked by openFromLink, once. MainApp calls this on mount. */
+export function takePendingLink() {
+  const d = pendingLink;
+  pendingLink = null;
+  return d;
 }

@@ -19,6 +19,7 @@ import { useTabBarClearance } from "../components/AutoHideTabBar";
 import Svg, { Path, Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import RNShare from 'react-native-share';
+import { matchLink } from '../utils/shareLinks';
 import legendsApi from '../services/LegendsApi';
 import { onForegroundMessage } from '../services/push';
 import { haptic } from '../utils/haptics';
@@ -1996,7 +1997,9 @@ export default function ScorecardScreen({ route, navigation }) {
     if (!match) return;
     const t1 = match.team1?.name || 'Team 1';
     const t2 = match.team2?.name || 'Team 2';
-    const caption = `🏏 ${t1} vs ${t2}\n${match.score1 || '—'} | ${match.score2 || '—'}\n${match.result || ''}\nvia Local Legends`;
+    // The link opens the full scorecard for anyone — no app needed — and has
+    // an "Open in Local Legends" button for those who have it.
+    const caption = `🏏 ${t1} vs ${t2}\n${match.score1 || '—'} | ${match.score2 || '—'}\n${match.result || ''}\nFull scorecard: ${matchLink(match.id)}\nvia Local Legends`;
     // Capture the scorecard as an image and share it; fall back to plain text.
     try {
       const uri = await captureRef(shotRef, { format: 'png', quality: 0.95, result: 'tmpfile' });

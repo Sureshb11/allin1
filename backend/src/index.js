@@ -34,6 +34,7 @@ import uploadRoutes from './routes/upload.js';
 import galleryRoutes from './routes/gallery.js';
 import pincodeRoutes from './routes/pincodes.js';
 import historicalStatsRoutes from './routes/historicalStats.js';
+import shareRoutes from './routes/share.js';
 
 const app = express();
 // Live-scoring API: never serve 304s — RN's fetch surfaces the empty 304 body
@@ -115,6 +116,8 @@ app.use('/feed', feedRoutes);
 app.use('/upload', uploadRoutes);
 app.use('/gallery', galleryRoutes);
 app.use('/pincodes', pincodeRoutes);
+// Public share pages (/m/:id, /t/:id) — HTML, for links shared out of the app.
+app.use('/', shareRoutes);
 app.use('/', historicalStatsRoutes);
 
 // Not found

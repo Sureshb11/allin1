@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { takePendingLink, openFromNotification } from '../utils/notificationRoute';
 import { Image } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useCurrentUser } from '../utils/currentUser';
@@ -426,6 +427,16 @@ const ProfileStack = (props) => <HomeStack {...props} initialRouteName="Profile"
 const AppNavigator = ({ route: appRoute }) => {
   const DS = useTheme().colors;
   const me = useCurrentUser();   // current user → profile-tab avatar
+
+  // A shared link that arrived before the main app was up (cold start on the
+  // sport picker, or before sign-in) opens now. A beat's delay so the tab
+  // stacks have mounted and can take the navigate.
+  useEffect(() => {
+    const link = takePendingLink();
+    if (!link) return undefined;
+    const t = setTimeout(() => openFromNotification(link), 350);
+    return () => clearTimeout(t);
+  }, []);
 
 
   // sport passed from the Arena picker via navigation.reset('MainApp', { sport })

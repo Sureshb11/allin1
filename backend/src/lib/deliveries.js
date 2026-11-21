@@ -177,3 +177,14 @@ export const oversNotation = (balls) => `${Math.floor(balls / 6)}.${balls % 6}`;
  * rate that is quietly wrong all season.
  */
 export const oversDecimal = (balls) => Math.round((balls / 6) * 1000) / 1000;
+
+/**
+ * Runs charged to the BOWLER for one ball: wides and no balls with everything
+ * run off them, plus runs off the bat. Byes and leg byes are the fielding
+ * side's, not the bowler's. Same rule as mvp.js's chargedRuns, exported for the
+ * public scorecard so the web page and the app's bowling card can't disagree.
+ */
+export const chargedToBowler = (b) =>
+  b?.extraType === 'wide' ? (b.extras || 0)
+  : b?.extraType === 'noBall' ? (b.runs || 0) + (b.extras || 0)
+  : (b?.extraType ? 0 : (b?.runs || 0));

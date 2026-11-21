@@ -47,7 +47,7 @@ reading this codebase.*
 | Auto-schedule fixtures, phases/groups | ✅ | `POST /:id/auto-schedule`, phases |
 | Tournament leaderboard / stats | ✅ | |
 | Boundary tracker | ✅ | **Built 2026-11-21** — tournament Leaderboard tab: 4s/6s totals, each side's split, most-sixes / most-fours leaders |
-| **Shareable invite link** that opens the app | ❌ | No deep-link scheme configured (`AndroidManifest` has no URL scheme) |
+| Shareable match & tournament links | ✅ | **Built 2026-11-21** — `/m/<id>` and `/t/<id>` public pages (scorecard / table, results, fixtures; live pages refresh) with "Open in Local Legends" via `locallegends://`. Not yet: https links that open the app directly (needs Universal Links / App Links — an Apple Team ID and the release signing key) and store badges for people without the app |
 
 ## Streaming & video
 
@@ -93,7 +93,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 3 | ~~**Manhattan chart**~~ — **done 2026-11-21** | | S |
 | 4 | ~~**Tournament boundary tracker**~~ — **done 2026-11-21** (per-side split from the backend takes effect on deploy) | Small, visible, organisers love it | S |
 | 5 | ~~**City/state leaderboard filter**~~ — **done 2026-11-21** (cleaned locations from the backend take effect on deploy) | "Best batter in Chennai" is the hook that makes local players care | M |
-| 6 | **Shareable match & tournament links** (deep links + a public web scorecard page) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
+| 6 | ~~**Shareable match & tournament links**~~ — **done 2026-11-21** (pages go live on deploy; the app needs a native rebuild for the scheme) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
 | 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
 | 8 | **Polls in the feed** | Cheap engagement | S–M |
 | 9 | **Scorer leaderboard** | Rewards the people who do the scoring work | M |

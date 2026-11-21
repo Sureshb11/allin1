@@ -186,6 +186,11 @@ new columns, or the deployed API 500s until it lands.
   that totals runs, wickets or balls for stats must filter them out with `REGULAR_INNINGS` /
   `REGULAR_OVER` / `REGULAR_BALL` (or `regularInnings()` on loaded rows). The result text names the
   winner first — "<Team> won the Super Over (scores level at N)" — so result parsers read it as a win.
+- Shared links: `src/utils/shareLinks.js` (`matchLink(id)`, `tournamentLink(id)`) → public HTML pages
+  `GET /m/:id`, `/t/:id` (`backend/src/routes/share.js`, rendered by `lib/sharePage.js`, always the
+  production host). Their button opens `locallegends://match/<id>` / `tournament/<id>`, parsed by
+  `parseDeepLink` and routed by `openFromLink` (same map as push taps, `utils/notificationRoute.js`).
+  Anything user-typed in those pages goes through `esc()`.
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
   `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
   is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use

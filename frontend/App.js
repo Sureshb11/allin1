@@ -1,5 +1,5 @@
 import React, {useState, useEffect} from 'react';
-import {StatusBar, Text as RNText, TextInput as RNTextInput} from 'react-native';
+import {StatusBar, Linking, Text as RNText, TextInput as RNTextInput} from 'react-native';
 import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
@@ -18,7 +18,8 @@ import {NavigationContainer, DefaultTheme, DarkTheme} from '@react-navigation/na
 import {createStackNavigator} from '@react-navigation/stack';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import { registerForPush, onNotificationTap, onForegroundMessage } from './src/services/push';
-import { navigationRef, openFromNotification } from './src/utils/notificationRoute';
+import { navigationRef, openFromNotification, openFromLink } from './src/utils/notificationRoute';
+import { parseDeepLink } from './src/utils/shareLinks';
 import { loadSelectedSport } from './src/utils/selectedSport';
 import AppNavigator from './src/navigation/AppNavigator';
 import SportPickerScreen from './src/screens/SportPickerScreen';
@@ -80,6 +81,22 @@ const Root = () => {
       if (res.success) applyServerConfigs(res.data);
     }).catch(() => {});
   }, []);
+
+  // "Open in Local Legends" on a shared scorecard page: locallegends://match/<id>.
+  // getInitialURL covers a cold start (the link launched the app); the listener
+  // covers the app already running in the background.
+  useEffect(() => {
+    if (!ready) return undefined;
+    const handle = (url) => {
+      const data = parseDeepLink(url);
+      if (!data) return;
+      if (navigationRef.isReady()) openFromLink(data);
+      else setTimeout(() => openFromLink(data), 400);
+    };
+    Linking.getInitialURL().then(handle).catch(() => {});
+    const sub = Linking.addEventListener('url', ({ url }) => handle(url));
+    return () => sub.remove();
+  }, [ready]);
 
   // Tapping a notification opens the thing it is about. The server has been
   // attaching a deep-link payload to every push since push was added and

@@ -21,6 +21,7 @@ import { cricketColors } from '../theme/cricketColors';
 import { isBowlerWicket } from '../utils/cricketRules';
 import PlayerAvatar from "../components/PlayerAvatar";
 import { BRAND_NAME, BRAND_TAGLINE } from "../components/BrandLogo";
+import { matchLink } from '../utils/shareLinks';
 import {
   resolveRunOut, resolveEnds, overRuns, isWicketChip, ballChip,
   DELIVERY, RUNS, END,
@@ -1680,7 +1681,10 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   };
 
   const shareScore = async () => {
-    const msg = `${battingTeamName} ${currentScore.runs}/${currentScore.wickets} (${overStr}) — scoring live on ${BRAND_NAME}\n${BRAND_TAGLINE}`;
+    // The link is a live scorecard page that refreshes itself, so whoever gets
+    // this can follow the match without installing anything.
+    const link = matchLink(matchData?.id);
+    const msg = `${battingTeamName} ${currentScore.runs}/${currentScore.wickets} (${overStr}) — scoring live on ${BRAND_NAME}${link ? `\nFollow live: ${link}` : ''}\n${BRAND_TAGLINE}`;
     await Share.share({ message: msg });
   };
 

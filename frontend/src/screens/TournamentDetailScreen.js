@@ -1,8 +1,9 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Modal, Alert, TextInput, Image, Linking, Platform
+  ActivityIndicator, Modal, Alert, TextInput, Image, Linking, Platform, Share
 } from 'react-native';
+import { tournamentLink } from '../utils/shareLinks';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import HexAvatar from '../components/HexAvatar';
 import { showToast } from '../components/Toast';
@@ -1554,6 +1555,13 @@ export default function TournamentDetailScreen({ route, navigation }) {
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Icon name="arrow-left" size={24} color={onCover ? '#fff' : DS.textPrimary} />
         </TouchableOpacity>
+        {/* The link opens the table, results and fixtures for anyone, app or
+            not — what organisers drop into the teams' WhatsApp groups. */}
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share tournament" hitSlop={8}
+          onPress={() => Share.share({ message: `🏆 ${tournament.name}\n${tournamentLink(tournament.id || tournamentId)}\nvia Local Legends` }).catch(() => {})}
+          style={styles.shareBtn}>
+          <Icon name="share-variant" size={21} color={onCover ? '#fff' : DS.textPrimary} />
+        </TouchableOpacity>
 
         <View style={styles.headerInner}>
           <View style={styles.headerMain}>
@@ -1920,6 +1928,7 @@ const makeStyles = (DS) => StyleSheet.create({
   contactChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1.5, borderColor: DS.lime },
   contactChipText: { fontSize: 12, fontWeight: '800', color: DS.lime },
   backBtn: { position: 'absolute', top: Platform.OS === 'ios' ? 44 : 20, left: 16, zIndex: 10, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  shareBtn: { position: 'absolute', top: Platform.OS === 'ios' ? 44 : 20, right: 16, zIndex: 10, width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
   
   // Grid and Compact styles
   grid2Col: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, marginTop: 4 },
