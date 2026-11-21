@@ -1203,6 +1203,10 @@ model Post {
   mediaUrl     String?
   mediaType    String?
   postType     String    @default("general")
+  // A feed poll: { options: string[], multi: boolean }, with postType "poll"
+  // and the question in `text`. Votes live in Like under "post_poll_vote",
+  // like chat polls (lib/pollVotes.js). Null on every other post.
+  poll         Json?
   matchId      String?
   tournamentId String?
   playerId     String?

@@ -67,7 +67,7 @@ reading this codebase.*
 | Coaching / academies | 🟡 | Coaching exists; no academy pages |
 | Feed, follow, chat | ✅ | |
 | Quizzes | ✅ | |
-| **Polls in the feed** | ❌ | |
+| Polls in the feed | ✅ | **Built 2026-11-21** — composer poll button: question + 2–6 answers, single or multi-pick; results visible, tap again to take a vote back. Votes share chat polls' logic (`lib/pollVotes.js`) |
 | Store / marketplace | ✅ | Peer marketplace (CricHeroes runs a branded store) |
 | **Voice search** | ❌ | Low value |
 | **Official associations' matches** | ❌ | A partnerships question, not code |
@@ -95,7 +95,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 5 | ~~**City/state leaderboard filter**~~ — **done 2026-11-21** (cleaned locations from the backend take effect on deploy) | "Best batter in Chennai" is the hook that makes local players care | M |
 | 6 | ~~**Shareable match & tournament links**~~ — **done 2026-11-21** (pages go live on deploy; the app needs a native rebuild for the scheme) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
 | 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
-| 8 | **Polls in the feed** | Cheap engagement | S–M |
+| 8 | ~~**Polls in the feed**~~ — **done 2026-11-21** (migration `post_polls` applied to Neon; API takes effect on deploy) | Cheap engagement | S–M |
 | 9 | **Scorer leaderboard** | Rewards the people who do the scoring work | M |
 | 10 | **Premium payments** | Business decision first: what's paid, which store billing | L |
 | 11 | **Live streaming with score overlay, then AI highlights** | CricHeroes' biggest differentiator, and the biggest build by far | L |

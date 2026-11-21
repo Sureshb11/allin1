@@ -5,12 +5,24 @@ import { authMiddleware, optionalAuth } from '../lib/auth.js';
 import { getSportParticipantType } from '../lib/sports.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { adminIds } from '../lib/adminAuth.js';
+import { tallyVotes, toggleVote, cleanOptions, emptyTally, POST_VOTE } from '../lib/pollVotes.js';
 
 const router = Router();
 
 // Saves live in the polymorphic `Like` table under their own targetType — see
 // the note on POST /:id/save.
 const SAVE_TYPE = 'post_save';
+
+// Feed polls carry their tally on the way out, one query for the whole page:
+// { votes: number[], myVotes: number[], voters }. Posts that aren't polls are
+// passed through untouched.
+async function withPollTallies(posts, viewerId) {
+  const polls = posts.filter((p) => p.postType === 'poll' && Array.isArray(p.poll?.options))
+    .map((p) => ({ id: p.id, options: p.poll.options }));
+  if (!polls.length) return posts;
+  const tallies = await tallyVotes(POST_VOTE, polls, viewerId);
+  return posts.map((p) => (tallies[p.id] ? { ...p, tally: tallies[p.id] } : p));
+}
 // One row per (reporter, post) in the Like table — the unique key makes a
 // repeat report a no-op instead of a second alert to the admins.
 const REPORT_TYPE = 'post_report';
@@ -94,7 +106,7 @@ router.get('/', optionalAuth, async (req, res) => {
     // answer from the same place.
     mine: !!req.user && p.authorId === req.user.sub,
   }));
-  res.json({ posts });
+  res.json({ posts: await withPollTallies(posts, req.user?.sub) });
 });
 
 // DELETE /posts/:id — remove your own post.
@@ -123,6 +135,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     await prisma.$transaction([
       prisma.comment.deleteMany({ where: { postId: post.id } }),
       prisma.like.deleteMany({ where: { targetType: { in: ['post', SAVE_TYPE, REPORT_TYPE] }, targetId: post.id } }),
+      // A poll's votes are keyed `<postId>:<option>`, so they need their own sweep.
+      prisma.like.deleteMany({ where: { targetType: POST_VOTE, targetId: { startsWith: `${post.id}:` } } }),
       prisma.post.delete({ where: { id: post.id } }),
     ]);
 
@@ -173,7 +187,7 @@ router.get('/saved', authMiddleware, async (req, res) => {
       // Delete option has to appear there too.
       mine: p.authorId === req.user.sub,
     }));
-  res.json({ posts });
+  res.json({ posts: await withPollTallies(posts, req.user.sub) });
 });
 
 // Resolve author from an optional Bearer token, else a provided/guest name.
@@ -236,6 +250,65 @@ const PostSchema = z.object({
   playerId: z.string().optional().nullable(),
 });
 
+// POST /posts/polls — ask the feed a question.
+//
+// Signed-in only, unlike a plain post's guest fallback: a poll's whole point is
+// counting people, and a question from "You" with nobody behind it can't be
+// answered back or deleted by its author. Six options at most — it's a card in
+// a feed, not a survey; chat polls allow more.
+const PostPollSchema = z.object({
+  sport: z.string().default('cricket'),
+  question: z.string().trim().min(1, 'Ask a question').max(200),
+  options: z.array(z.string().trim().max(60)).min(2).max(6),
+  multi: z.boolean().optional().default(false),
+});
+router.post('/polls', authMiddleware, async (req, res) => {
+  try {
+    const data = PostPollSchema.parse(req.body);
+    if (!getSportParticipantType(data.sport)) return res.status(400).json({ error: 'INVALID_SPORT' });
+    const options = cleanOptions(data.options);
+    if (options.length < 2) return res.status(400).json({ error: 'A poll needs at least two different options' });
+    const u = await prisma.user.findUnique({
+      where: { id: req.user.sub }, select: { firstName: true, lastName: true, avatarUrl: true },
+    });
+    const post = await prisma.post.create({
+      data: {
+        sport: data.sport,
+        text: data.question,
+        postType: 'poll',
+        poll: { options, multi: !!data.multi },
+        authorId: req.user.sub,
+        authorName: `${u?.firstName || ''} ${u?.lastName || ''}`.trim() || 'Player',
+        authorAvatar: u?.avatarUrl || null,
+      },
+    });
+    res.status(201).json({ post: { ...post, mine: true, commentCount: 0, tally: emptyTally(options.length) } });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// POST /posts/:id/vote { optionIndex } — toggle one option → { tally }.
+// Anyone signed in can vote: feed posts are public within the sport, unlike a
+// chat poll, which is members-only.
+router.post('/:id/vote', authMiddleware, async (req, res) => {
+  try {
+    const optionIndex = Number(req.body?.optionIndex);
+    const post = await prisma.post.findUnique({
+      where: { id: req.params.id }, select: { id: true, postType: true, poll: true },
+    });
+    const options = post?.poll?.options;
+    if (!post || post.postType !== 'poll' || !Array.isArray(options)) return res.status(404).json({ error: 'Poll not found' });
+    if (!Number.isInteger(optionIndex) || optionIndex < 0 || optionIndex >= options.length) {
+      return res.status(400).json({ error: 'Unknown option' });
+    }
+    const tally = await toggleVote(POST_VOTE, { id: post.id, options, multi: !!post.poll.multi }, req.user.sub, optionIndex);
+    res.json({ tally });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
 // POST /posts — create a post (auth optional; falls back to a guest name)
 router.post('/', async (req, res) => {
   try {
@@ -278,7 +351,8 @@ router.post('/', async (req, res) => {
         team: data.team, 
         mediaUrl: data.mediaUrl || null, 
         mediaType: data.mediaType || null,
-        postType: data.postType || 'general',
+        // 'poll' only through POST /posts/polls, which stores the options.
+        postType: data.postType && data.postType !== 'poll' ? data.postType : 'general',
         matchId: data.matchId || null,
         tournamentId: data.tournamentId || null,
         playerId: data.playerId || null,

@@ -17,6 +17,7 @@ import { Alert } from 'react-native';
 import { pickAndUploadImage } from '../utils/imageUpload';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
+import { FeedPoll, PollOptionsEditor, pollAnswers } from './FeedPoll';
 import { haptic } from '../utils/haptics';
 import { showToast } from './Toast';
 import { useCurrentUser } from '../utils/currentUser';
@@ -90,7 +91,11 @@ export const mapPost = (po) => ({
     verified: false,
   },
   time: timeAgo(po.createdAt),
-  kind: po.mediaUrl ? 'photo' : 'text',
+  // A poll is decided by the server's postType AND real options — a post that
+  // only claims to be one draws as text rather than as an empty card.
+  kind: po.postType === 'poll' && Array.isArray(po.poll?.options) ? 'poll' : (po.mediaUrl ? 'photo' : 'text'),
+  poll: po.postType === 'poll' ? po.poll || null : null,
+  tally: po.tally || null,
   media: po.mediaUrl || null,
   caption: po.text || '',
   likedBy: null,
@@ -517,7 +522,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
 
       {/* media with double-tap heart overlay */}
       <TouchableOpacity activeOpacity={1} onPress={handleDoubleTap}>
-        <PostMedia kind={post.kind} media={post.media} />
+        {post.kind === 'poll' ? <FeedPoll post={post} /> : <PostMedia kind={post.kind} media={post.media} />}
         <Animated.View pointerEvents="none" style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
           alignItems: 'center', justifyContent: 'center',
@@ -571,11 +576,13 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
         </View>
       }
 
-      {/* caption */}
+      {/* caption — a poll's question is drawn in the poll itself */}
+      {post.kind !== 'poll' && (
       <Text style={p.caption}>
         <Text style={p.bold}>{post.author.handle.replace('@', '')} </Text>
         {post.caption}
       </Text>
+      )}
 
       {/* comments preview */}
       {(post.commentCount || post.comments.length) > 0 &&
@@ -789,6 +796,11 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
   const [composeOpen, setComposeOpen] = useState(false);
   const [composeText, setComposeText] = useState('');
   const [composeImage, setComposeImage] = useState(null);
+  // Poll mode turns the same sheet into "question + answers". The text box
+  // becomes the question; a photo and a poll don't mix, so one clears the other.
+  const [pollMode, setPollMode] = useState(false);
+  const [pollOptions, setPollOptions] = useState(['', '']);
+  const [pollMulti, setPollMulti] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [posting, setPosting] = useState(false);
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -1034,8 +1046,31 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
     });
   }, [navigation, isCricket, sportName, sportDef]);
 
+  const resetCompose = useCallback(() => {
+    setComposeText(''); setComposeImage(null);
+    setPollMode(false); setPollOptions(['', '']); setPollMulti(false);
+  }, []);
+
   const submitPost = useCallback(async () => {
     const text = composeText.trim();
+    if (pollMode) {
+      const answers = pollAnswers(pollOptions);
+      if (!text || answers.length < 2) return;
+      setPosting(true);
+      try {
+        const res = await legendsApi.createPostPoll({ sport: sportId, question: text, options: answers, multi: pollMulti });
+        if (res.success) {
+          setPosts((prev) => [mapPost(res.data), ...prev]);
+          resetCompose();
+          setComposeOpen(false);
+        } else {
+          showToast(res.error || 'Couldn’t post the poll.', 'error');
+        }
+      } finally {
+        setPosting(false);
+      }
+      return;
+    }
     if (!text && !composeImage) return;
     setPosting(true);
     try {
@@ -1049,7 +1084,11 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
     } finally {
       setPosting(false);
     }
-  }, [composeText, composeImage, mapPost, sportId]);
+  }, [composeText, composeImage, mapPost, sportId, pollMode, pollOptions, pollMulti, resetCompose]);
+  // What the Post button needs before it lights up.
+  const canPost = pollMode
+    ? !!composeText.trim() && pollAnswers(pollOptions).length >= 2
+    : !!composeText.trim() || !!composeImage;
 
   const addComposePhoto = useCallback(async () => {
     setUploadingPhoto(true);
@@ -1233,9 +1272,9 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
                   <Text style={s.composeCancel}>Cancel</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
-                  style={[s.composePostBtn, (!composeText.trim() && !composeImage) && s.composePostBtnOff]}
+                  style={[s.composePostBtn, !canPost && s.composePostBtnOff]}
                   onPress={submitPost}
-                  disabled={posting || (!composeText.trim() && !composeImage)}
+                  disabled={posting || !canPost}
                   hitSlop={8}>
                   {posting
                     ? <ActivityIndicator color={DS.onLime} size="small" />
@@ -1251,14 +1290,19 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
                 <View style={{ flex: 1 }}>
                   <TextInput
                     style={s.composeInput}
-                    placeholder={`What's happening in ${sportName.toLowerCase()}?`}
+                    placeholder={pollMode ? 'Ask a question…' : `What's happening in ${sportName.toLowerCase()}?`}
                     placeholderTextColor={DS.textMuted}
                     value={composeText}
                     onChangeText={setComposeText}
                     multiline
                     autoFocus
-                    maxLength={500}
+                    maxLength={pollMode ? 200 : 500}
                     editable={!posting} />
+
+                  {pollMode &&
+                    <PollOptionsEditor options={pollOptions} setOptions={setPollOptions}
+                      multi={pollMulti} setMulti={setPollMulti} disabled={posting} />
+                  }
                   
                   {composeImage &&
                     <View style={s.composePreviewWrap}>
@@ -1272,11 +1316,19 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
               </View>
 
               <View style={s.composeToolbar}>
-                <TouchableOpacity style={s.composePhotoBtn} onPress={addComposePhoto} disabled={uploadingPhoto}>
-                  {uploadingPhoto ? <ActivityIndicator size="small" color={DS.lime} />
-                    : <Icon name="image-outline" size={24} color={DS.lime} />}
-                </TouchableOpacity>
-                <Text style={[s.composeCount, { color: composeText.length > 450 ? DS.red : DS.textMuted, fontWeight: composeText.length > 450 ? '700' : '500' }]}>{composeText.length}/500</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add photo" style={s.composePhotoBtn}
+                    onPress={() => { setPollMode(false); addComposePhoto(); }} disabled={uploadingPhoto || posting}>
+                    {uploadingPhoto ? <ActivityIndicator size="small" color={DS.lime} />
+                      : <Icon name="image-outline" size={24} color={DS.lime} />}
+                  </TouchableOpacity>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={pollMode ? 'Remove poll' : 'Add poll'}
+                    accessibilityState={{ selected: pollMode }} style={[s.composePhotoBtn, pollMode && s.composeToolOn]}
+                    onPress={() => { setComposeImage(null); setPollMode((v) => !v); }} disabled={posting}>
+                    <Icon name="poll" size={24} color={pollMode ? DS.onLime : DS.lime} />
+                  </TouchableOpacity>
+                </View>
+                <Text style={[s.composeCount, { color: composeText.length > (pollMode ? 180 : 450) ? DS.red : DS.textMuted, fontWeight: composeText.length > (pollMode ? 180 : 450) ? '700' : '500' }]}>{composeText.length}/{pollMode ? 200 : 500}</Text>
               </View>
             </View>
           </KeyboardAvoidingView>
@@ -1344,7 +1396,8 @@ const makeS = (DS) => StyleSheet.create({
   composeInput: { color: DS.textPrimary, fontSize: 18, lineHeight: 26, minHeight: 80, maxHeight: 240, textAlignVertical: 'top', paddingTop: 6, paddingBottom: 16 },
   composeCount: { fontSize: 13 },
   composeToolbar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 12, borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 12 },
-  composePhotoBtn: { padding: 4 },
+  composePhotoBtn: { padding: 4, borderRadius: 8 },
+  composeToolOn: { backgroundColor: DS.lime },
   composePreviewWrap: { marginTop: 12, borderRadius: 16, overflow: 'hidden', marginBottom: 12 },
   composePreview: { width: '100%', height: 200, borderRadius: 16 },
   composePreviewX: { position: 'absolute', top: 12, right: 12, width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }

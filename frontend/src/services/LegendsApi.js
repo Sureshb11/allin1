@@ -410,6 +410,26 @@ class LegendsApi {
     }
   }
 
+  // Feed poll: the question is the post's text. → { success, data: post }.
+  async createPostPoll({ sport = 'cricket', question, options, multi = false }) {
+    try {
+      const json = await this.request('/posts/polls', { method: 'POST', body: { sport, question, options, multi } });
+      return { success: true, data: json.post };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Toggle one option of a feed poll → { success, tally }.
+  async votePostPoll(postId, optionIndex) {
+    try {
+      const json = await this.request(`/posts/${postId}/vote`, { method: 'POST', body: { optionIndex } });
+      return { success: true, tally: json.tally };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   // Idempotent like/unlike toggle — returns the server's real { liked, likes }.
   async likePost(id) {
     try {

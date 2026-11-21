@@ -1,20 +1,15 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
+import { tallyVotes, toggleVote, CHAT_VOTE } from '../lib/pollVotes.js';
 import { authMiddleware } from '../lib/auth.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { mentionedUserIds, memberName } from '../lib/mentions.js';
 
 const router = Router();
 
-// Poll votes live in the polymorphic Like table — no new table, the same
-// pattern saved posts and player follows use. One row per (user, option):
-// targetId is `<messageId>:<optionIndex>`, and the table's unique constraint on
-// (userId, targetType, targetId) is exactly "you may vote for this option once".
-// Multi-select therefore needs no extra rule; single-select is the one that
-// needs enforcing, by clearing the voter's other options for that message.
-const VOTE_TYPE = 'poll_vote';
-const voteTarget = (messageId, i) => `${messageId}:${i}`;
+// Poll votes live in the polymorphic Like table — see lib/pollVotes.js, which
+// chat and feed polls share.
 const MAX_OPTIONS = 12;
 
 /**
@@ -96,35 +91,9 @@ async function notifyRoom(message, senderId, bodyOverride) {
  * One query for a whole page of messages rather than one per poll.
  */
 async function tallyPolls(messages, viewerId) {
-  const polls = messages.filter((m) => m.kind === 'poll');
-  if (!polls.length) return {};
-  const targets = polls.flatMap((m) =>
-    (m.poll?.options || []).map((_, i) => voteTarget(m.id, i)));
-  if (!targets.length) return {};
-  const rows = await prisma.like.findMany({
-    where: { targetType: VOTE_TYPE, targetId: { in: targets } },
-    select: { targetId: true, userId: true },
-  });
-  const out = {};
-  for (const m of polls) {
-    const n = (m.poll?.options || []).length;
-    out[m.id] = { votes: Array(n).fill(0), myVotes: [], voters: 0 };
-  }
-  const seenVoter = {};
-  for (const r of rows) {
-    const idx = r.targetId.lastIndexOf(':');
-    const mid = r.targetId.slice(0, idx);
-    const opt = Number(r.targetId.slice(idx + 1));
-    const t = out[mid];
-    if (!t || !Number.isInteger(opt) || opt < 0 || opt >= t.votes.length) continue;
-    t.votes[opt] += 1;
-    if (r.userId === viewerId) t.myVotes.push(opt);
-    // A multi-select voter picking three options is still one voter, which is
-    // what "12 votes" under a poll has to mean.
-    (seenVoter[mid] ||= new Set()).add(r.userId);
-  }
-  for (const mid of Object.keys(out)) out[mid].voters = seenVoter[mid]?.size || 0;
-  return out;
+  const polls = messages.filter((m) => m.kind === 'poll')
+    .map((m) => ({ id: m.id, options: m.poll?.options || [] }));
+  return tallyVotes(CHAT_VOTE, polls, viewerId);
 }
 
 // Get chat rooms for user
@@ -396,22 +365,8 @@ router.post('/messages/:id/vote', authMiddleware, async (req, res) => {
     });
     if (!member) return res.status(403).json({ error: 'You are not in this chat' });
 
-    const target = voteTarget(message.id, optionIndex);
-    const key = { userId_targetType_targetId: { userId, targetType: VOTE_TYPE, targetId: target } };
-    const existing = await prisma.like.findUnique({ where: key });
-    if (existing) {
-      await prisma.like.delete({ where: key });
-    } else {
-      if (!message.poll?.multi) {
-        await prisma.like.deleteMany({
-          where: { userId, targetType: VOTE_TYPE, targetId: { in: options.map((_, i) => voteTarget(message.id, i)) } },
-        });
-      }
-      await prisma.like.create({ data: { userId, targetType: VOTE_TYPE, targetId: target } });
-    }
-
-    const tallies = await tallyPolls([message], userId);
-    res.json({ tally: tallies[message.id] });
+    const tally = await toggleVote(CHAT_VOTE, { id: message.id, options, multi: !!message.poll?.multi }, userId, optionIndex);
+    res.json({ tally });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
