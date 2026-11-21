@@ -34,6 +34,7 @@ import { cricketColors } from "../theme/cricketColors";
 import LiveBall from "../components/CricketBall/LiveBall";
 import EventSound from "../components/CricketBall/EventSound";
 import Skeleton from "../components/Skeleton";
+import SegmentedControl from "../components/SegmentedControl";
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDateTime } from '../utils/format';
@@ -1451,43 +1452,124 @@ function HighlightsTab({ match }) {const DS = useTheme().colors;const styles = u
 // the two batsmen at the crease (runs/balls) + the over's bowler figures.
 // Newest over first. The in-progress current over is skipped (it isn't "ended").
 // ── LIVE tab: current-over box + reverse-chronological ball commentary ───────
-function LiveTab({ innings, squads, totalOvers }) {const DS = useTheme().colors;
+// "Updated 4s ago" — its own little clock, so the tick re-renders one line and
+// not the whole LIVE tab. A spectator's first question is "is this current?".
+function Freshness({ at }) {
+  const DS = useTheme().colors; const styles = useThemedStyles(makeStyles);
+  const [, tick] = useState(0);
+  useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t); }, []);
+  if (!at) return null;
+  const secs = Math.max(0, Math.round((Date.now() - at) / 1000));
+  const label = secs < 5 ? 'just now' : secs < 60 ? `${secs - (secs % 5)}s ago` : `${Math.floor(secs / 60)}m ago`;
+  return (
+    <View style={styles.freshRow}>
+      <View style={[styles.freshDot, { backgroundColor: secs < 30 ? DS.live : DS.textMuted }]} />
+      <Text style={styles.freshText}>Live · updated {label}</Text>
+    </View>
+  );
+}
+
+const COMMENTARY_FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'wkts', label: 'Wickets' },
+  { id: 'bdry', label: '4s & 6s' },
+  { id: 'overs', label: 'Overs' },
+];
+
+function LiveTab({ innings, squads, totalOvers, status, onPlayer, updatedAt }) {const DS = useTheme().colors;
   const CK = cricketColors(DS);const styles = useThemedStyles(makeStyles);
+  const [filter, setFilter] = useState('all');
+  // The commentary is the heaviest thing on the tab; build it when the innings
+  // changes, not on every render (the freshness clock, a filter tap).
+  const commentary = React.useMemo(() => (innings ? buildCommentary(innings) : []), [innings]);
+  const shown = React.useMemo(() => commentary.filter((l) => {
+    if (filter === 'wkts') return l.type === 'ball' && l.isWicket;
+    if (filter === 'bdry') return l.type === 'ball' && l.isBoundary;
+    if (filter === 'overs') return l.type === 'overend';
+    return true;
+  }), [commentary, filter]);
+
   if (!innings) return <Text style={styles.emptyTabText}>Play hasn't started yet.</Text>;
 
   const battingXI = (squads || [])
     .filter((s) => s.teamId === innings.battingTeamId)
     .map((s) => ({ id: s.playerId, name: s.player?.name || 'Unknown' }));
+  const nameById = {};
+  (squads || []).forEach((s) => { if (s.playerId) nameById[s.playerId] = s.player?.name; });
   const { batted } = computeBatting(innings, battingXI);
   const bowlers = computeBowling(innings);
   const overs = [...(innings.oversData || [])].sort((a, b) => a.overNumber - b.overNumber);
   const lastOver = overs[overs.length - 1];
-  const notOut = batted.filter((b) => !b.out).slice(-2);
-  // Current bowler = whoever bowled the LAST delivery (shared overs), not the over's.
   const lastBall = lastOver?.balls?.length ? lastOver.balls[lastOver.balls.length - 1] : null;
+  const ballsInInnings = overs.reduce((n, o) => n + (o.balls?.length || 0), 0);
+
+  // At the crease: the stored pair first (striker on top), else the last two not out.
+  const byId = Object.fromEntries(batted.map((b) => [b.id, b]));
+  let crease = [innings.strikerId, innings.nonStrikerId].map((id) => byId[id]).filter(Boolean);
+  if (crease.length < 2) crease = [...crease, ...batted.filter((b) => !b.out && !crease.includes(b)).slice(-(2 - crease.length))];
+
+  // Bowling: whoever bowled the LAST delivery, plus the bowler from the other end.
   const currentBowlerId = (lastBall && lastBall.bowlerId) || lastOver?.bowlerId;
-  const currentBowler = currentBowlerId ? bowlers.find((b) => b.id === currentBowlerId) : null;
-  const commentary = buildCommentary(innings);
-  const lastOverRuns = lastOver ? lastOver.runs + lastOver.extras : 0;
+  const otherEnd = [...overs].reverse().map((o) => o.bowlerId).find((id) => id && id !== currentBowlerId);
+  const bowling = [currentBowlerId, otherEnd].map((id) => bowlers.find((b) => b.id === id)).filter(Boolean);
+
   const partnership = computePartnership(innings);
+  const fow = computeFOW(innings, nameById);
+  const lastFow = fow[fow.length - 1];
+  const lastWicketLine = commentary.find((l) => l.type === 'ball' && l.dismissal);
+
+  // Over-by-over, newest first: the last few completed overs.
+  const recentOvers = computeOverEndSummaries(innings).slice(-5).reverse();
+  const lastOverDone = lastOver && lastOver.balls.filter((b) => !NON_BALL_EXTRAS.includes(b.extraType)).length >= 6;
+  const lastOverRuns = lastOver ? lastOver.runs + lastOver.extras : 0;
+
+  // Projected score — first innings only, where there's no target to read.
+  const superOver = innings.inningNumber > 100;
+  const maxOvers = superOver ? 1 : (innings.oversLimit || totalOvers || null);
+  let legal = 0;
+  overs.forEach((o) => (o.balls || []).forEach((b) => { if (!NON_BALL_EXTRAS.includes(b.extraType)) legal += 1; }));
+  const ballsLeft = maxOvers ? Math.max(0, maxOvers * 6 - legal) : 0;
+  const crr = legal ? innings.totalRuns / (legal / 6) : 0;
+  const projections = (!innings.targetScore && !superOver && maxOvers && legal >= 6 && ballsLeft > 0)
+    ? [crr, Math.floor(crr) + 1, Math.floor(crr) + 3].map((r, i) => ({
+        key: i, label: i === 0 ? `CRR ${r.toFixed(2)}` : `${r} rpo`,
+        score: Math.round(innings.totalRuns + (r * ballsLeft) / 6),
+      }))
+    : null;
+
+  const teamName = innings.battingTeam?.name || 'Batting side';
+  const innsBreak = status === 'break' || (status === 'live' && ballsInInnings === 0);
+  const sr = (b) => (b.balls ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0');
 
   return (
     <View style={{ gap: 12 }}>
-      {/* Team scores + chase + win probability now live in the combined card above
-          (rendered by ScorecardScreen on the LIVE tab), so LiveTab starts with the
-          current-over box and commentary. */}
+      {(status === 'live' || status === 'break') && <Freshness at={updatedAt} />}
+
+      {innsBreak && (
+        <View style={styles.breakCard}>
+          <Icon name={status === 'break' ? 'coffee-outline' : 'cricket'} size={20} color={DS.lime} />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.breakTitle}>
+              {status === 'break' ? 'Innings break' : `${teamName} innings about to start`}
+            </Text>
+            <Text style={styles.breakSub}>
+              {innings.targetScore
+                ? `Target ${innings.targetScore}${innings.revisedBy ? ` (${innings.revisedBy})` : ''}${maxOvers ? ` from ${maxOvers} over${maxOvers === 1 ? '' : 's'}` : ''}`
+                : 'Ball-by-ball resumes here as soon as play starts.'}
+            </Text>
+          </View>
+        </View>
+      )}
+
       {lastOver ? (
         <View style={styles.liveBox}>
           <View style={styles.liveBoxHead}>
-            <Text style={styles.liveBoxOver}>Over {lastOver.overNumber}</Text>
+            <Text style={styles.liveBoxOver}>{lastOverDone ? `End of over ${lastOver.overNumber}` : `Over ${lastOver.overNumber}`}</Text>
             <Text style={styles.liveBoxScore}>{innings.totalRuns || 0}-{innings.totalWickets || 0}</Text>
           </View>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.liveBallRow}>
             {lastOver.balls.map((b, i) => {
               const lbl = ballLabel(b);
-              // A four and a six were the same lime chip — the one strip where
-              // the difference is read at a glance. Four blue, six green,
-              // wicket red, straight from the cricket palette.
               const isW = b.isWicket, six = isSix(b), four = !six && isBoundary(b);
               return (
                 <View key={i} style={[styles.ballChip,
@@ -1500,33 +1582,107 @@ function LiveTab({ innings, squads, totalOvers }) {const DS = useTheme().colors;
             })}
             <Text style={styles.liveOverRuns}>({lastOverRuns} run{lastOverRuns !== 1 ? 's' : ''})</Text>
           </ScrollView>
-          <View style={styles.liveFigRow}>
-            <View style={{ flex: 1 }}>
-              {notOut.map((b) => (
-                <Text key={b.id} style={styles.liveFigText} numberOfLines={1}>
-                  {b.name}
-                  {b.id === innings.strikerId ? <Text style={styles.strikerStar}> ★</Text> : null}
-                  {'  '}
-                  <Text style={styles.liveFigNum}>{b.runs}({b.balls})</Text>
-                </Text>
-              ))}
+
+          {/* Mini scorecard — the two at the crease and the two bowling, with the
+              numbers a spectator reads first. Names open the player. */}
+          <View style={styles.miniTable}>
+            <View style={styles.miniHead}>
+              <Text style={[styles.miniHeadText, styles.miniName]}>Batter</Text>
+              {['R', 'B', '4s', '6s', 'SR'].map((h) => <Text key={h} style={[styles.miniHeadText, h === 'SR' ? styles.miniColWide : styles.miniCol]}>{h}</Text>)}
             </View>
-            {currentBowler ? (
-              <Text style={styles.liveFigText} numberOfLines={1}>
-                {currentBowler.name}
-                {'  '}
-                <Text style={styles.liveFigNum}>{currentBowler.wickets}-{currentBowler.runs} ({currentBowler.overs})</Text>
-              </Text>
-            ) : null}
+            {crease.map((b) => (
+              <TouchableOpacity key={b.id} style={styles.miniRow} onPress={() => onPlayer?.({ id: b.id, name: b.name })} activeOpacity={0.7}>
+                <Text style={[styles.miniNameText, styles.miniName]} numberOfLines={1}>
+                  {b.name}{b.id === innings.strikerId ? <Text style={styles.strikerStar}> *</Text> : null}
+                </Text>
+                <Text style={[styles.miniNum, styles.miniCol, styles.miniStrong]}>{b.runs}</Text>
+                <Text style={[styles.miniNum, styles.miniCol]}>{b.balls}</Text>
+                <Text style={[styles.miniNum, styles.miniCol]}>{b.fours}</Text>
+                <Text style={[styles.miniNum, styles.miniCol]}>{b.sixes}</Text>
+                <Text style={[styles.miniNum, styles.miniColWide]}>{sr(b)}</Text>
+              </TouchableOpacity>
+            ))}
+            {bowling.length > 0 && (
+              <View style={[styles.miniHead, { marginTop: 8 }]}>
+                <Text style={[styles.miniHeadText, styles.miniName]}>Bowler</Text>
+                {['O', 'M', 'R', 'W', 'Econ'].map((h) => <Text key={h} style={[styles.miniHeadText, h === 'Econ' ? styles.miniColWide : styles.miniCol]}>{h}</Text>)}
+              </View>
+            )}
+            {bowling.map((b, i) => (
+              <TouchableOpacity key={b.id} style={styles.miniRow} onPress={() => onPlayer?.({ id: b.id, name: b.name })} activeOpacity={0.7}>
+                <Text style={[styles.miniNameText, styles.miniName]} numberOfLines={1}>
+                  {b.name}{i === 0 ? <Text style={styles.strikerStar}> *</Text> : null}
+                </Text>
+                <Text style={[styles.miniNum, styles.miniCol]}>{b.overs}</Text>
+                <Text style={[styles.miniNum, styles.miniCol]}>{b.maidens}</Text>
+                <Text style={[styles.miniNum, styles.miniCol]}>{b.runs}</Text>
+                <Text style={[styles.miniNum, styles.miniCol, styles.miniStrong]}>{b.wickets}</Text>
+                <Text style={[styles.miniNum, styles.miniColWide]}>{b.economy}</Text>
+              </TouchableOpacity>
+            ))}
           </View>
-          <Text style={styles.partnershipText}>
-            Partnership: <Text style={styles.liveFigNum}>{partnership.runs}({partnership.balls})</Text>
-          </Text>
+
+          <View style={styles.liveFacts}>
+            <Text style={styles.liveFact}>
+              Partnership <Text style={styles.liveFigNum}>{partnership.runs}({partnership.balls})</Text>
+            </Text>
+            {lastWicketLine && lastFow && (
+              <Text style={styles.liveFact} numberOfLines={2}>
+                Last wkt <Text style={styles.liveFigNum}>{lastWicketLine.dismissal}</Text>
+                {`  ·  ${lastFow.score}-${lastFow.wkt} (${lastFow.over} ov)`}
+              </Text>
+            )}
+          </View>
         </View>
       ) : null}
 
+      {projections && (
+        <View style={styles.projCard}>
+          <Text style={styles.sectionLabel}>PROJECTED SCORE</Text>
+          <View style={styles.projRow}>
+            {projections.map((p) => (
+              <View key={p.key} style={styles.projCell}>
+                <Text style={styles.projScore}>{p.score}</Text>
+                <Text style={styles.projRate}>{p.label}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {recentOvers.length > 1 && (
+        <View style={styles.projCard}>
+          <Text style={styles.sectionLabel}>RECENT OVERS</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+            {recentOvers.map((o) => (
+              <View key={o.over} style={styles.recentOver}>
+                <Text style={styles.recentOverNo}>Ov {o.over}</Text>
+                <View style={styles.overSeqRow}>
+                  {(o.seq || []).map((v, i) => (
+                    <Text key={i} style={[styles.overSeqBall,
+                      v === 'W' && { color: DS.live, fontWeight: '900' },
+                      v === '4' && { color: CK.four, fontWeight: '800' },
+                      v === '6' && { color: CK.six, fontWeight: '900' }]}>{v}</Text>
+                  ))}
+                </View>
+                <Text style={styles.recentOverRuns}>{o.runs} run{o.runs === 1 ? '' : 's'}</Text>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {commentary.length > 0 && (
+        <SegmentedControl options={COMMENTARY_FILTERS} value={filter} onChange={setFilter} />
+      )}
+
       <View style={styles.commentaryBox}>
-        {commentary.slice(0, 60).map((line) => (
+        {shown.length === 0 && commentary.length > 0 && (
+          <Text style={[styles.emptyTabText, { paddingVertical: 18 }]}>
+            {filter === 'wkts' ? 'No wickets yet.' : filter === 'bdry' ? 'No boundaries yet.' : 'No completed overs yet.'}
+          </Text>
+        )}
+        {shown.slice(0, 80).map((line) => (
           line.type === 'overend' ? (
             <View key={line.key} style={styles.commentaryOverEnd}>
               {/* Over, score, and the over as it was bowled — the three things
@@ -1808,6 +1964,7 @@ export default function ScorecardScreen({ route, navigation }) {
   // its own cut-down copy — would have dropped you on commentary.
   const { matchId, initialTab } = route.params || {};
   const [match, setMatch] = useState(null);
+  const [updatedAt, setUpdatedAt] = useState(null);   // last successful fetch, for "updated Xs ago"
   const matchRef = useRef(null);   // latest match, so the live poll can read status without a state churn
   const liveSigRef = useRef('');   // last live-summary fingerprint; see the poll below
   const [loading, setLoading] = useState(true);
@@ -1935,7 +2092,10 @@ export default function ScorecardScreen({ route, navigation }) {
         // when the polled data is unchanged. Most 6s polls return an identical
         // snapshot — swapping in a fresh object each time forced a heavy full
         // re-render on every tick and was freezing the live-watch screen.
-        if (res.success) setMatch((prev) => (matchSig(prev) === matchSig(res.data) ? prev : res.data));
+        if (res.success) {
+          setMatch((prev) => (matchSig(prev) === matchSig(res.data) ? prev : res.data));
+          setUpdatedAt(Date.now());
+        }
       })
       .finally(() => setLoading(false));
   }, [matchId]);
@@ -2332,7 +2492,7 @@ export default function ScorecardScreen({ route, navigation }) {
               <View style={styles.body}>
                 {t.key === 'info' && <InfoTab match={match} />}
 
-                {t.key === 'live' && <LiveTab innings={liveInnings} squads={match.squads} totalOvers={match.overs} />}
+                {t.key === 'live' && <LiveTab innings={liveInnings} squads={match.squads} totalOvers={match.overs} status={match.status} onPlayer={openPlayer} updatedAt={updatedAt} />}
 
                 {/* Two innings, one at a time — a local view toggle, which is
                     what the shared segment is for. Was a private lime-filled
@@ -2618,6 +2778,33 @@ const makeStyles = (DS) => StyleSheet.create({
   liveFigText: { fontSize: 12, color: DS.textVariant, fontWeight: '600' },
   liveFigNum: { fontWeight: '900', color: DS.textPrimary },
   partnershipText: { fontSize: 11, color: DS.textMuted, fontWeight: '600', marginTop: -2 },
+  freshRow: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 2 },
+  freshDot: { width: 6, height: 6, borderRadius: 3 },
+  freshText: { fontSize: 11, color: DS.textMuted, fontWeight: '700' },
+  breakCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DS.surface, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: DS.line },
+  breakTitle: { fontSize: 14, fontWeight: '900', color: DS.textPrimary },
+  breakSub: { fontSize: 12, color: DS.textVariant, marginTop: 2 },
+  miniTable: { borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10 },
+  miniHead: { flexDirection: 'row', alignItems: 'center', paddingBottom: 4 },
+  miniHeadText: { fontSize: 10.5, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4 },
+  miniRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5 },
+  miniName: { flex: 1, paddingRight: 6 },
+  miniNameText: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
+  miniCol: { width: 30, textAlign: 'right' },
+  miniColWide: { width: 44, textAlign: 'right' },
+  miniNum: { fontSize: 12.5, color: DS.textVariant, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  miniStrong: { color: DS.textPrimary, fontWeight: '900' },
+  liveFacts: { borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10, gap: 4 },
+  liveFact: { fontSize: 12, color: DS.textMuted, fontWeight: '600', lineHeight: 17 },
+  projCard: { backgroundColor: DS.surface, borderRadius: 14, padding: 14, gap: 10 },
+  sectionLabel: { fontSize: 10.5, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
+  projRow: { flexDirection: 'row', gap: 8 },
+  projCell: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: DS.surfaceHigh },
+  projScore: { fontSize: 18, fontWeight: '900', color: DS.textPrimary },
+  projRate: { fontSize: 10.5, fontWeight: '700', color: DS.textMuted, marginTop: 2 },
+  recentOver: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: DS.surfaceHigh, gap: 4, minWidth: 96 },
+  recentOverNo: { fontSize: 11, fontWeight: '900', color: DS.textPrimary },
+  recentOverRuns: { fontSize: 10.5, fontWeight: '700', color: DS.textMuted },
 
   // LIVE tab: end-of-over summaries
   // End-of-over summary block, threaded inline into the ball-by-ball feed — a
