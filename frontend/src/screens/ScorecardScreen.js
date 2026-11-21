@@ -6,7 +6,7 @@ import { sortSquad, roleLabel, roleRank, ROLE_RANK } from '../utils/squadOrder';
 import { computeOverEndSummaries } from '../utils/overSummary';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  ActivityIndicator, Share, Image, RefreshControl, Dimensions, Animated } from
+  ActivityIndicator, Share, Image, RefreshControl, Dimensions, Animated, Linking } from
 'react-native';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
@@ -20,6 +20,8 @@ import Svg, { Path, Circle, Line, Rect, Text as SvgText } from 'react-native-svg
 import { captureRef } from 'react-native-view-shot';
 import RNShare from 'react-native-share';
 import { matchLink } from '../utils/shareLinks';
+import { streamKind, STREAM_ICON, STREAM_NAME } from '../utils/streamLinks';
+import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
 import { onForegroundMessage } from '../services/push';
 import { haptic } from '../utils/haptics';
@@ -2174,6 +2176,17 @@ export default function ScorecardScreen({ route, navigation }) {
             </TouchableOpacity>
           }
           <Text style={styles.matchHeaderTitle} numberOfLines={1}>{t1Short} <Text style={styles.matchHeaderVs}>v</Text> {t2Short}</Text>
+          {/* The match's own stream (bring-your-own: the scorer pastes the link).
+              Opens in YouTube / Facebook — they publish no stream a native
+              player may embed, and their apps are what spectators already use. */}
+          {!!match?.streamUrl && /^https:\/\//.test(match.streamUrl) && (
+            <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Watch on ${STREAM_NAME[streamKind(match.streamUrl)]}`}
+              hitSlop={6} style={styles.watchBtn}
+              onPress={() => Linking.openURL(match.streamUrl).catch(() => showToast('Couldn’t open the stream', 'error'))}>
+              <Icon name={STREAM_ICON[streamKind(match.streamUrl)]} size={14} color={DS.white} />
+              <Text style={styles.watchBtnText}>{isLive ? 'WATCH LIVE' : 'WATCH'}</Text>
+            </TouchableOpacity>
+          )}
           {isLive
             ? <View style={styles.liveBadge}><View style={styles.liveBadgeDot} /><Text style={styles.liveBadgeText}>LIVE</Text></View>
             : <View style={{ width: 26 }} />}
@@ -2435,6 +2448,11 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   liveBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
   liveBadgeText: { fontSize: 10, fontWeight: '900', color: DS.live, letterSpacing: 0.6 },
+  watchBtn: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#E11D48',
+    borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
+  },
+  watchBtnText: { fontSize: 10, fontWeight: '900', color: DS.white, letterSpacing: 0.6 },
 
   // Match-center tab bar — icon + name on every tab.
   matchTabBar: { backgroundColor: DS.surface },

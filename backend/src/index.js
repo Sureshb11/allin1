@@ -36,6 +36,7 @@ import pincodeRoutes from './routes/pincodes.js';
 import historicalStatsRoutes from './routes/historicalStats.js';
 import shareRoutes from './routes/share.js';
 import paymentsRoutes from './routes/payments.js';
+import overlayRoutes from './routes/overlay.js';
 
 const app = express();
 // Live-scoring API: never serve 304s — RN's fetch surfaces the empty 304 body
@@ -116,6 +117,8 @@ app.use('/rummy', rummyRoutes);
 app.use('/sports', sportConfigRoutes);
 app.use('/feed', feedRoutes);
 app.use('/payments', paymentsRoutes);
+// OBS / encoder browser source: transparent score bar for a live stream.
+app.use('/overlay', overlayRoutes);
 app.use('/upload', uploadRoutes);
 app.use('/gallery', galleryRoutes);
 app.use('/pincodes', pincodeRoutes);

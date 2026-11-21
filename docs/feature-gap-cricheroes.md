@@ -53,7 +53,7 @@ reading this codebase.*
 
 | Feature | Local Legends | Notes |
 |---|---|---|
-| **Live stream from phone / OBS with score overlay** | ❌ | Large build (RTMP + overlay page) |
+| **Live stream from phone / OBS with score overlay** | 🟡 | OBS / encoder streaming with the overlay is done; streaming from the phone inside the app is not |
 | **AI match highlights** | ❌ | Depends on streaming/video capture |
 | Video Analysis | ❌ | Was fake (random numbers, no real upload). **Fixed 2026-11-20:** now an honest "coming soon" page linking to the real shot analysis; the backend no longer invents results |
 
@@ -98,7 +98,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 8 | ~~**Polls in the feed**~~ — **done 2026-11-21** (migration `post_polls` applied to Neon; API takes effect on deploy) | Cheap engagement | S–M |
 | 9 | ~~**Scorer leaderboard**~~ — **done 2026-11-21** (API takes effect on deploy) | Rewards the people who do the scoring work | M |
 | 10 | **Payments** — **built 2026-11-21, not yet live**: tournament entry fees go to the organiser and ground booking fees to the ground owner, both through Razorpay Route. Migration `route_payments` applied to Neon 2026-11-21. Before launch: add the Razorpay keys, have Route enabled on the account, and deploy the API. Pro subscriptions are still not charged; on iOS they would need Apple in-app purchase. | Business decision first: what's paid, which store billing | L |
-| 11 | **Live streaming with score overlay, then AI highlights** | CricHeroes' biggest differentiator, and the biggest build by far | L |
+| 11 | ~~**Live streaming with score overlay**~~ — **done 2026-11-21** as bring-your-own streaming: the scorer adds their YouTube/Facebook link (Watch live in the app and on the share page), and OBS loads the score overlay at `/overlay/<matchId>`. Migration `match_stream_url` applied; the API change goes live on deploy. In-app phone streaming and AI highlights are still open. | CricHeroes' biggest differentiator, and the biggest build by far | L |
 
 **Where `modern-web-guidance` becomes useful:** items 6 and 11 both need a small web
 surface (a public scorecard page, an OBS browser-source overlay). If we build those,

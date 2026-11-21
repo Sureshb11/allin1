@@ -11,6 +11,7 @@ import { computeAwards } from '../lib/mvp.js';
 import { persistMatchAwards, hasMatchAwards } from '../lib/awards.js';
 import { safeNotify, notifyUsers, notifyMatchLive, notifyMatchResult, pingMatchWatchers } from '../lib/notify.js';
 import { liveSummary } from '../lib/liveSummary.js';
+import { cleanStreamUrl, streamKind } from '../lib/streamLinks.js';
 import { canonicalVenue } from '../lib/venue.js';
 import { isBallFaced, isBowlerWicket, isLegalDelivery } from '../lib/deliveries.js';
 import { normaliseShot, shotOutcome, zoneFromAngle, shotLabel, zoneLabel } from '../lib/ballIntelligence.js';
@@ -1360,6 +1361,28 @@ router.get('/:id/live-state', async (req, res) => {
  * delivery of the match plus both full rosters. Fetch that when someone opens
  * a tab that needs it, not on a timer.
  */
+/**
+ * PATCH /:id/stream { url } — where this match is being streamed (null clears).
+ * Bring-your-own stream: the scorer or the match's creator pastes their own
+ * YouTube/Facebook link; spectators get "Watch live" and the encoder can load
+ * the score overlay at /overlay/:id. Any https link; nothing else.
+ */
+router.patch('/:id/stream', authMiddleware, async (req, res) => {
+  try {
+    const match = await prisma.match.findUnique({ where: { id: req.params.id }, select: { id: true, scorerId: true, createdBy: true } });
+    if (!match) return res.status(404).json({ error: 'Match not found' });
+    const uid = req.user.sub;
+    if (match.scorerId !== uid && match.createdBy !== uid) {
+      return res.status(403).json({ error: 'Only the scorer or whoever created the match can set its stream' });
+    }
+    const streamUrl = cleanStreamUrl(req.body?.url);
+    const saved = await prisma.match.update({ where: { id: match.id }, data: { streamUrl }, select: { id: true, streamUrl: true } });
+    res.json({ streamUrl: saved.streamUrl, kind: saved.streamUrl ? streamKind(saved.streamUrl) : null });
+  } catch (e) {
+    res.status(e.status || 500).json({ error: e.message });
+  }
+});
+
 router.get('/:id/live-summary', async (req, res) => {
   try {
     const summary = await liveSummary(req.params.id);

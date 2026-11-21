@@ -204,6 +204,13 @@ new columns, or the deployed API 500s until it lands.
   `RAZORPAY_WEBHOOK_SECRET`) mark a payment paid; `settle()` makes that safe to happen more than once.
   Amounts are in paise and INR only. The payee's share is the amount less `RAZORPAY_FEE_PERCENT` (2.36)
   plus `PLATFORM_FEE_PERCENT` (0). Never put card or UPI handling in the app itself.
+- Live streams are bring-your-own. The scorer or creator sets `Match.streamUrl` (https only, cleaned by
+  `lib/streamLinks.js`, set with `PATCH /matches/:id/stream`) from the scoring screen's *Live stream* sheet
+  (`components/StreamSheet.js`). Spectators get WATCH on the Scorecard header and on the share page.
+  `GET /overlay/:matchId` (`routes/overlay.js`) is a transparent score bar for OBS and other encoders to
+  use as a browser source; it polls `/live-summary`, so it shows exactly what the app shows. It takes no
+  token because it shows only public data. The fuller telecast design (pairing, the YouTube API) is still
+  parked in `docs/LIVE-TELECAST.md`.
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
   `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
   is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use

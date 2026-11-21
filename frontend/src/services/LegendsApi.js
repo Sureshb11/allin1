@@ -843,6 +843,16 @@ class LegendsApi {
 
   // Headline live score — small and cacheable. Poll this; fetch the full
   // scorecard only when a tab needs it.
+  // Bring-your-own stream link for a match (scorer / creator). null clears it.
+  async setMatchStream(matchId, url) {
+    try {
+      const json = await this.request(`/matches/${matchId}/stream`, { method: 'PATCH', body: { url: url || null } });
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   async getLiveSummary(matchId) {
     try {
       const json = await this.request(`/matches/${matchId}/live-summary`);

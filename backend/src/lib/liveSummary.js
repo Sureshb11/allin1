@@ -13,6 +13,8 @@
 
 import { prisma } from './prisma.js';
 import { isLegalDelivery, isBowlerWicket } from './deliveries.js';
+import { isSuperOverInning } from './superOver.js';
+import { streamKind } from './streamLinks.js';
 
 /** Overs as cricket writes them: 18.4 means eighteen overs and four balls. */
 function formatOvers(legalBalls) {
@@ -51,6 +53,7 @@ export async function liveSummary(matchId) {
     status: match.status,
     venue: match.venue,
     result: match.result,
+    stream: match.streamUrl ? { url: match.streamUrl, kind: streamKind(match.streamUrl) } : null,
     teams: { team1: match.team1, team2: match.team2 },
     updatedAt: new Date().toISOString(),
   };
@@ -92,15 +95,19 @@ export async function liveSummary(matchId) {
   });
 
   const current = summarised[summarised.length - 1];
-  const first = summarised[0];
+  const previous = summarised[summarised.length - 2] || null;
   const inn = current._inn;
   const balls = current._balls;
 
-  // Target/RRR only exist in the second innings, and only when the maximum
-  // overs are known — a match played "to a finish" has no required rate.
-  const isChase = current.inningNumber >= 2;
-  const target = isChase ? first.runs + 1 : null;
-  const maxBalls = match.overs ? match.overs * 6 : null;
+  // Target/RRR only exist in a chase, and RRR only when the maximum overs are
+  // known — a match played "to a finish" has no required rate. A Super Over
+  // (innings 101+) is its own one-over pair: 102 chases 101. A rain revision
+  // stores its own target and overs (Inning.targetScore / oversLimit).
+  const superOver = isSuperOverInning(current.inningNumber);
+  const isChase = superOver ? current.inningNumber % 2 === 0 : current.inningNumber >= 2;
+  const target = isChase ? (inn.targetScore ?? (previous ? previous.runs + 1 : null)) : null;
+  const maxOvers = superOver ? 1 : (inn.oversLimit || match.overs || null);
+  const maxBalls = maxOvers ? maxOvers * 6 : null;
   const ballsLeft = maxBalls ? Math.max(0, maxBalls - current.legalBalls) : null;
   const required = isChase && target != null ? Math.max(0, target - current.runs) : null;
   const requiredRunRate =
@@ -172,7 +179,9 @@ export async function liveSummary(matchId) {
       runs: current.runs,
       wickets: current.wickets,
       overs: current.overs,
-      maxOvers: match.overs,
+      maxOvers,
+      superOver,
+      revisedBy: inn.revisedBy || null,
       runRate: current.runRate,
       target,
       required,

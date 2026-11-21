@@ -241,6 +241,10 @@ model Match {
   // because a feature exists. Deliberately NOT a global setting: the same scorer
   // will want it for a club final and not for a Sunday friendly.
   ballIntelligenceEnabled Boolean            @default(false)
+  // Where this match is being streamed (a YouTube Live link, usually), set by
+  // its scorer or creator. The stream is the broadcaster's own; the app links
+  // to it and offers an OBS score overlay (GET /overlay/:id) to burn into it.
+  streamUrl               String?
   innings                 Inning[]
   team1                   Team?              @relation("team1", fields: [team1Id], references: [id])
   team2                   Team?              @relation("team2", fields: [team2Id], references: [id])

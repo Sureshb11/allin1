@@ -156,6 +156,7 @@ export function matchPage({ match, innings, url, tournamentName }) {
   </div>
   ${match.result ? `<div class="result">${esc(match.result)}</div>` : ''}
 </section>
+${/^https:\/\//.test(match.streamUrl || '') ? `<a class="cta" href="${esc(match.streamUrl)}" rel="noopener nofollow">${live ? '● Watch live' : 'Watch the stream'}</a>` : ''}
 ${cricket ? innings.map(inningsCard).join('') : ''}
 ${live ? '<p class="foot">Updates every 30 seconds.</p>' : ''}`;
 

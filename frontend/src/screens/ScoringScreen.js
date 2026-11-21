@@ -22,6 +22,7 @@ import { isBowlerWicket } from '../utils/cricketRules';
 import PlayerAvatar from "../components/PlayerAvatar";
 import { BRAND_NAME, BRAND_TAGLINE } from "../components/BrandLogo";
 import { matchLink } from '../utils/shareLinks';
+import StreamSheet from '../components/StreamSheet';
 import {
   resolveRunOut, resolveEnds, overRuns, isWicketChip, ballChip,
   DELIVERY, RUNS, END,
@@ -313,6 +314,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // not compute DLS (ICC-licensed software; see backend Inning.revisedBy).
   const [revision, setRevision] = useState({ oversLimit: null, revisedBy: null });
   const [rainOpen, setRainOpen] = useState(false);
+  const [streamOpen, setStreamOpen] = useState(false);   // bring-your-own stream link + overlay
   const [rainOvers, setRainOvers] = useState('');
   const [rainTarget, setRainTarget] = useState('');
   const [rainBusy, setRainBusy] = useState(false);
@@ -2147,6 +2149,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         }}
       />
       {renderRainSheet()}
+      <StreamSheet visible={streamOpen} matchId={matchData?.id} onClose={() => setStreamOpen(false)} />
       </>
     );
   }
@@ -3861,6 +3864,14 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
               <Text style={styles.settingText}>Share score</Text>
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
+            <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); setStreamOpen(true); }}>
+              <Icon name="access-point" size={20} color={DS.coral} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.settingTextNoFlex}>Live stream</Text>
+                <Text style={styles.settingHint}>Add your stream link · score overlay for OBS</Text>
+              </View>
+              <Icon name="chevron-right" size={18} color={DS.textMuted} />
+            </TouchableOpacity>
             {!matchComplete && !superOver && (
               <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); openRain(); }}>
                 <Icon name="weather-pouring" size={20} color={DS.blue} />
@@ -3972,6 +3983,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
 
       {/* ── Scores level: Super Over, tie, or it was a mis-tap ── */}
       {renderRainSheet()}
+      <StreamSheet visible={streamOpen} matchId={matchData?.id} onClose={() => setStreamOpen(false)} />
 
       <Modal visible={!!levelPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
