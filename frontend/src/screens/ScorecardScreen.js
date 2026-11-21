@@ -146,11 +146,45 @@ function latestBall(match) {
         if (b.isWicket) kind = 'wicket';
         else if (isSix(b)) kind = 'six';
         else if (offTheBat(b) && b.runs === 4) kind = 'four';
-        return { id: b.id, kind };
+        return { id: b.id, kind, ball: b, over: overs[o], inning: inns[i] };
       }
     }
   }
   return null;
+}
+
+// Words for the ball dock's callout: who did it, and whether it brought up a
+// fifty or a hundred. A milestone outranks the four/six that reached it — the
+// clip still plays, but "FIFTY" is the news.
+function describeBall(lb, nameById = {}) {
+  const b = lb?.ball;
+  if (!b) return {};
+  const batter = b.batter?.name || nameById[b.batterId] || null;
+  if (b.isWicket) {
+    const out = b.dismissedPlayerId ? (nameById[b.dismissedPlayerId] || (b.dismissedPlayerId === b.batterId ? batter : null)) : batter;
+    const how = formatDismissal(b.wicketType, b.wicketAssists, b.bowler?.name || lb.over?.bowler?.name, b.directHit);
+    return { detail: [out, how].filter(Boolean).join(' ') || null };   // "Rahul c Dev b Arun"
+  }
+  if (b.batterId && offTheBat(b) && b.runs > 0) {
+    // The batter's score up to and including this ball, not the innings total.
+    let runs = 0; let balls = 0; let reached = false;
+    (lb.inning?.oversData || []).forEach((ov) => (ov.balls || []).forEach((x) => {
+      if (reached || x.batterId !== b.batterId) { if (x === b || (b.id && x.id === b.id)) reached = true; return; }
+      if (offTheBat(x)) runs += x.runs;
+      if (isBallFaced(x)) balls += 1;
+      if (x === b || (b.id && x.id === b.id)) reached = true;
+    }));
+    const before = runs - b.runs;
+    const crossed = [50, 100, 150, 200].filter((m) => before < m && runs >= m).pop();
+    if (crossed) {
+      return {
+        title: crossed === 50 ? 'FIFTY' : crossed === 100 ? 'HUNDRED' : String(crossed),
+        detail: batter ? `${batter} · ${runs} (${balls})` : `${runs} (${balls})`,
+        tone: 'milestone',
+      };
+    }
+  }
+  return { detail: batter };
 }
 
 const AnimatedIcon = Animated.createAnimatedComponent(Icon);
@@ -2044,7 +2078,8 @@ export default function ScorecardScreen({ route, navigation }) {
       lastBallRef.current = lb.id;
       if (match.status === 'live') {
         // every delivery nudges the LiveBall
-        setBallEvent({ type: lb.kind || 'run', id: lb.id });
+        const squadNames = Object.fromEntries((match.squads || []).map((s) => [s.playerId, s.player?.name]));
+        setBallEvent({ type: lb.kind || 'run', id: lb.id, ...describeBall(lb, squadNames) });
         if (lb.kind === 'wicket') {
           // WICKET/FOUR/SIX: the spectator ball itself plays the matching keyed
           // clip in place (LiveBall handles the event) — no full-screen overlay.
@@ -2300,8 +2335,17 @@ export default function ScorecardScreen({ route, navigation }) {
     runs: liveInnings.totalRuns || 0,
     wkts: liveInnings.totalWickets || 0,
     overs: `${Math.floor(liveLegal / 6)}.${liveLegal % 6}`,
-    sub: chase && chase.need > 0 ? `Need ${chase.need} off ${chase.ballsLeft}` : null,
+    // Chasing: what's needed. Setting: the rate. Either way one short line.
+    sub: chase && chase.need > 0 ? `Need ${chase.need} off ${chase.ballsLeft}`
+      : !chase && liveLegal >= 6 ? `CRR ${(liveInnings.totalRuns / (liveLegal / 6)).toFixed(2)}` : null,
   } : null;
+  const dockOverLabel = (() => {
+    const ovs = liveInnings?.oversData || [];
+    const last = ovs[ovs.length - 1];
+    if (!last) return null;
+    const runs = (last.balls || []).reduce((n, b) => n + (b.runs || 0) + (b.extras || 0), 0);
+    return `OVER ${last.overNumber || ovs.length} · ${runs} RUN${runs === 1 ? '' : 'S'}`;
+  })();
   const dockOver = (() => {
     const ovs = liveInnings?.oversData || [];
     const last = ovs[ovs.length - 1];
@@ -2310,6 +2354,7 @@ export default function ScorecardScreen({ route, navigation }) {
       label: ballLabel(b).replace('+W', '').replace(/^0$/, '•') || '•',
       kind: b.isWicket ? 'wicket' : isSix(b) ? 'six' : isBoundary(b) ? 'four' : null,
       extra: NON_BALL_EXTRAS.includes(b.extraType),
+      dot: !b.isWicket && !b.extraType && !b.runs,
     }));
   })();
   const liveStatus = isLive && liveInnings && !chase && !match?.result && liveLegal > 0 ? {
@@ -2641,6 +2686,7 @@ export default function ScorecardScreen({ route, navigation }) {
           size={80}
           score={dockScore}
           thisOver={dockOver}
+          overLabel={dockOverLabel}
           onScorePress={() => setTab('live')}
           menuItems={[
             ...TABS.filter((t) => ['live', 'scorecard', 'overs', 'highlights'].includes(t.key))
