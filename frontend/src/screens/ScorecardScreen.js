@@ -1454,10 +1454,14 @@ function HighlightsTab({ match }) {const DS = useTheme().colors;const styles = u
 // ── LIVE tab: current-over box + reverse-chronological ball commentary ───────
 // "Updated 4s ago" — its own little clock, so the tick re-renders one line and
 // not the whole LIVE tab. A spectator's first question is "is this current?".
-function Freshness({ at }) {
+// Reads a ref, not a prop: the 6s poll stamps it on every successful check —
+// changed or not — and putting that in state would re-render the whole screen
+// each tick. This component re-reads it on its own 5s tick.
+function Freshness({ atRef }) {
   const DS = useTheme().colors; const styles = useThemedStyles(makeStyles);
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((n) => n + 1), 5000); return () => clearInterval(t); }, []);
+  const at = atRef?.current;
   if (!at) return null;
   const secs = Math.max(0, Math.round((Date.now() - at) / 1000));
   const label = secs < 5 ? 'just now' : secs < 60 ? `${secs - (secs % 5)}s ago` : `${Math.floor(secs / 60)}m ago`;
@@ -1476,7 +1480,7 @@ const COMMENTARY_FILTERS = [
   { id: 'overs', label: 'Overs' },
 ];
 
-function LiveTab({ innings, squads, totalOvers, status, onPlayer, updatedAt }) {const DS = useTheme().colors;
+function LiveTab({ innings, squads, totalOvers, status, onPlayer, checkedAtRef }) {const DS = useTheme().colors;
   const CK = cricketColors(DS);const styles = useThemedStyles(makeStyles);
   const [filter, setFilter] = useState('all');
   // The commentary is the heaviest thing on the tab; build it when the innings
@@ -1543,7 +1547,7 @@ function LiveTab({ innings, squads, totalOvers, status, onPlayer, updatedAt }) {
 
   return (
     <View style={{ gap: 12 }}>
-      {(status === 'live' || status === 'break') && <Freshness at={updatedAt} />}
+      {(status === 'live' || status === 'break') && <Freshness atRef={checkedAtRef} />}
 
       {innsBreak && (
         <View style={styles.breakCard}>
@@ -1958,13 +1962,14 @@ function MatchTab({ tab, active, onPress, onLayout, styles, DS }) {
 
 export default function ScorecardScreen({ route, navigation }) {
   const insets = useSafeAreaInsets();const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const C = useThemedStyles(makeControls);
+  const CK = cricketColors(DS);
   // `initialTab` lets a caller open this screen on a specific tab. Without it a
   // live match always lands on LIVE (see activeTab's fallback below), so the
   // Live screen's Scorecard tab — which now opens this screen instead of drawing
   // its own cut-down copy — would have dropped you on commentary.
   const { matchId, initialTab } = route.params || {};
   const [match, setMatch] = useState(null);
-  const [updatedAt, setUpdatedAt] = useState(null);   // last successful fetch, for "updated Xs ago"
+  const checkedAtRef = useRef(null);   // last successful check (full or cheap poll), for "updated Xs ago"
   const matchRef = useRef(null);   // latest match, so the live poll can read status without a state churn
   const liveSigRef = useRef('');   // last live-summary fingerprint; see the poll below
   const [loading, setLoading] = useState(true);
@@ -2094,7 +2099,7 @@ export default function ScorecardScreen({ route, navigation }) {
         // re-render on every tick and was freezing the live-watch screen.
         if (res.success) {
           setMatch((prev) => (matchSig(prev) === matchSig(res.data) ? prev : res.data));
-          setUpdatedAt(Date.now());
+          checkedAtRef.current = Date.now();
         }
       })
       .finally(() => setLoading(false));
@@ -2151,6 +2156,7 @@ export default function ScorecardScreen({ route, navigation }) {
         // events. This screen is cricket's today; that is not a reason to leave
         // a silent trap for the day it isn't.
         if (!res.success || !Array.isArray(res.data?.innings)) { loadScorecard(false); return; }
+        checkedAtRef.current = Date.now();   // a check that found nothing new is still fresh
         const sig = liveSigRef.current;
         liveSigRef.current = liveSig(res.data);
         if (sig !== liveSigRef.current) loadScorecard(false);
@@ -2278,6 +2284,39 @@ export default function ScorecardScreen({ route, navigation }) {
   // Split the win probability onto the two team columns (chasing team = chaseWin).
   const t1Win = chase ? (chase.teamName === t1 ? chase.chaseWin : 100 - chase.chaseWin) : 50;
   const t2Win = 100 - t1Win;
+  // Which side is batting right now, and the first-innings status line — the
+  // two things the top card answers before anything else is read.
+  const battingT1 = !!liveInnings && liveInnings.battingTeamId === match?.team1Id;
+  const battingT2 = !!liveInnings && liveInnings.battingTeamId === match?.team2Id;
+  const liveLegal = (liveInnings?.oversData || []).reduce((n, o) => n + (o.balls || []).filter((b) => !NON_BALL_EXTRAS.includes(b.extraType)).length, 0);
+  const liveLastBall = (() => {
+    const ovs = liveInnings?.oversData || [];
+    for (let i = ovs.length - 1; i >= 0; i--) { const bs = ovs[i].balls || []; if (bs.length) return bs[bs.length - 1]; }
+    return null;
+  })();
+  // The ball dock's capsule: batting side + score + overs, and this over's balls.
+  const dockScore = liveInnings ? {
+    team: (liveInnings.battingTeam?.shortName || liveInnings.battingTeam?.name || (battingT1 ? t1Short : t2Short) || '').toUpperCase().slice(0, 14),
+    runs: liveInnings.totalRuns || 0,
+    wkts: liveInnings.totalWickets || 0,
+    overs: `${Math.floor(liveLegal / 6)}.${liveLegal % 6}`,
+    sub: chase && chase.need > 0 ? `Need ${chase.need} off ${chase.ballsLeft}` : null,
+  } : null;
+  const dockOver = (() => {
+    const ovs = liveInnings?.oversData || [];
+    const last = ovs[ovs.length - 1];
+    if (!last) return [];
+    return (last.balls || []).map((b) => ({
+      label: ballLabel(b).replace('+W', '').replace(/^0$/, '•') || '•',
+      kind: b.isWicket ? 'wicket' : isSix(b) ? 'six' : isBoundary(b) ? 'four' : null,
+      extra: NON_BALL_EXTRAS.includes(b.extraType),
+    }));
+  })();
+  const liveStatus = isLive && liveInnings && !chase && !match?.result && liveLegal > 0 ? {
+    team: liveInnings.battingTeam?.name || (battingT1 ? t1 : t2),
+    overs: `${Math.floor(liveLegal / 6)}.${liveLegal % 6}${(liveInnings.oversLimit || match?.overs) ? ` / ${liveInnings.inningNumber > 100 ? 1 : (liveInnings.oversLimit || match.overs)}` : ''}`,
+    crr: (liveInnings.totalRuns / (liveLegal / 6)).toFixed(2),
+  } : null;
 
   // Keep the swipeable pager in sync with the active tab for the initial default
   // and tab-bar taps. Skip it while a finger swipe is driving the pager — issuing
@@ -2396,20 +2435,48 @@ export default function ScorecardScreen({ route, navigation }) {
             <View style={styles.liveScoreRow}>
               <View style={styles.scoreTeam}>
                 <HexAvatar size={34} color={DS.lime}><Text style={styles.scoreAvatarText}>{t1[0]}</Text></HexAvatar>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.scoreTeamName} numberOfLines={1}>{t1}</Text>
-                  <Text style={styles.scoreValue} numberOfLines={1}>{match.score1 || '—'}</Text>
+                <View style={[{ flex: 1 }, isLive && battingT2 && styles.scoreDim]}>
+                  <View style={styles.scoreNameRow}>
+                    {isLive && battingT1 && <View style={styles.battingDot} />}
+                    <Text style={[styles.scoreTeamName, isLive && battingT1 && styles.scoreTeamBatting]} numberOfLines={1}>{t1}</Text>
+                  </View>
+                  {match.score1
+                    ? <Text style={styles.scoreValue} numberOfLines={1}>{match.score1}</Text>
+                    : <Text style={[styles.scoreValue, isLive && styles.scoreYet]} numberOfLines={1}>{isLive && battingT2 ? 'Yet to bat' : '—'}</Text>}
                 </View>
               </View>
               <View style={styles.scoreVs}><Text style={styles.scoreVsText}>VS</Text></View>
               <View style={[styles.scoreTeam, styles.scoreTeamRight]}>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.scoreTeamName, { textAlign: 'right' }]} numberOfLines={1}>{t2}</Text>
-                  <Text style={[styles.scoreValue, styles.scoreValueRight]} numberOfLines={1}>{match.score2 || '—'}</Text>
+                <View style={[{ flex: 1 }, isLive && battingT1 && styles.scoreDim]}>
+                  <View style={[styles.scoreNameRow, { justifyContent: 'flex-end' }]}>
+                    <Text style={[styles.scoreTeamName, { textAlign: 'right' }, isLive && battingT2 && styles.scoreTeamBatting]} numberOfLines={1}>{t2}</Text>
+                    {isLive && battingT2 && <View style={styles.battingDot} />}
+                  </View>
+                  {match.score2
+                    ? <Text style={[styles.scoreValue, styles.scoreValueRight]} numberOfLines={1}>{match.score2}</Text>
+                    : <Text style={[styles.scoreValue, styles.scoreValueRight, isLive && styles.scoreYet]} numberOfLines={1}>{isLive && battingT1 ? 'Yet to bat' : '—'}</Text>}
                 </View>
                 <HexAvatar size={34} color={DS.blue}><Text style={styles.scoreAvatarText}>{t2[0]}</Text></HexAvatar>
               </View>
             </View>
+
+            {liveStatus &&
+              <View style={styles.liveStatusRow}>
+                <Text style={styles.liveStatusText} numberOfLines={1}>
+                  <Text style={styles.liveStatusStrong}>{liveStatus.team}</Text> batting · {liveStatus.overs} ov · CRR <Text style={styles.liveStatusStrong}>{liveStatus.crr}</Text>
+                </Text>
+                {liveLastBall && (
+                  <View style={[styles.lastBallPill,
+                    liveLastBall.isWicket && { backgroundColor: CK.wicket },
+                    !liveLastBall.isWicket && isSix(liveLastBall) && { backgroundColor: CK.six },
+                    !liveLastBall.isWicket && !isSix(liveLastBall) && isBoundary(liveLastBall) && { backgroundColor: CK.four }]}>
+                    <Text style={[styles.lastBallText, (liveLastBall.isWicket || isBoundary(liveLastBall)) && { color: DS.bg }]}>
+                      {ballLabel(liveLastBall)}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            }
 
             {chase && chase.need > 0 && !match.result &&
               <View style={styles.liveChaseWrap}>
@@ -2486,13 +2553,15 @@ export default function ScorecardScreen({ route, navigation }) {
               // for a live match and nothing else, so a finished scorecard
               // would otherwise end in ~90pt of space kept clear for something
               // that is not there.
-              contentContainerStyle={{ paddingTop: 12, paddingBottom: (isLive ? tabClear : 0) + 12 }}
+              // The score capsule reaches ~100pt up and the ball ~125pt, so keep
+              // at least that clear even where the tab bar reports less.
+              contentContainerStyle={{ paddingTop: 12, paddingBottom: (isLive ? Math.max(tabClear, 128) : 0) + 12 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}>
               {near && <>
               <View style={styles.body}>
                 {t.key === 'info' && <InfoTab match={match} />}
 
-                {t.key === 'live' && <LiveTab innings={liveInnings} squads={match.squads} totalOvers={match.overs} status={match.status} onPlayer={openPlayer} updatedAt={updatedAt} />}
+                {t.key === 'live' && <LiveTab innings={liveInnings} squads={match.squads} totalOvers={match.overs} status={match.status} onPlayer={openPlayer} checkedAtRef={checkedAtRef} />}
 
                 {/* Two innings, one at a time — a local view toggle, which is
                     what the shared segment is for. Was a private lime-filled
@@ -2570,8 +2639,17 @@ export default function ScorecardScreen({ route, navigation }) {
         <LiveBall
           event={ballEvent}
           size={80}
-          menuItems={TABS.filter((t) => ['live', 'scorecard', 'overs', 'highlights', 'info'].includes(t.key))
-            .map((t) => ({ key: t.key, icon: t.icon, label: t.label, onPress: () => setTab(t.key) }))}
+          score={dockScore}
+          thisOver={dockOver}
+          onScorePress={() => setTab('live')}
+          menuItems={[
+            ...TABS.filter((t) => ['live', 'scorecard', 'overs', 'highlights'].includes(t.key))
+              .map((t) => ({ key: t.key, icon: t.icon, label: t.label, onPress: () => setTab(t.key) })),
+            ...(match?.streamUrl && /^https:\/\//.test(match.streamUrl)
+              ? [{ key: 'watch', icon: STREAM_ICON[streamKind(match.streamUrl)], label: 'WATCH', onPress: () => Linking.openURL(match.streamUrl).catch(() => {}) }]
+              : []),
+            { key: 'share', icon: 'share-variant', label: 'SHARE', onPress: shareScorecard },
+          ]}
         />
       )}
     </View>);
@@ -2634,6 +2712,18 @@ const makeStyles = (DS) => StyleSheet.create({
   scoreAvatarText: { fontSize: 14, fontWeight: '900', color: '#ffffff' },
   scoreTeamName: { fontSize: 11, color: DS.textMuted, fontWeight: '700' },
   scoreValue: { fontSize: 19, fontWeight: '900', color: DS.lime, letterSpacing: -0.3 },
+  scoreNameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  scoreTeamBatting: { color: DS.textPrimary },
+  scoreDim: { opacity: 0.55 },
+  // "Yet to bat" is a status, not a score: smaller and grey so it doesn't
+  // read as loudly as the runs on the other side.
+  scoreYet: { fontSize: 14, fontWeight: '800', color: DS.textMuted, letterSpacing: 0, marginTop: 3 },
+  battingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: DS.live },
+  liveStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10 },
+  liveStatusText: { flex: 1, fontSize: 12, color: DS.textMuted, fontWeight: '600' },
+  liveStatusStrong: { color: DS.textPrimary, fontWeight: '900' },
+  lastBallPill: { minWidth: 26, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, backgroundColor: DS.surfaceHigh, alignItems: 'center' },
+  lastBallText: { fontSize: 11, fontWeight: '900', color: DS.textPrimary },
   scoreValueRight: { textAlign: 'right', color: DS.blue },
   scoreVs: { paddingHorizontal: 8 },
   scoreVsText: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
