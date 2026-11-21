@@ -228,7 +228,8 @@ new columns, or the deployed API 500s until it lands.
   `/end` logs `MatchStream.seconds` and disables the key; `GET` reports live / starting / replay. Free with limits:
   `STREAM_MAX_HOURS` (5), `STREAM_MONTHLY_LIMIT` (8 distinct matches per user per UTC month), replays kept
   `STREAM_REPLAY_DAYS` (30). Needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN` (Stream: Edit) and
-  `CLOUDFLARE_STREAM_CUSTOMER_CODE`; without them GO LIVE answers 503. Streaming to the scorer's own YouTube /
+  `CLOUDFLARE_STREAM_CUSTOMER_CODE`; without them GO LIVE answers 503. The `MatchStream` table (migration
+  `match_streams`) was applied to Neon on 2026-11-21. Streaming to the scorer's own YouTube /
   Facebook / custom RTMP (`utils/streamTargets.js`) is kept behind "Stream to your own channel instead". The bar is `components/ScoreBarOverlay.js` (fed by `/live-summary`),
   captured with view-shot and handed to the encoder (`native/LiveStreamer.js`). Native: iOS is a local pod,
   `ios/LocalPods/LiveStreamer` (HaishinKit 2.0.9 — the last CocoaPods release; Swift engine `LLStreamView` +
