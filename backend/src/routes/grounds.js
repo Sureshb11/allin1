@@ -903,6 +903,7 @@ router.post('/bookings/:id/status', authMiddleware, async (req, res) => {
     if (b.status === 'declined' && status === 'confirmed') {
       return res.status(409).json({ error: 'You declined this booking — ask them to book again.' });
     }
+    if (b.status === 'cancelled') return res.status(409).json({ error: 'The player cancelled this booking.' });
     const booking = await prisma.booking.update({ where: { id: b.id }, data: { status } });
     if (status === 'declined') {
       // Close any payment link still open so it can't be paid after the "no".
@@ -918,11 +919,75 @@ router.post('/bookings/:id/status', authMiddleware, async (req, res) => {
       message: status === 'confirmed'
         ? `${b.ground.name} — ${slotLabel(b.slot)}, ${fmtDay(b.date)} is yours.`
         : `${b.ground.name} can’t take your booking for ${slotLabel(b.slot)}, ${fmtDay(b.date)}.`,
-      data: { groundId: b.groundId },
+      data: { screen: 'MyBookings' },
     }));
     res.json({ booking });
   } catch (e) {
     if (e.name === 'ZodError') return res.status(400).json({ error: 'status must be confirmed or declined' });
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// ── BOOKER: MY BOOKINGS ────────────────────────────────────────────────────
+// The player's side: every ground they've booked, its state, and — for a
+// booking waiting on online payment — the way to pay it (payments.js).
+router.get('/bookings/mine', authMiddleware, async (req, res) => {
+  try {
+    const rows = await prisma.booking.findMany({
+      where: { userId: req.user.sub },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: 200,
+      include: { ground: { select: { id: true, name: true, city: true, address: true, phone: true, price: true } } },
+    });
+    const paid = rows.length
+      ? await prisma.payment.findMany({
+          where: { bookingId: { in: rows.map((b) => b.id) }, status: 'paid' },
+          select: { bookingId: true, amount: true, paidAt: true },
+        })
+      : [];
+    const paidBy = new Map(paid.map((p) => [p.bookingId, p]));
+    res.json({
+      bookings: rows.map((b) => ({
+        id: b.id, date: b.date, slot: b.slot, status: b.status, amount: b.amount, createdAt: b.createdAt,
+        ground: b.ground,
+        payment: paidBy.get(b.id) ? { amount: paidBy.get(b.id).amount, paidAt: paidBy.get(b.id).paidAt } : null,
+      })),
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// The booker calls it off. A paid booking is between them and the ground —
+// the refund goes through Razorpay, so it isn't a one-tap cancel here.
+router.post('/bookings/:id/cancel', authMiddleware, async (req, res) => {
+  try {
+    const b = await prisma.booking.findUnique({
+      where: { id: req.params.id },
+      include: { ground: { select: { name: true, ownerId: true, submittedById: true } } },
+    });
+    if (!b || b.userId !== req.user.sub) return res.status(404).json({ error: 'Booking not found' });
+    if (['cancelled', 'declined'].includes(b.status)) return res.json({ booking: b });
+    if (await prisma.payment.findFirst({ where: { bookingId: b.id, status: 'paid' }, select: { id: true } })) {
+      return res.status(409).json({ error: 'You paid for this online — call the ground to cancel and arrange the refund.' });
+    }
+    const booking = await prisma.booking.update({ where: { id: b.id }, data: { status: 'cancelled' } });
+    const open = await prisma.payment.findMany({ where: { bookingId: b.id, status: 'created' } });
+    for (const p of open) {
+      await cancelPaymentLink(p.linkId).catch(() => {});
+      await prisma.payment.update({ where: { id: p.id }, data: { status: 'cancelled' } });
+    }
+    const ownerId = groundOwnerId(b.ground);
+    if (ownerId && ownerId !== req.user.sub) {
+      await safeNotify(() => notifyUsers([ownerId], {
+        type: 'ground_booking',
+        title: 'Booking cancelled',
+        message: `${b.ground.name} — ${slotLabel(b.slot)}, ${fmtDay(b.date)} is free again.`,
+        data: { screen: 'OwnerBookings' },
+      }));
+    }
+    res.json({ booking });
+  } catch (e) {
     res.status(500).json({ error: e.message });
   }
 });

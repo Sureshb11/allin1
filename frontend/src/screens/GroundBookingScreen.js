@@ -22,6 +22,7 @@ import legendsApi from '../services/LegendsApi';
 
 import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { showToast } from '../components/Toast';
+import { HeaderAction } from '../components/ScreenHeader';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import { localISODate, fmtDate, fmtPrice, plural } from '../utils/format';
 const SLOT_ICONS = { Morning: 'weather-sunny', Afternoon: 'white-balance-sunny', Evening: 'weather-sunset' };
@@ -98,6 +99,7 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
       headerBackVisible: true,
       headerTitle: 'Ground Booking',
       headerSubtitle: `${fmtDate(new Date(), { weekday: true })} · ${plural(grounds.length, 'ground')}`,
+      headerRight: () => <HeaderAction icon="calendar-clock" accessibilityLabel="My bookings" onPress={() => navigation.navigate('MyBookings')} />,
     });
   }, [navigation, today, grounds.length]);
 
@@ -143,7 +145,7 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
               announceBookingPayment(await payThroughLink(() => legendsApi.payGroundBooking(res.data.id)));
             } else if (res.success) {
               // Not paid online: the owner confirms it themselves.
-              showToast('Your booking request has been sent to the ground.', 'success', 3400, { title: 'Booking requested' });
+              showToast('Sent to the ground — tap to see your bookings.', 'success', 3400, { title: 'Booking requested', onPress: () => navigation.navigate('MyBookings') });
             } else showToast(res.error || 'Please try again', 'error');
           } catch {showToast('Could not complete booking', 'error');}
         }

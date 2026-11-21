@@ -48,6 +48,7 @@ import TeamStatLeaderboardScreen from '../screens/TeamStatLeaderboardScreen';
 import ScorerBoardScreen from '../screens/ScorerBoardScreen';
 import PayoutSetupScreen from '../screens/PayoutSetupScreen';
 import OwnerBookingsScreen from '../screens/OwnerBookingsScreen';
+import MyBookingsScreen from '../screens/MyBookingsScreen';
 import CreateProductScreen from '../screens/CreateProductScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import TournamentsScreen from '../screens/TournamentsScreen';
@@ -395,6 +396,7 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
     <Stack.Screen name="ScorerBoard" component={ScorerBoardScreen} options={{ headerShown: true, headerTitle: 'Scorer board' }} />
     <Stack.Screen name="PayoutSetup" component={PayoutSetupScreen} options={{ headerShown: true, headerTitle: 'Receive payments' }} />
     <Stack.Screen name="OwnerBookings" component={OwnerBookingsScreen} options={{ headerShown: true, headerTitle: 'Bookings received' }} />
+    <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ headerShown: true, headerTitle: 'My bookings' }} />
     <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="GroundDetail" component={GroundDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="MatchInsights" component={MatchInsightsScreen} options={{ headerShown: false }} />

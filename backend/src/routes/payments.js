@@ -196,6 +196,7 @@ router.post('/ground-booking', authMiddleware, async (req, res) => {
     if (b.status === 'confirmed') return res.json({ payment: null, url: null, confirmed: true });
     const ownerId = groundOwnerId(b.ground);
     if (b.status === 'declined') return res.status(409).json({ error: 'The ground declined this booking.' });
+    if (b.status === 'cancelled') return res.status(409).json({ error: 'You cancelled this booking.' });
     if (!ownerId || !b.amount) return res.status(409).json({ error: 'This ground takes payment directly — your request has been sent.' });
     const existing = await prisma.payment.findFirst({ where: { purpose: 'ground_booking', bookingId, status: { in: ['paid', 'created'] } }, orderBy: { createdAt: 'desc' } });
     if (existing) {

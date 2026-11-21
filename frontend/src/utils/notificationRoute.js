@@ -27,6 +27,7 @@ export function routeForNotification(data = {}) {
   if (data.playerId)     return ['PlayerProfile', { playerId: data.playerId }];
   // Ground bookings: the owner lands on their bookings, the booker on the ground.
   if (data.screen === 'OwnerBookings') return ['OwnerBookings', undefined];
+  if (data.screen === 'MyBookings')    return ['MyBookings', undefined];
   if (data.groundId)     return ['GroundDetail', { id: data.groundId }];
   return ['Notification', undefined];
 }

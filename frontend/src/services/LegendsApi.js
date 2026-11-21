@@ -1055,6 +1055,25 @@ class LegendsApi {
     }
   }
 
+  // Grounds I've booked → [{ id, date, slot, status, amount, ground, payment }].
+  async getMyBookings() {
+    try {
+      const json = await this.request('/grounds/bookings/mine');
+      return { success: true, data: json.bookings || [] };
+    } catch (error) {
+      return { success: false, error: error.message, data: [] };
+    }
+  }
+
+  async cancelBooking(bookingId) {
+    try {
+      const json = await this.request(`/grounds/bookings/${encodeURIComponent(bookingId)}/cancel`, { method: 'POST' });
+      return { success: true, data: json.booking };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   // Bookings on the grounds I own → { grounds, bookings }.
   async getOwnerBookings() {
     try {

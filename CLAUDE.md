@@ -209,6 +209,10 @@ new columns, or the deployed API 500s until it lands.
   reading `ownerId` alone. The owner's screen is `OwnerBookingsScreen` (Explore → My grounds, or the ground's own
   page). It shows `GET /grounds/bookings/owner`, and Confirm / Decline call `POST /grounds/bookings/:id/status`.
   A booking paid online can't be declined; the refund has to go through Razorpay.
+  The booker's side is `MyBookingsScreen` (Explore → My bookings, the calendar button on Ground Booking, or the
+  toast after booking). It shows `GET /grounds/bookings/mine`, has **Pay** for `pending_payment` bookings and
+  Cancel (`POST /grounds/bookings/:id/cancel`, not allowed once paid online). Booking statuses: `requested`,
+  `pending_payment`, `confirmed`, `declined`, `cancelled`.
 - Live streams are bring-your-own. The scorer or creator sets `Match.streamUrl` (https only, cleaned by
   `lib/streamLinks.js`, set with `PATCH /matches/:id/stream`) from the scoring screen's *Live stream* sheet
   (`components/StreamSheet.js`). Spectators get WATCH on the Scorecard header and on the share page.

@@ -30,6 +30,7 @@ function statusOf(b, today) {
   if (b.payment) return { key: 'paid', label: `PAID ₹${fmtNumber(Math.round(b.payment.amount / 100))}`, tone: 'lime' };
   if (b.status === 'confirmed') return { key: 'confirmed', label: 'CONFIRMED', tone: 'lime' };
   if (b.status === 'declined') return { key: 'declined', label: 'DECLINED', tone: 'muted' };
+  if (b.status === 'cancelled') return { key: 'cancelled', label: 'CANCELLED', tone: 'muted' };
   if (dayKey(b.date) < today) return { key: 'lapsed', label: 'NOT ANSWERED', tone: 'muted' };
   if (b.status === 'pending_payment') return { key: 'awaiting', label: 'AWAITING PAYMENT', tone: 'amber' };
   return { key: 'requested', label: 'NEEDS YOUR OK', tone: 'coral' };
@@ -68,8 +69,9 @@ export default function OwnerBookingsScreen({ navigation }) {
   const rows = useMemo(() => {
     const list = withStatus.filter((b) => {
       if (filter === 'todo') return ['requested', 'awaiting'].includes(b.st.key);
-      if (filter === 'upcoming') return dayKey(b.date) >= today && b.st.key !== 'declined';
-      return dayKey(b.date) < today || b.st.key === 'declined';
+      const off = b.st.key === 'declined' || b.st.key === 'cancelled';
+      if (filter === 'upcoming') return dayKey(b.date) >= today && !off;
+      return dayKey(b.date) < today || off;
     });
     // Soonest first for what's coming; most recent first for history.
     return filter === 'past' ? list : [...list].sort((a, b) => new Date(a.date) - new Date(b.date));

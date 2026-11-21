@@ -149,7 +149,7 @@ export default function GroundDetailScreen({ route, navigation }) {
     setSubmittingBooking(false);
     if (res.success) {
       setBookingModalVisible(false);
-      showToast('Your booking request has been sent to the ground admin.', 'success', 3400, { title: 'Booking Requested' });
+      showToast('Sent to the ground — tap to see your bookings.', 'success', 3400, { title: 'Booking requested', onPress: () => navigation.navigate('MyBookings') });
     } else {
       showToast(res.error || 'Failed to book ground', 'error');
     }
