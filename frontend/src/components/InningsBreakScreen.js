@@ -34,7 +34,7 @@ function Figure({ label, value, sub }) {
   );
 }
 
-export default function InningsBreakScreen({ data, matchId, venue, onContinue, onHandedOver, onResumeFirst }) {
+export default function InningsBreakScreen({ data, matchId, venue, onContinue, onHandedOver, onResumeFirst, onRevise }) {
   const DS = useTheme().colors;
   const s = useThemedStyles(makeStyles);
   const C = useThemedStyles(makeControls);
@@ -128,8 +128,18 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
           <Icon name="target" size={18} color={CONTROL.onGreen} />
           <Text style={s.targetTxt}>
             {data.bowlingTeam} need <Text style={s.targetNum}>{data.target}</Text> to win{data.superOver ? ' the Super Over' : ''}
+            {data.revisedOvers ? ` from ${data.revisedOvers} over${data.revisedOvers === 1 ? '' : 's'}` : ''}{data.revisedBy ? ` (${data.revisedBy})` : ''}
           </Text>
         </View>
+        {/* Rain took overs: the chase's revised target is set here, before the
+            openers walk out, from the official DLS calculator. */}
+        {!!onRevise && (
+          <TouchableOpacity onPress={onRevise} style={s.reviseRow} accessibilityRole="button">
+            <Icon name="weather-pouring" size={16} color={DS.textMuted} />
+            <Text style={s.reviseTxt}>{data.revisedBy ? 'Rain again? Cut the chase’s overs' : 'Rain cut the overs? Set the chase’s overs'}</Text>
+            <Icon name="chevron-right" size={16} color={DS.textMuted} />
+          </TouchableOpacity>
+        )}
 
         {data.batters.length > 0 && (
           <View style={C.card}>
@@ -279,6 +289,8 @@ const makeStyles = (DS) => {
   },
   targetTxt: { fontSize: 14, fontWeight: '700', color: CONTROL.onGreen, flexShrink: 1 },
   targetNum: { fontSize: 17, fontWeight: '900' },
+  reviseRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4, marginTop: -4, marginBottom: 8 },
+  reviseTxt: { flex: 1, fontSize: 13, fontWeight: '700', color: DS.textMuted },
 
   figureRow: { flexDirection: 'row', gap: 8 },
   figure: { flex: 1, gap: 2 },

@@ -479,6 +479,8 @@ function computeChase(innings, totalOvers, squadSize = 11) {
   if (!innings || !innings.targetScore || !(innings.inningNumber === 2 || isSuperOverChase(innings))) return null;
   // A Super Over chase is one over and two wickets.
   if (isSuperOverChase(innings)) { totalOvers = 1; squadSize = 3; }
+  // Rain: the chase may have been cut to fewer overs than the match.
+  else if (innings.oversLimit) totalOvers = innings.oversLimit;
   const target = innings.targetScore;
   const need = Math.max(0, target - innings.totalRuns);
   let legal = 0;
@@ -950,6 +952,14 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
             <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color={DS.textMuted} style={{ marginLeft: 'auto' }} />
           }
         </View>
+        {/* Rain: say what this innings was actually up against. */}
+        {(innings.oversLimit || innings.revisedBy) && (
+          <Text style={styles.rainNote}>
+            {innings.revisedBy && innings.targetScore
+              ? `Target revised to ${innings.targetScore}${innings.oversLimit ? ` from ${innings.oversLimit} over${innings.oversLimit === 1 ? '' : 's'}` : ''} (${innings.revisedBy})`
+              : `Reduced to ${innings.oversLimit} over${innings.oversLimit === 1 ? '' : 's'} (rain)`}
+          </Text>
+        )}
       </Header>
 
       {expanded &&
@@ -2483,6 +2493,7 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 8
   },
   inningsScore: { fontSize: 26, fontWeight: '900', color: DS.textPrimary },
+  rainNote: { fontSize: 12, fontWeight: '700', color: DS.textMuted, paddingHorizontal: 16, paddingBottom: 8 },
   inningsOvers: { fontSize: 12, color: DS.textMuted },
 
   // Table

@@ -117,7 +117,8 @@ function inningsCard(inn) {
     <td class="b">${esc(w.name)}</td><td>${esc(w.overs)}</td><td>${w.runs}</td><td class="b">${w.wickets}</td><td>${w.econ ?? '–'}</td></tr>`).join('');
   return `<section class="card">
   <div class="inn-head"><span class="t">${esc(inningsLabel(inn))}</span><span class="s">${inn.runs}/${inn.wickets} <span class="muted small">(${esc(inn.overs)})</span></span></div>
-  ${inn.target ? `<p class="muted small" style="margin:0 0 8px">Target ${inn.target}</p>` : ''}
+  ${inn.target ? `<p class="muted small" style="margin:0 0 8px">${inn.revisedBy ? 'Revised target' : 'Target'} ${inn.target}${inn.oversLimit ? ` from ${inn.oversLimit} over${inn.oversLimit === 1 ? '' : 's'}` : ''}${inn.revisedBy ? ` (${esc(inn.revisedBy)})` : ''}</p>`
+    : inn.oversLimit ? `<p class="muted small" style="margin:0 0 8px">Reduced to ${inn.oversLimit} over${inn.oversLimit === 1 ? '' : 's'} (rain)</p>` : ''}
   ${batting ? `<div class="scroll"><table><thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead><tbody>${batting}</tbody></table></div>
   <p class="muted small" style="margin:8px 0 12px">Extras ${inn.extras}</p>` : ''}
   ${bowling ? `<div class="scroll"><table><thead><tr><th>Bowler</th><th>O</th><th>R</th><th>W</th><th>Econ</th></tr></thead><tbody>${bowling}</tbody></table></div>` : ''}

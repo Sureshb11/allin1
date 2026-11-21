@@ -2,7 +2,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useSt
 import {
   View, Text, Image, StyleSheet, TouchableOpacity, ScrollView,
   Alert, Modal, Share, StatusBar, Dimensions, BackHandler,
-  Animated, PanResponder, Platform } from
+  Animated, PanResponder, Platform, TextInput, KeyboardAvoidingView } from
 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -307,6 +307,15 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   const [transferPrompt, setTransferPrompt] = useState(false);   // transfer-scorer sheet
   const [transferCandidates, setTransferCandidates] = useState([]);
   const [endPrompt, setEndPrompt] = useState(false);       // reason picker before ending innings/match
+  // Rain. `revision` is THIS innings' cut: the overs it was reduced to and
+  // whether its target came from a rain rule ("DLS"). The app records the
+  // revised target the scorer gets from the official ICC calculator — it does
+  // not compute DLS (ICC-licensed software; see backend Inning.revisedBy).
+  const [revision, setRevision] = useState({ oversLimit: null, revisedBy: null });
+  const [rainOpen, setRainOpen] = useState(false);
+  const [rainOvers, setRainOvers] = useState('');
+  const [rainTarget, setRainTarget] = useState('');
+  const [rainBusy, setRainBusy] = useState(false);
   // Undo: snapshot of everything a ball mutates, pushed before each delivery.
   const [history, setHistory] = useState([]);
   const [undoing, setUndoing] = useState(false);
@@ -486,6 +495,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       setIsInnings2(!!d.isInnings2);
       setSuperOver(d.superOver ? { ...d.superOver, levelScore: d.levelScore } : null);
       if (d.isInnings2 && d.target) setFirstInningsScore({ runs: d.target - 1, wickets: 0, overs: 0 });
+      setRevision({ oversLimit: d.oversLimit || null, revisedBy: d.revisedBy || null });
       setCurrentScore({ runs: d.totalRuns, wickets: d.wickets, overs: d.completedOvers, balls: d.ballInOver });
       // Partnership isn't persisted ball-by-ball; anchor it to the rebuilt total so
       // it reads 0 (0) now and grows from here. Self-corrects on the next wicket.
@@ -627,7 +637,11 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     };
     return [tail(a, ca), tail(b, cb)];
   };
-  const totalOvers = superOver ? 1 : (parseInt(matchData.overs, 10) || 20);   // a Super Over is one over
+  const matchOvers = parseInt(matchData.overs, 10) || 20;
+  // A Super Over is one over; rain can cut an innings short of the match's overs.
+  const totalOvers = superOver ? 1 : (revision.oversLimit || matchOvers);
+  // Results decided against a rain-revised target say so, as ICC results do.
+  const dlsTag = isInnings2 && !superOver && revision.revisedBy ? ` (${revision.revisedBy})` : '';
   // How far back Undo can reach. The old cap of 50 snapshots couldn't wind back
   // a whole innings — a T20 is 120+ deliveries — so a scorer who spotted a
   // mistake early had no way to reach it. History is cleared at the innings
@@ -801,7 +815,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     if (newScore.runs >= target) {
       if (superOver) { endMatch(superOverResult(battingTeamName), newScore); return true; }
       const wRemain = Math.max(0, allOutAt - newScore.wickets);
-      endMatch(`${battingTeamName} won by ${wRemain} wicket${wRemain !== 1 ? 's' : ''}`, newScore);
+      endMatch(`${battingTeamName} won by ${wRemain} wicket${wRemain !== 1 ? 's' : ''}${dlsTag}`, newScore);
       return true;
     }
     if (newScore.wickets >= allOutAt || newScore.overs >= totalOvers && newScore.balls === 0) {
@@ -809,7 +823,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       // Level: offer a Super Over rather than ending it as a tie on the spot.
       if (diff === 0) { scoresLevel(newScore); return true; }
       if (superOver) { endMatch(superOverResult(bowlingTeamName), newScore); return true; }
-      endMatch(`${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}`, newScore);
+      endMatch(`${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}${dlsTag}`, newScore);
       return true;
     }
     return false;
@@ -853,6 +867,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     setSuperOver({ round, leg: 1, levelScore: level });
     setIsInnings2(false);
     setFirstInningsScore({ runs: 0, wickets: 0, overs: 0 });
+    setRevision({ oversLimit: null, revisedBy: null });
     setCurrentInningId(inn.data.id);
     setCurrentScore({ runs: 0, wickets: 0, overs: 0, balls: 0 });
     setCurrentOver([]); setLastOverBalls([]); setBallCount(0); setHistory([]); setOverComplete(null);
@@ -1445,6 +1460,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     setIsInnings2(false);
     if (superOver) setSuperOver((so) => ({ ...so, leg: 1 }));
     setCurrentInningId(snap.inningId);
+    setRevision(snap.revision || { oversLimit: null, revisedBy: null });
     setCurrentScore(snap.score);
     setCurrentOver(snap.currentOver); setLastOverBalls(snap.lastOverBalls);
     setBallCount(snap.ballCount); setHistory(snap.history); setOverComplete(snap.overComplete);
@@ -1525,12 +1541,19 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         battingXI, bowlingXI, keeperId,
         striker: L.striker, nonStriker: L.nonStriker, currentBowler: L.currentBowler,
         milestones: copyMilestones(),
+        revision,
       };
       setFirstInningsScore(score);
       const s1 = `${score.runs}/${score.wickets} (${score.overs}.${score.balls})`;
       // battingTeamId is still the 1st-innings batting side here (the swap is below).
       // A Super Over's first leg isn't the match's score — the card keeps that.
       if (!superOver) await legendsApi.updateMatch(matchData.id, { [summaryFieldFor(battingTeamId)]: s1 });
+      // Rain ended the 1st innings with overs still to come: log it, so the
+      // chase's D/L target compensates for what was lost.
+      const ballsUsed = score.overs * 6 + score.balls;
+      if (!superOver && reason === 'Rain / interruption' && ballsUsed < totalOvers * 6 && score.wickets < allOutAt) {
+        await legendsApi.reviseInnings(matchData.id, currentInningId, { terminate: true });
+      }
       const inn = await legendsApi.createInning(matchData.id, {
         battingTeamId: bowlingTeamId, bowlingTeamId: battingTeamId, targetScore: score.runs + 1,
         ...(superOver && { superOver: true }),
@@ -1549,6 +1572,13 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       setIsInnings2(true);
       if (superOver) setSuperOver((so) => ({ ...so, leg: 2 }));
       setCurrentInningId(inn.data.id);
+      // The chase starts with the full overs. If rain touched the 1st innings
+      // the server has already set a D/L target on it — take that, not runs + 1.
+      setRevision({ oversLimit: null, revisedBy: inn.data.revisedBy || null });
+      if (inn.data.revisedBy && inn.data.targetScore) {
+        setFirstInningsScore((prev) => ({ ...prev, runs: inn.data.targetScore - 1 }));
+        setInningsBreak((b) => (b ? { ...b, target: inn.data.targetScore, revisedBy: inn.data.revisedBy } : b));
+      }
       setCurrentScore({ runs: 0, wickets: 0, overs: 0, balls: 0 });
       setCurrentOver([]); setLastOverBalls([]); setBallCount(0); setHistory([]); setOverComplete(null);
       // A shot prompt left over from the first innings must not surface against
@@ -1576,11 +1606,11 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         // Wickets in hand from the real batting depth, as checkWinCondition does
         // (this read 10 − wickets, wrong for any XI that isn't eleven).
         const wr = Math.max(0, allOutAt - score.wickets);
-        result = superOver ? superOverResult(battingTeamName) : `${battingTeamName} won by ${wr} wicket${wr !== 1 ? 's' : ''}`;
+        result = superOver ? superOverResult(battingTeamName) : `${battingTeamName} won by ${wr} wicket${wr !== 1 ? 's' : ''}${dlsTag}`;
       } else {
         const diff = target - 1 - score.runs;
         if (diff === 0) { scoresLevel(score); return; }
-        result = superOver ? superOverResult(bowlingTeamName) : `${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}`;
+        result = superOver ? superOverResult(bowlingTeamName) : `${bowlingTeamName} won by ${diff} run${diff !== 1 ? 's' : ''}${dlsTag}`;
       }
       endMatch(result, score);
     }
@@ -1679,6 +1709,145 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     const usedIds = [striker?.id, nonStriker?.id, ...outBatters].filter(Boolean);
     return battingXI.filter((p) => !usedIds.includes(p.id));
   };
+
+  // ── Rain ─────────────────────────────────────────────────────────────────
+  // Cut overs; in a chase the server recomputes the target with the D/L
+  // Standard Edition (backend lib/dlStandard.js) from every stoppage logged.
+  // A target typed in from the official ICC DLS calculator overrides it.
+  // Opened from the settings sheet or the innings break. A target revised to at
+  // or below the score already made ends the chase there and then.
+  const openRain = () => {
+    setRainOvers(String(totalOvers));
+    setRainTarget('');
+    setRainOpen(true);
+  };
+
+  // Apply a revision the server sent back: overs, target, and the label.
+  const applyRevision = (inn, { atBreak } = {}) => {
+    const by = inn?.revisedBy || null;
+    setRevision({ oversLimit: inn?.oversLimit || null, revisedBy: by });
+    if (isInnings2 && inn?.targetScore) setFirstInningsScore((prev) => ({ ...prev, runs: inn.targetScore - 1 }));
+    if (atBreak) {
+      setInningsBreak((b) => (b ? {
+        ...b, target: inn?.targetScore || b.target,
+        revisedOvers: inn?.oversLimit || b.revisedOvers || null, revisedBy: by,
+      } : b));
+    }
+  };
+
+  const saveRain = async () => {
+    const overs = parseInt(rainOvers, 10);
+    const override = isInnings2 ? parseInt(rainTarget, 10) : NaN;
+    const body = {};
+    if (overs && overs !== totalOvers) body.oversLimit = overs;
+    if (isInnings2 && override > 0) body.targetScore = override;
+    if (!Object.keys(body).length) { setRainOpen(false); return; }
+    if (body.oversLimit != null && body.oversLimit * 6 <= ballsBowled) {
+      showToast(`${overStr} overs are already bowled — to stop here, end the innings instead.`, 'error');
+      return;
+    }
+    setRainBusy(true);
+    const res = await legendsApi.reviseInnings(matchData.id, currentInningId, body);
+    setRainBusy(false);
+    if (!res.success) { showToast(res.error || 'Couldn’t save the revision.', 'error'); return; }
+    const inn = res.data || {};
+    applyRevision(inn, { atBreak: !!inningsBreak });
+    setRainOpen(false);
+    haptic.success();
+    const newOvers = inn.oversLimit || totalOvers;
+    const ov = `${newOvers} over${newOvers === 1 ? '' : 's'}`;
+    showToast(isInnings2
+      ? `Target ${inn.targetScore ?? target} from ${ov}${inn.revisedBy ? ` (${inn.revisedBy})` : ''}`
+      : `Innings cut to ${ov}`, 'success');
+    // Revised down to a score already reached: the chase is won on the spot.
+    if (isInnings2 && !inningsBreak && inn.targetScore && currentScore.runs >= inn.targetScore) {
+      const wr = Math.max(0, allOutAt - currentScore.wickets);
+      endMatch(`${battingTeamName} won by ${wr} wicket${wr !== 1 ? 's' : ''}${inn.revisedBy ? ` (${inn.revisedBy})` : ''}`, currentScore);
+    }
+  };
+
+  // Rain ended the chase for good: decide it on the D/L par score, as ICC
+  // playing conditions do — above par wins, level ties, below loses, and the
+  // margin is in runs either way. The server prices it from the stoppage log.
+  const endOnPar = async () => {
+    setRainBusy(true);
+    const res = await legendsApi.getDlPar(matchData.id);
+    setRainBusy(false);
+    if (!res.success || res.data?.par == null) { showToast(res.error || 'Couldn’t work out the par score.', 'error'); return; }
+    const par = res.data.par;
+    const s = currentScore.runs;
+    const runs = (n) => `${n} run${n !== 1 ? 's' : ''}`;
+    const result = s > par ? `${battingTeamName} won by ${runs(s - par)} (D/L)`
+      : s === par ? 'Match tied (D/L)'
+      : `${bowlingTeamName} won by ${runs(par - s)} (D/L)`;
+    Alert.alert('End the match on the D/L par?', `${battingTeamName} ${s}/${currentScore.wickets} against a par of ${par}.\n\n${result}`, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'End match', style: 'destructive', onPress: async () => {
+          setRainOpen(false);
+          // Log the abandonment on the innings, so the record shows why.
+          await legendsApi.reviseInnings(matchData.id, currentInningId, { terminate: true });
+          endMatch(result, currentScore);
+        },
+      },
+    ]);
+  };
+
+  const renderRainSheet = () => (
+    <Modal visible={rainOpen} transparent animationType="slide" onRequestClose={() => setRainOpen(false)}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalSheet}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.modalTitle}>{isInnings2 ? 'Rain: revise the chase' : 'Rain: overs lost'}</Text>
+            <Text style={[styles.modalSub, { fontSize: 13 }]}>
+              {isInnings2
+                ? 'Enter the overs left. The revised target is worked out for you with the D/L Standard Edition.'
+                : `Cut ${battingTeamName}’s innings. ${bowlingTeamName}’s target is worked out with D/L at the break.`}
+            </Text>
+
+            <Text style={styles.rainLabel}>Overs for this innings</Text>
+            <TextInput style={styles.rainInput} value={rainOvers} onChangeText={(v) => setRainOvers(v.replace(/[^0-9]/g, ''))}
+              keyboardType="number-pad" maxLength={3} editable={!rainBusy}
+              placeholder={String(totalOvers)} placeholderTextColor={DS.textMuted} />
+            <Text style={styles.rainHint}>{overStr} bowled · was {totalOvers}{totalOvers !== matchOvers ? ` (match: ${matchOvers})` : ''}</Text>
+
+            {isInnings2 && (
+              <>
+                <Text style={styles.rainLabel}>Use a different target <Text style={styles.rainHint}>(optional)</Text></Text>
+                <TextInput style={styles.rainInput} value={rainTarget} onChangeText={(v) => setRainTarget(v.replace(/[^0-9]/g, ''))}
+                  keyboardType="number-pad" maxLength={4} editable={!rainBusy}
+                  placeholder="Leave blank to calculate" placeholderTextColor={DS.textMuted} />
+                <Text style={styles.rainHint}>
+                  Currently {target}{revision.revisedBy ? ` (${revision.revisedBy})` : ''}. Only fill this in if your league uses the official ICC DLS calculator.
+                </Text>
+              </>
+            )}
+
+            <TouchableOpacity style={[styles.confirmBtn, { backgroundColor: DS.lime, opacity: rainBusy ? 0.6 : 1 }]}
+              onPress={saveRain} disabled={rainBusy} accessibilityRole="button">
+              <Text style={[styles.confirmBtnText, { color: DS.onLime }]}>{rainBusy ? 'Working it out…' : 'Save'}</Text>
+            </TouchableOpacity>
+
+            {isInnings2 && !inningsBreak && ballsBowled > 0 && (
+              <View style={styles.rainParBox}>
+                <Text style={styles.rainLabel}>Rain ended the match?</Text>
+                <Text style={styles.rainHint}>Decide it on the D/L par score at this point: above par wins, level ties, below loses.</Text>
+                <TouchableOpacity style={[styles.rainParBtn, { paddingVertical: 12, marginTop: 8 }]} onPress={endOnPar}
+                  disabled={rainBusy} accessibilityRole="button">
+                  <Text style={styles.rainParBtnTxt}>Work out the par and end the match</Text>
+                </TouchableOpacity>
+              </View>
+            )}
+
+            <TouchableOpacity style={styles.modalClose} onPress={() => setRainOpen(false)}>
+              <Text style={styles.modalCloseText}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
 
   const shareScore = async () => {
     // The link is a live scorecard page that refreshes itself, so whoever gets
@@ -1958,10 +2127,12 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // Continue and carries on.
   if (inningsBreak) {
     return (
+      <>
       <InningsBreakScreen
         data={inningsBreak}
         matchId={matchData?.id}
         venue={matchData?.venue}
+        onRevise={inningsBreak.superOver ? undefined : openRain}
         onContinue={() => setInningsBreak(null)}
         onResumeFirst={resumeFirstInnings}
         onHandedOver={(name) => {
@@ -1975,6 +2146,8 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
           );
         }}
       />
+      {renderRainSheet()}
+      </>
     );
   }
 
@@ -3688,6 +3861,20 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
               <Text style={styles.settingText}>Share score</Text>
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
+            {!matchComplete && !superOver && (
+              <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); openRain(); }}>
+                <Icon name="weather-pouring" size={20} color={DS.blue} />
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.settingTextNoFlex}>Rain: overs lost</Text>
+                  <Text style={styles.settingHint}>
+                    {isInnings2
+                      ? (revision.revisedBy ? `Target ${target} from ${totalOvers} over${totalOvers === 1 ? '' : 's'} (${revision.revisedBy})` : 'Cut overs — target worked out with D/L')
+                      : (revision.oversLimit ? `Cut to ${totalOvers} over${totalOvers === 1 ? '' : 's'}` : 'Cut this innings short')}
+                  </Text>
+                </View>
+                <Icon name="chevron-right" size={18} color={DS.textMuted} />
+              </TouchableOpacity>
+            )}
             {!matchComplete && (
               <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); openTransferScorer(); }}>
                 <Icon name="account-switch" size={20} color={DS.blue} />
@@ -3784,6 +3971,8 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       </Modal>
 
       {/* ── Scores level: Super Over, tie, or it was a mis-tap ── */}
+      {renderRainSheet()}
+
       <Modal visible={!!levelPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
@@ -4213,6 +4402,12 @@ const makeStyles = (DS) => {
   modalHandle: { width: 40, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, marginBottom: 6, textAlign: 'center' },
   modalSub: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginBottom: 14, textAlign: 'center' },
+  rainLabel: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3, marginTop: 6 },
+  rainInput: { marginTop: 6, borderWidth: 1, borderColor: DS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 18, fontWeight: '800', color: DS.textPrimary, backgroundColor: DS.surfaceHigh },
+  rainHint: { fontSize: 12, color: DS.textMuted, marginTop: 4, marginBottom: 8 },
+  rainParBox: { marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: DS.border },
+  rainParBtn: { paddingHorizontal: 16, borderRadius: 12, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
+  rainParBtnTxt: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
   dropRunsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14, justifyContent: 'center' },
   dropRunBtn: {
     width: 62, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center',

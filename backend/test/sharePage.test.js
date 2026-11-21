@@ -59,3 +59,10 @@ test('user text is escaped everywhere it lands', () => {
   assert.ok(!html.includes('<script>'), 'no raw script tag');
   assert.ok(html.includes('&lt;script&gt;'));
 });
+
+test('a rain-revised chase says so on the share page', async () => {
+  const inn = summariseInnings({ inningNumber: 2, totalRuns: 80, totalWickets: 2, targetScore: 121, oversLimit: 15, revisedBy: 'DLS', oversData: [] });
+  assert.equal(inn.oversLimit, 15);
+  const html = matchPage({ match: { id: 'm2', status: 'completed', result: 'B won by 8 wickets (DLS)', team1: { name: 'A' }, team2: { name: 'B' }, sport: 'cricket' }, innings: [inn], url: 'x' });
+  assert.ok(html.includes('Revised target 121 from 15 overs (DLS)'));
+});

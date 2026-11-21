@@ -301,6 +301,18 @@ model Inning {
   totalWickets    Int     @default(0)
   extras          Json?
   totalOvers      Float   @default(0)
+  // Rain rules. `oversLimit` is what this innings was cut to when weather took
+  // overs (null = the match's own overs). `revisedBy` names the rule that set
+  // targetScore when it isn't simply the first innings + 1: "D/L" when the app
+  // computed it (D/L Standard Edition, lib/dlStandard.js), "DLS" when the
+  // scorer typed one in from the official ICC calculator.
+  oversLimit      Int?
+  revisedBy       String?
+  // Stoppages: { events: [{ balls, wickets, fromBalls, toBalls }] } — legal
+  // balls bowled and wickets down when weather stopped play, and the balls
+  // allotted before and after. The D/L Standard Edition target is computed
+  // from these (lib/dlStandard.js); an innings ended by rain has toBalls = balls.
+  rain            Json?
   currentBowlerId String?
   nonStrikerId    String?
   strikerId       String?

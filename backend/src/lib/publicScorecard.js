@@ -83,6 +83,9 @@ export function summariseInnings(inn) {
     overs: legal ? oversNotation(legal) : String(inn.totalOvers || 0),
     extras: Math.max(0, (inn.totalRuns || 0) - batTotal),
     target: inn.targetScore || null,
+    // Rain: the overs this innings was cut to, and the rule that revised its target.
+    oversLimit: inn.oversLimit || null,
+    revisedBy: inn.revisedBy || null,
     batting: batting.map((r) => ({ ...r, sr: r.balls ? Math.round((r.runs / r.balls) * 1000) / 10 : null })),
     bowling: [...bowl.values()].map((w) => ({
       ...w, overs: oversNotation(w.balls),

@@ -12,13 +12,14 @@ import { persistMatchAwards, hasMatchAwards } from '../lib/awards.js';
 import { safeNotify, notifyUsers, notifyMatchLive, notifyMatchResult, pingMatchWatchers } from '../lib/notify.js';
 import { liveSummary } from '../lib/liveSummary.js';
 import { canonicalVenue } from '../lib/venue.js';
-import { isBallFaced, isBowlerWicket } from '../lib/deliveries.js';
+import { isBallFaced, isBowlerWicket, isLegalDelivery } from '../lib/deliveries.js';
 import { normaliseShot, shotOutcome, zoneFromAngle, shotLabel, zoneLabel } from '../lib/ballIntelligence.js';
 import { maybeStoreAiLine } from '../lib/momentCommentary.js';
 import { commentaryFor } from '../lib/shotCommentary.js';
 import { matchShotSummary } from '../lib/shotAnalytics.js';
 import { getSportParticipantType } from '../lib/sports.js';
 import { nextSuperOverNumber, superOverOf, REGULAR_INNINGS } from '../lib/superOver.js';
+import { chase as dlChase } from '../lib/dlStandard.js';
 
 const router = Router();
 
@@ -1327,6 +1328,9 @@ router.get('/:id/live-state', async (req, res) => {
       completedOvers, ballInOver, currentOverBalls,
       overs: `${completedOvers}.${ballInOver}`,
       target: inning.targetScore || null,
+      // Rain: overs this innings was cut to, and whether the target was revised.
+      oversLimit: inning.oversLimit || null,
+      revisedBy: inning.revisedBy || null,
       // The pair at the crease + the bowler → rehydrate the UI exactly. Prefer the
       // persisted crease (survives resume even before a ball is bowled); fall back
       // to the last-ball derivation for matches saved before crease persistence.
@@ -1716,13 +1720,20 @@ router.delete('/:id/innings/:inningId', authMiddleware, async (req, res) => {
     // Back to the innings before it (the first, or the previous Super Over leg), still live.
     const prev = await prisma.inning.findFirst({
       where: { matchId: req.params.id, inningNumber: { lt: inning.inningNumber } },
-      orderBy: { inningNumber: 'desc' }, select: { inningNumber: true },
+      orderBy: { inningNumber: 'desc' }, select: { id: true, inningNumber: true, rain: true },
     });
     const back = prev?.inningNumber || 1;
+    // Ending that innings "for rain" logged a termination on it. Resuming it
+    // means rain didn't end it after all, so the termination comes off the log
+    // (cuts to its overs stay — those happened).
+    const kept = (prev?.rain?.events || []).filter((e) => e.toBalls !== e.balls);
+    const unlog = prev && (prev.rain?.events || []).length !== kept.length
+      ? [prisma.inning.update({ where: { id: prev.id }, data: { rain: { events: kept } } })] : [];
     await prisma.$transaction([
       prisma.over.deleteMany({ where: { inningId: inning.id } }),
       prisma.inning.delete({ where: { id: inning.id } }),
       prisma.match.update({ where: { id: req.params.id }, data: { currentInnings: back, status: 'live' } }),
+      ...unlog,
     ]);
     res.json({ success: true, resumedInningNumber: back });
   } catch (e) {
@@ -1747,11 +1758,147 @@ router.post('/:id/innings', authMiddleware, async (req, res) => {
     const inning = await prisma.inning.create({
       data: { matchId: req.params.id, inningNumber, battingTeamId, bowlingTeamId, targetScore },
     });
+    // Rain touched the 1st innings: the chase's target is D/L from the start,
+    // not runs + 1 — a side whose innings was cut short gets compensated.
+    if (inningNumber === 2) {
+      const dl = await dlForMatch(req.params.id);
+      if (dl) {
+        Object.assign(inning, await prisma.inning.update({
+          where: { id: inning.id }, data: { targetScore: dl.target, revisedBy: 'D/L' },
+        }));
+      }
+    }
     await prisma.match.update({
       where: { id: req.params.id },
       data: { currentInnings: inningNumber, status: 'live' },
     });
     res.status(201).json({ inning, superOver: superOverOf(inningNumber) });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// ── Rain: D/L Standard Edition ───────────────────────────────────────────────
+// Every stoppage is logged on the innings (Inning.rain.events) and the chase
+// target is recomputed from the whole log by lib/dlStandard.js. The SERVER
+// works out the stoppage — legal balls and wickets from the deliveries — so a
+// client can't log one at a state the match was never in.
+
+/** Legal balls bowled and wickets down in an innings, from its deliveries. */
+async function inningsState(inningId) {
+  const balls = await prisma.ball.findMany({
+    where: { over: { inningId } }, select: { extraType: true, isWicket: true, wicketType: true },
+  });
+  const legal = balls.filter(isLegalDelivery).length;
+  // Retirements aren't wickets for D/L — the batter's resource isn't spent.
+  const wkts = balls.filter((b) => b.isWicket && !/retired/i.test(b.wicketType || '')).length;
+  return { legal, wickets: wkts };
+}
+
+const rainEvents = (inn) => (Array.isArray(inn?.rain?.events) ? inn.rain.events : []);
+
+/**
+ * The D/L picture for a match's chase: { R1, R2, target, par, g50 }, or null
+ * when no rain has touched either innings (nothing to revise). `extra` adds a
+ * hypothetical stoppage to the chase — used to price an abandonment.
+ */
+async function dlForMatch(matchId, extra = null) {
+  const match = await prisma.match.findUnique({ where: { id: matchId }, select: { overs: true } });
+  const innings = await prisma.inning.findMany({
+    where: { matchId, inningNumber: { in: [1, 2] } },
+    select: { id: true, inningNumber: true, totalRuns: true, rain: true },
+  });
+  const i1 = innings.find((i) => i.inningNumber === 1);
+  const i2 = innings.find((i) => i.inningNumber === 2);
+  if (!match?.overs || !i1) return null;
+  const rain1 = rainEvents(i1), rain2 = rainEvents(i2);
+  if (!rain1.length && !rain2.length && !extra) return null;
+  return dlChase({ S: i1.totalRuns || 0, matchBalls: match.overs * 6, rain1, rain2, extra });
+}
+
+// PATCH /:id/innings/:inningId/revision { oversLimit?, terminate?, targetScore? }
+//
+//   oversLimit  — weather took overs: cut this innings to N.
+//   terminate   — weather ended this innings where it stands (1st innings).
+//   targetScore — a target the scorer typed in from the official ICC DLS
+//                 calculator; overrides the computed one (revisedBy "DLS").
+//
+// Either of the first two logs a stoppage; on the chase, or on the 1st innings
+// once a chase exists, the target is then recomputed (revisedBy "D/L").
+const RevisionSchema = z.object({
+  oversLimit: z.number().int().min(1).max(200).optional(),
+  terminate: z.boolean().optional(),
+  targetScore: z.number().int().min(1).max(2000).optional(),
+}).refine((d) => d.oversLimit != null || d.terminate || d.targetScore != null, { message: 'Enter the overs left or a revised target' });
+router.patch('/:id/innings/:inningId/revision', authMiddleware, async (req, res) => {
+  try {
+    if (!(await assertScorer(req, res, req.params.id))) return;
+    const data = RevisionSchema.parse(req.body);
+    const inning = await prisma.inning.findFirst({
+      where: { id: req.params.inningId, matchId: req.params.id },
+      select: { id: true, inningNumber: true, oversLimit: true, rain: true, match: { select: { overs: true } } },
+    });
+    if (!inning) return res.status(404).json({ error: 'Innings not found' });
+    if (superOverOf(inning.inningNumber)) return res.status(400).json({ error: 'A Super Over can’t be shortened.' });
+    const isChase = inning.inningNumber === 2;
+    if (data.targetScore != null && !isChase) return res.status(400).json({ error: 'Only the chasing side gets a revised target.' });
+
+    const full = inning.match?.overs || null;
+    const allotted = (inning.oversLimit || full || 0) * 6;
+    const { legal, wickets } = await inningsState(inning.id);
+    let event = null;
+    if (data.oversLimit != null) {
+      if (full && data.oversLimit > full) return res.status(400).json({ error: `This match is ${full} overs a side — it can only be cut shorter.` });
+      if (data.oversLimit * 6 <= legal) {
+        return res.status(400).json({ error: `${Math.floor(legal / 6)}.${legal % 6} overs are already bowled — to stop here, end the innings instead.` });
+      }
+      if (data.oversLimit * 6 !== allotted) event = { balls: legal, wickets, fromBalls: allotted, toBalls: data.oversLimit * 6 };
+    } else if (data.terminate && legal < allotted) {
+      event = { balls: legal, wickets, fromBalls: allotted, toBalls: legal };
+    }
+    const events = [...rainEvents(inning), ...(event ? [event] : [])];
+    await prisma.inning.update({
+      where: { id: inning.id },
+      data: {
+        ...(data.oversLimit != null && { oversLimit: data.oversLimit }),
+        ...(event && { rain: { events } }),
+      },
+    });
+
+    // Recompute the chase target unless the scorer gave one.
+    let dl = null;
+    const chaseInn = isChase ? inning : await prisma.inning.findFirst({
+      where: { matchId: req.params.id, inningNumber: 2 }, select: { id: true },
+    });
+    if (data.targetScore != null) {
+      await prisma.inning.update({ where: { id: inning.id }, data: { targetScore: data.targetScore, revisedBy: 'DLS' } });
+    } else if (chaseInn && !(isChase && data.terminate)) {
+      // A chase called off is decided on the par (GET /dl-par); the target that
+      // was in force stays on the record rather than becoming par + 1.
+      dl = await dlForMatch(req.params.id);
+      if (dl) await prisma.inning.update({ where: { id: chaseInn.id }, data: { targetScore: dl.target, revisedBy: 'D/L' } });
+    }
+    const updated = await prisma.inning.findUnique({ where: { id: inning.id } });
+    res.json({ inning: updated, dl });
+  } catch (e) {
+    res.status(400).json({ error: e.message });
+  }
+});
+
+// GET /:id/dl-par — the D/L par score if rain ended the chase right now, plus
+// the target as it stands. Read-only: the scorer looks before deciding.
+router.get('/:id/dl-par', authMiddleware, async (req, res) => {
+  try {
+    if (!(await assertScorer(req, res, req.params.id))) return;
+    const i2 = await prisma.inning.findFirst({
+      where: { matchId: req.params.id, inningNumber: 2 },
+      select: { id: true, oversLimit: true, totalRuns: true, match: { select: { overs: true } } },
+    });
+    if (!i2) return res.status(400).json({ error: 'The chase hasn’t started.' });
+    const { legal, wickets } = await inningsState(i2.id);
+    const allotted = (i2.oversLimit || i2.match?.overs || 0) * 6;
+    const dl = await dlForMatch(req.params.id, { balls: legal, wickets, fromBalls: allotted, toBalls: legal });
+    res.json({ par: dl?.par ?? null, runs: i2.totalRuns, balls: legal, wickets, R1: dl?.R1, R2: dl?.R2 });
   } catch (e) {
     res.status(400).json({ error: e.message });
   }

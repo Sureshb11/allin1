@@ -702,7 +702,31 @@ class LegendsApi {
     }
   }
 
-  async getMatchAwards(matchId) {
+  // Rain: cut an innings' overs (the server recomputes the chase's D/L target),
+  // end it for rain (`terminate`), or override the target with one from the
+  // official ICC calculator. → { success, data: inning, dl }.
+  async reviseInnings(matchId, inningId, { oversLimit, targetScore, terminate }) {
+    try {
+      const json = await this.request(`/matches/${matchId}/innings/${inningId}/revision`, {
+        method: 'PATCH', body: { oversLimit, targetScore, terminate },
+      });
+      return { success: true, data: json.inning, dl: json.dl || null };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // D/L par score if rain ended the chase now. → { success, data: { par, runs, R1, R2 } }.
+  async getDlPar(matchId) {
+    try {
+      const json = await this.request(`/matches/${matchId}/dl-par`);
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+    async getMatchAwards(matchId) {
     try {
       const json = await this.request(`/matches/${matchId}/awards`);
       return { success: true, data: json };

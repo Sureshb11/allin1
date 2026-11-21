@@ -186,6 +186,10 @@ new columns, or the deployed API 500s until it lands.
   that totals runs, wickets or balls for stats must filter them out with `REGULAR_INNINGS` /
   `REGULAR_OVER` / `REGULAR_BALL` (or `regularInnings()` on loaded rows). The result text names the
   winner first — "<Team> won the Super Over (scores level at N)" — so result parsers read it as a win.
+- Rain: `Inning.oversLimit` (overs it was cut to), `Inning.rain.events` (stoppage log) and
+  `Inning.revisedBy` ("D/L" computed, "DLS" typed in). The chase target is computed SERVER-side by
+  `backend/src/lib/dlStandard.js` (D/L Standard Edition, G50 = 200) in `PATCH /matches/:id/innings/:id/revision`
+  and `POST /innings`; par via `GET /matches/:id/dl-par`. Its tests reproduce ICC's worked examples — keep them passing.
 - Shared links: `src/utils/shareLinks.js` (`matchLink(id)`, `tournamentLink(id)`) → public HTML pages
   `GET /m/:id`, `/t/:id` (`backend/src/routes/share.js`, rendered by `lib/sharePage.js`, always the
   production host). Their button opens `locallegends://match/<id>` / `tournament/<id>`, parsed by

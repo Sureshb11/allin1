@@ -19,7 +19,7 @@ reading this codebase.*
 | Offline-safe scoring | ✅ | `clientEventId` idempotency on the ball endpoint |
 | Ball-by-ball commentary | ✅ | Commentary tab |
 | Super Over | ✅ | **Built 2026-11-20.** A tied chase offers a Super Over (1 over, 2 wickets, repeatable). Its runs count towards the result only — not careers, team totals, NRR or MVP |
-| **DLS revised targets** | ❌ | Same: listed as a tournament rule only. CricHeroes advertises an ICC-standard DLS calculator |
+| Rain-revised targets | ✅ | **Built 2026-11-21** — D/L **Standard Edition** (the ICC-published table; reproduces every worked example in ICC Appendix 6): cut overs mid-innings, end an innings for rain, auto target for the chase, auto par if the chase is called off, results tagged "(D/L)". Optional manual override from the official ICC DLS calculator → "(DLS)". The Stern/Professional edition stays out: ICC licenses it to Members only. **Get ICC's written OK on the published table before launch** |
 | Match notes (reason for penalty, etc.) | ❌ | |
 
 ## Stats & insights
@@ -94,7 +94,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 4 | ~~**Tournament boundary tracker**~~ — **done 2026-11-21** (per-side split from the backend takes effect on deploy) | Small, visible, organisers love it | S |
 | 5 | ~~**City/state leaderboard filter**~~ — **done 2026-11-21** (cleaned locations from the backend take effect on deploy) | "Best batter in Chennai" is the hook that makes local players care | M |
 | 6 | ~~**Shareable match & tournament links**~~ — **done 2026-11-21** (pages go live on deploy; the app needs a native rebuild for the scheme) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
-| 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
+| 7 | ~~**DLS revised targets**~~ — **done 2026-11-21** as D/L Standard Edition (3 Inning columns applied to Neon; API on deploy; ICC OK on the table still needed) | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
 | 8 | ~~**Polls in the feed**~~ — **done 2026-11-21** (migration `post_polls` applied to Neon; API takes effect on deploy) | Cheap engagement | S–M |
 | 9 | ~~**Scorer leaderboard**~~ — **done 2026-11-21** (API takes effect on deploy) | Rewards the people who do the scoring work | M |
 | 10 | **Premium payments** | Business decision first: what's paid, which store billing | L |
