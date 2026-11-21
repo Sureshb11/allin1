@@ -7,7 +7,7 @@ import PlayerRoleFields from '../components/PlayerRoleFields';
 import { validatePlayerProfile } from '../sports/cricketProfile';
 import legendsApi from '../services/LegendsApi';
 import { pickAndUploadImage } from '../utils/imageUpload';
-import { setCurrentAvatar } from '../utils/currentUser';
+import { setCurrentAvatar, loadCurrentUser } from '../utils/currentUser';
 import { getSelectedSport } from '../utils/selectedSport';
 import { getFind } from '../sports/find';
 
@@ -134,6 +134,9 @@ const EditPlayerProfileScreen = ({ navigation }) => {
     if (res.success) {
       if (playerSaved) showToast('Profile updated.', 'success');
       markSaved();
+      // Refresh the cached identity: Rankings reads your city/state from it to
+      // offer "your city" and "your state" boards.
+      loadCurrentUser(true);
       navigation.goBack();
     } else {
       showToast(res.error || 'Could not update profile.', 'error');

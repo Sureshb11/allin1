@@ -8,6 +8,7 @@ import { canonicalRole } from '../lib/squadOrder.js';
 import { resyncShotZones } from '../lib/ballIntelligence.js';
 import { LEGAL_DELIVERY_WHERE } from '../lib/deliveries.js';
 import { REGULAR_INNINGS } from '../lib/superOver.js';
+import { playerLocation, inferStates, accountLocations } from '../lib/location.js';
 import { playerShots } from '../lib/playerShots.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { benchmarkForPlayer } from '../lib/benchmark.js';
@@ -254,11 +255,19 @@ router.get('/', async (req, res) => {
   // account has one.
   const players = await prisma.player.findMany({
     where,
-    include: { team: true, user: { select: { id: true, avatarUrl: true } } },
+    // city/district/state ride along for the Rankings location filter, and go
+    // back out only as the folded `location` — never pincode, never raw.
+    include: { team: true, user: { select: { id: true, avatarUrl: true, city: true, district: true, state: true } } },
     take: 500,
   });
 
-  const enriched = await enrichPlayers(players);
+  const locations = inferStates(players.map(playerLocation), await accountLocations(prisma));
+  const enriched = (await enrichPlayers(players)).map((p, i) => {
+    // The account's own city/state goes out folded into `location`, not as raw
+    // user fields — the board needs where they play, not their profile.
+    const { city, district, state, ...user } = p.user || {};
+    return { ...p, user: p.user ? user : p.user, location: locations[i] };
+  });
 
   res.json({ players: enriched });
 });
@@ -281,8 +290,8 @@ router.get('/leaderboard', async (req, res) => {
       // Same reason as the list above: the face lives on the linked user.
       select: {
         id: true, name: true, teamId: true,
-        team: { select: { name: true } },
-        user: { select: { id: true, avatarUrl: true } },
+        team: { select: { name: true, city: true, state: true } },
+        user: { select: { id: true, avatarUrl: true, city: true, district: true, state: true } },
       },
     });
     if (!players.length) return res.json({ players: [] });
@@ -299,11 +308,13 @@ router.get('/leaderboard', async (req, res) => {
       t.matches.add(e.matchId);
     }
 
+    const locations = inferStates(players.map(playerLocation), await accountLocations(prisma));
     res.json({
-      players: players.map((p) => ({
+      players: players.map((p, i) => ({
         id: p.id,
         name: p.name,
         teamName: p.team?.name || null,
+        location: locations[i],
         matches: tally[p.id]?.matches.size || 0,
         eventTotals: tally[p.id]?.totals || {},
       })),

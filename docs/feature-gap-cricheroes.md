@@ -34,7 +34,7 @@ reading this codebase.*
 | MVP + Man of the Match / Best awards | ✅ | Adapted from CricHeroes' *published* algorithm (credited in `mvp.js`) |
 | Player insights (form, strengths) | ✅ | My Performance, Match Insights, Ball Lab |
 | Badges & career awards | ✅ | |
-| **City / state / national leaderboards** | 🟡 | Leaderboards are sport-wide only — no location filter |
+| City / state leaderboards | ✅ | **Built 2026-11-21** — Rankings chips: Everywhere, your city, your state, the busiest places. Location = the player's profile (district first), else their team's city. Most rows have no location yet, so boards stay thin until people fill it in |
 | Team rankings | ✅ | Rankings pill |
 | **Scorer leaderboard / scoring-quality score** | ❌ | |
 
@@ -92,7 +92,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 2 | ~~**Super Over in the scorer**~~ — **done 2026-11-20** (backend part takes effect on deploy) | Ties happen in local cricket | M |
 | 3 | ~~**Manhattan chart**~~ — **done 2026-11-21** | | S |
 | 4 | ~~**Tournament boundary tracker**~~ — **done 2026-11-21** (per-side split from the backend takes effect on deploy) | Small, visible, organisers love it | S |
-| 5 | **City/state leaderboard filter** | "Best batter in Chennai" is the hook that makes local players care | M |
+| 5 | ~~**City/state leaderboard filter**~~ — **done 2026-11-21** (cleaned locations from the backend take effect on deploy) | "Best batter in Chennai" is the hook that makes local players care | M |
 | 6 | **Shareable match & tournament links** (deep links + a public web scorecard page) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
 | 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
 | 8 | **Polls in the feed** | Cheap engagement | S–M |

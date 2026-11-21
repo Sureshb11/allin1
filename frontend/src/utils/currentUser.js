@@ -16,7 +16,7 @@ const NAME_KEY = '@ll_name';
 const ID_KEY = '@ll_uid';
 const SPORTS_KEY = '@ll_sports';
 
-let cache = null;                 // { id, name, avatarUrl }
+let cache = null;                 // { id, name, avatarUrl, sports, city, district, state }
 const listeners = new Set();
 const emit = () => listeners.forEach((fn) => fn(cache));
 
@@ -50,6 +50,11 @@ export async function loadCurrentUser(force = false) {
       name: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim(),
       avatarUrl: u.avatarUrl || null,
       sports: res.sports || [],
+      // For Rankings' location filter. Not persisted: it's only needed once the
+      // board has loaded, by which time this refresh has answered.
+      city: u.city || null,
+      district: u.district || null,
+      state: u.state || null,
     };
     AsyncStorage.setItem(AVATAR_KEY, cache.avatarUrl || '');
     AsyncStorage.setItem(NAME_KEY, cache.name || '');

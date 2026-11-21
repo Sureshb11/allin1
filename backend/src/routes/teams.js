@@ -8,6 +8,7 @@ import { authMiddleware, optionalAuth } from '../lib/auth.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { isTeamAdmin } from '../lib/teamAuth.js';
 import { REGULAR_INNINGS } from '../lib/superOver.js';
+import { teamLocation, inferStates, accountLocations } from '../lib/location.js';
 
 const router = Router();
 
@@ -122,7 +123,8 @@ router.get('/', async (req, res) => {
 
   const rec = tallyRecords(teams, played);
 
-  const enriched = teams.map((t) => {
+  const locations = inferStates(teams.map(teamLocation), await accountLocations(prisma));
+  const enriched = teams.map((t, i) => {
     const r = rec[t.id];
     return { ...t, stats: {
       ...(t.stats || {}),
@@ -135,6 +137,8 @@ router.get('/', async (req, res) => {
     },
     facepile: teamFacepile(t.players),
     squadSize: (t.players || []).length,
+    // Cleaned city/state for the Rankings location filter (lib/location.js).
+    location: locations[i],
     };
   });
 

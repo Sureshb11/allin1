@@ -14,6 +14,7 @@ import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
 import { getRankingBoards, rankValue } from '../sports/careerStats';
 import { useCurrentUser } from '../utils/currentUser';
+import { placeOptions, inPlace, accountCity } from '../utils/places';
 import { haptic } from '../utils/haptics';
 
 
@@ -563,6 +564,8 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
   const [teams, setTeams] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [ballTypeFilter, setBallTypeFilter] = useState('overall');
+  // City/state board: null is everywhere, else { kind: 'city'|'state', key, label }.
+  const [place, setPlace] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const islandRef = useRef(null);
@@ -637,6 +640,9 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
       // it fell back to a placeholder with no team, then corrected once two API
       // calls returned — which defeats passing the row at all.
       role: p.role || '', team: p.team?.name || '', sport: p.sport || undefined,
+      // Where they play, for the city/state boards. An API older than the
+      // location field still sends the team, so fall back to its city.
+      location: p.location || { city: p.team?.city || null, state: p.team?.state || null },
       matches: 0, runs: 0, average: 0, strikeRate: 0, centuries: 0, wickets: 0, catches: 0,
       ...(p.stats || {}),
       // leaderboard rows carry these instead of a stats blob
@@ -652,6 +658,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
       // City disambiguates: two Team rows genuinely share the name "Mumbai
       // Mavericks" on this data, and a leaderboard listing both was unreadable.
       city: t.city || '',
+      location: t.location || { city: t.city || null, state: t.state || null },
       matches: 0, wins: 0, losses: 0, totalRuns: 0, totalWickets: 0, winRate: 0,
       ...(t.stats || {}),
     })));
@@ -701,7 +708,20 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
     ? rawData.map(p => ({ ...p, stats: { ...(p.stats || {}), ...(p.stats?.[ballTypeFilter] || {}) } }))
     : rawData;
 
+  const places = useMemo(
+    () => placeOptions(rawData, { mine: { city: accountCity(meUser), state: meUser?.state }, selected: place }),
+    [rawData, meUser, place],
+  );
+  const pickPlace = (o) => {
+    haptic.tick();
+    setPlace(o ? { kind: o.kind, key: o.key, label: o.label } : null);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+
+  // The place filter goes BEFORE ranking: on the Chennai board, the best
+  // batter in Chennai is #1 — not #14 with thirteen gaps above them.
   const ranked = noBoards || !board ? [] : processedData
+    .filter((item) => inPlace(item, place))
     .filter(board.qualify)
     .sort(sortFor(board))
     .map((item, i) => ({ ...item, standing: i }));
@@ -880,7 +900,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                 <Wrap style={styles.findMe} {...(onPodium ? {} : { onPress: scrollToMe, activeOpacity: 0.85 })}>
                   <Icon name={onPodium ? 'trophy-variant' : 'crosshairs-gps'} size={16} color={DS.onLime} />
                   <Text style={styles.findMeText}>
-                    You're #{myStanding.standing + 1} by {board.label.toLowerCase()}
+                    You're #{myStanding.standing + 1} by {board.label.toLowerCase()}{place ? ` in ${place.label}` : ''}
                   </Text>
                   {!onPodium && <Text style={styles.findMeJump}>Find me</Text>}
                 </Wrap>
@@ -969,8 +989,39 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               {!noBoards && board && (
                 <Text style={styles.boardMeta}>
                   Ranked by {board.label.toLowerCase()}
+                  {place ? ` in ${place.label}` : ''}
                   {board.note ? ` · ${board.note}` : ''}
                 </Text>
+              )}
+              {/* City / state boards. A wrapping row, not a scroller: there are
+                  at most six chips, and a horizontal drag here belongs to the
+                  Pavilion pager. Hidden until there's a place worth offering. */}
+              {!noBoards && board && places.length > 0 && (
+                <View style={styles.placeRow}>
+                  {[null, ...places].map((o) => {
+                    const on = o ? place?.kind === o.kind && place?.key === o.key : !place;
+                    return (
+                      <TouchableOpacity key={o ? `${o.kind}:${o.key}` : 'all'} activeOpacity={0.85}
+                        accessibilityRole="button" accessibilityState={{ selected: on }}
+                        accessibilityLabel={o ? `${o.label}, ${o.count} ranked` : 'Everywhere'}
+                        style={[styles.placeChip, on && styles.placeChipOn]}
+                        onPress={() => pickPlace(o)}>
+                        <Icon name={!o ? 'earth' : o.mine ? 'map-marker' : 'map-marker-outline'} size={13} color={on ? DS.onLime : DS.textMuted} />
+                        <Text style={[styles.placeChipText, on && styles.placeChipTextOn]} numberOfLines={1}>
+                          {o ? o.label : 'Everywhere'}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+              {/* Nobody can see their own local board without a city, and most
+                  rows have none yet — say how to get on one. */}
+              {!noBoards && board && tab === 'Players' && myId && !meUser?.city && !meUser?.state && (
+                <TouchableOpacity activeOpacity={0.8} onPress={() => navigation?.navigate('EditPlayerProfile')} style={styles.placeHint}>
+                  <Icon name="map-marker-plus-outline" size={15} color={DS.lime} />
+                  <Text style={styles.placeHintText}>Add your city to see where you rank locally</Text>
+                </TouchableOpacity>
               )}
             </View>
             {/* Only the RESULTS animate on a tab or board change. This whole
@@ -987,7 +1038,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               <EmptyState icon="podium" title="Rankings not available yet" subtitle="We don't have enough match data to rank players for this sport yet. Play some matches and the leaderboard will fill in." />
             ) : (
             <Reanimated.View style={swipe.contentStyle}>
-            <Reanimated.View key={`${tab}:${board?.id ?? 'empty'}`} entering={filterEntering(swipeDir.current)}>
+            <Reanimated.View key={`${tab}:${board?.id ?? 'empty'}:${place ? place.kind + place.key : 'all'}`} entering={filterEntering(swipeDir.current)}>
               {/* Podium only when the board is unsearched and deep enough for one —
                   a filtered result of two isn't a podium, and mid-search the top
                   three of your matches aren't the top three of anything. */}
@@ -1003,8 +1054,13 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               )}
 
               {data.length === 0 ? (
-                <EmptyState icon={board.icon || 'chart-bar'} title={searchQuery.trim() ? 'No one matches that search' : 'Rankings not available yet'} subtitle={searchQuery.trim()
+                <EmptyState icon={place && !searchQuery.trim() ? 'map-marker-outline' : (board.icon || 'chart-bar')}
+                  title={searchQuery.trim() ? 'No one matches that search' : place ? `No one ranked in ${place.label} yet` : 'Rankings not available yet'}
+                  action={place && !searchQuery.trim() ? { label: 'Show everywhere', onPress: () => pickPlace(null) } : undefined}
+                  subtitle={searchQuery.trim()
                         ? 'Try a shorter search, or clear it.'
+                        : place
+                          ? `${tab === 'Players' ? 'Players appear here when their profile or team' : 'Teams appear here when their profile'} lists ${place.label}${board.note ? `, and they need ${board.note}` : ''}.`
                         : board.note
                           ? `This board needs ${board.note} — nobody has reached that yet.`
                           : 'Play a match and the board fills in.'} />
@@ -1154,6 +1210,13 @@ const makeStyles = (DS) => StyleSheet.create({
   boardChipText: { fontSize: 12, fontWeight: '600', color: DS.textMuted },
   boardChipTextActive: { color: DS.lime, fontWeight: 'bold' },
   boardMeta: { fontSize: 14, color: DS.textMuted, marginHorizontal: 16, marginBottom: 16 },
+  placeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginTop: -6, marginBottom: 14 },
+  placeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: DS.border, maxWidth: 200 },
+  placeChipOn: { backgroundColor: DS.lime, borderColor: DS.lime },
+  placeChipText: { fontSize: 12, fontWeight: '700', color: DS.textSecondary || DS.textMuted, flexShrink: 1 },
+  placeChipTextOn: { color: DS.onLime },
+  placeHint: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 16, marginTop: -6, marginBottom: 14 },
+  placeHintText: { fontSize: 12, fontWeight: '700', color: DS.lime },
 
   // Sport switcher: pill chips inside the Rankings tab header area.
 
