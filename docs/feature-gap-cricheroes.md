@@ -46,7 +46,7 @@ reading this codebase.*
 | Points table + NRR + tie-breakers | ✅ | `lib/standings.js` |
 | Auto-schedule fixtures, phases/groups | ✅ | `POST /:id/auto-schedule`, phases |
 | Tournament leaderboard / stats | ✅ | |
-| **Boundary tracker** | ❌ | Boundaries already exist as a tie-break; a "most 4s/6s" board is small |
+| Boundary tracker | ✅ | **Built 2026-11-21** — tournament Leaderboard tab: 4s/6s totals, each side's split, most-sixes / most-fours leaders |
 | **Shareable invite link** that opens the app | ❌ | No deep-link scheme configured (`AndroidManifest` has no URL scheme) |
 
 ## Streaming & video
@@ -91,7 +91,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 1 | ~~**Make Video Analysis honest**~~ — **done 2026-11-20** | It showed invented numbers as real analysis | S |
 | 2 | ~~**Super Over in the scorer**~~ — **done 2026-11-20** (backend part takes effect on deploy) | Ties happen in local cricket | M |
 | 3 | ~~**Manhattan chart**~~ — **done 2026-11-21** | | S |
-| 4 | **Tournament boundary tracker** | Small, visible, organisers love it | S |
+| 4 | ~~**Tournament boundary tracker**~~ — **done 2026-11-21** (per-side split from the backend takes effect on deploy) | Small, visible, organisers love it | S |
 | 5 | **City/state leaderboard filter** | "Best batter in Chennai" is the hook that makes local players care | M |
 | 6 | **Shareable match & tournament links** (deep links + a public web scorecard page) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
 | 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |

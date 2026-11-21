@@ -24,6 +24,7 @@ import KeyboardSafe from '../components/KeyboardSafe';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import ScreenHeader from '../components/ScreenHeader';
 import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN, plural } from '../utils/format';
+import BoundaryTracker from '../components/BoundaryTracker';
 const TABS = ['Overview', 'Points Table', 'Schedule', 'Leaderboard'];
 
 // Create Tournament asks for ten sections' worth of detail. This screen showed
@@ -158,6 +159,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
   // Record-result modal state
   const [leaderboard, setLeaderboard] = useState(null); // { batsmen, bowlers, awards }
   const [boards, setBoards] = useState(null);           // the full 35-board set
+  const [tourneyTotals, setTourneyTotals] = useState(null); // { fours, sixes } across every fixture
   const [scheduleView, setScheduleView] = useState(route.params?.bracket ? 'bracket' : 'fixtures'); // Schedule tab sub-view
   const [resultFixture, setResultFixture] = useState(null); // fixture being scored
   const [abandoned, setAbandoned] = useState(false);        // washout: no result, no NRR
@@ -267,8 +269,10 @@ export default function TournamentDetailScreen({ route, navigation }) {
       // The thirty-five boards, same as a team's. Separate call because the two
       // answer different questions: this is the board set, the one above is the
       // series awards that sit at the top of the tab.
-      legendsApi.getTournamentStats(tournamentId).then(r =>
-        setBoards(r.success ? (r.data.leaderboards || {}) : {}));
+      legendsApi.getTournamentStats(tournamentId).then(r => {
+        setBoards(r.success ? (r.data.leaderboards || {}) : {});
+        if (r.success && r.data.team_stats) setTourneyTotals({ fours: r.data.team_stats.fours || 0, sixes: r.data.team_stats.sixes || 0 });
+      });
     }
   }, [activeTab, leaderboard, tournamentId]);
 
@@ -1435,6 +1439,23 @@ export default function TournamentDetailScreen({ route, navigation }) {
     // hero card and disagreed with the awards the scorer had just handed out.
     const { batsmen, bowlers, awards = [] } = leaderboard;
     const series = awards.find((a) => a.kind === 'series');
+    // Boundary tracker. The server sends every side's count (boundaries); an API
+    // that predates it only has the top-20 batsmen, so the split falls back to
+    // grouping those — and the totals to the stats call, which sees every ball.
+    const boundaryData = leaderboard.boundaries || (() => {
+      const byTeam = {};
+      batsmen.forEach((b) => {
+        const t = (byTeam[b.team || 'Team'] ||= { name: b.team || 'Team', fours: 0, sixes: 0 });
+        t.fours += b.fours || 0; t.sixes += b.sixes || 0;
+      });
+      const teams = Object.values(byTeam).filter((t) => t.fours + t.sixes > 0)
+        .sort((x, y) => (y.fours + y.sixes) - (x.fours + x.sixes));
+      return {
+        fours: tourneyTotals?.fours ?? teams.reduce((n, t) => n + t.fours, 0),
+        sixes: tourneyTotals?.sixes ?? teams.reduce((n, t) => n + t.sixes, 0),
+        teams,
+      };
+    })();
     const minorAwards = awards.filter((a) => a.kind !== 'series');
     if (!batsmen.length && !bowlers.length) {
       return (
@@ -1473,6 +1494,13 @@ export default function TournamentDetailScreen({ route, navigation }) {
             ))}
           </View>
         )}
+
+        <BoundaryTracker
+          boundaries={boundaryData}
+          sixesBoard={boards?.sixes}
+          foursBoard={boards?.fours}
+          onOpenBoard={(key) => navigation.navigate('TeamStatLeaderboard', { tournamentId, boardKey: key, category: 'BATTING' })}
+        />
 
         {/* The full board set, the same index the team page shows — two flat
             top-20 lists were the only leaderboards a tournament had, so a

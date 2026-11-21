@@ -24,7 +24,7 @@ export async function tournamentLeaderboard(tournamentId) {
     select: { matchId: true },
   });
   const matchIds = [...new Set(fixtures.map((f) => f.matchId))];
-  if (!matchIds.length) return { batsmen: [], bowlers: [], mvp: [] };
+  if (!matchIds.length) return { batsmen: [], bowlers: [], mvp: [], boundaries: { fours: 0, sixes: 0, teams: [] } };
 
   const innings = await prisma.inning.findMany({
     where: { matchId: { in: matchIds }, ...REGULAR_INNINGS },   // a Super Over decides a tie, not a leaderboard
@@ -34,6 +34,7 @@ export async function tournamentLeaderboard(tournamentId) {
   const bat = {};   // playerId → { runs, balls, fours, sixes, outs }
   const bowl = {};  // playerId → { balls, runs, wickets }
   const perMatchRuns = {}; // `${playerId}:${matchId}` → runs (for highest score)
+  const teamBoundaries = {}; // battingTeamId → { fours, sixes } — the boundary tracker
 
   for (const inn of innings) {
     for (const ov of inn.oversData) {
@@ -48,6 +49,10 @@ export async function tournamentLeaderboard(tournamentId) {
             bf.runs += b.runs;
             if (b.runs === 4) bf.fours += 1;
             if (b.runs === 6) bf.sixes += 1;
+            if (b.runs === 4 || b.runs === 6) {
+              const tb = (teamBoundaries[inn.battingTeamId] ||= { fours: 0, sixes: 0 });
+              if (b.runs === 4) tb.fours += 1; else tb.sixes += 1;
+            }
             const k = `${b.batterId}:${inn.matchId}`;
             perMatchRuns[k] = (perMatchRuns[k] || 0) + b.runs;
           }
@@ -130,5 +135,20 @@ export async function tournamentLeaderboard(tournamentId) {
     .sort((a, b) => b.points - a.points)
     .slice(0, 10);
 
-  return { batsmen, bowlers, mvp };
+  // Boundary tracker: every boundary of the tournament, by batting side. The
+  // batsmen list above stops at 20, so team totals can't be summed from it.
+  const teamRows = await prisma.team.findMany({
+    where: { id: { in: Object.keys(teamBoundaries) } }, select: { id: true, name: true },
+  });
+  const teamName = Object.fromEntries(teamRows.map((t) => [t.id, t.name]));
+  const teams = Object.entries(teamBoundaries)
+    .map(([id, t]) => ({ teamId: id, name: teamName[id] || 'Team', fours: t.fours, sixes: t.sixes }))
+    .sort((x, y) => (y.fours + y.sixes) - (x.fours + x.sixes) || y.sixes - x.sixes);
+  const boundaries = {
+    fours: teams.reduce((n, t) => n + t.fours, 0),
+    sixes: teams.reduce((n, t) => n + t.sixes, 0),
+    teams,
+  };
+
+  return { batsmen, bowlers, mvp, boundaries };
 }
