@@ -245,6 +245,8 @@ model Match {
   // its scorer or creator. The stream is the broadcaster's own; the app links
   // to it and offers an OBS score overlay (GET /overlay/:id) to burn into it.
   streamUrl               String?
+  // Phone streams through our video service (lib/cfStream.js), one row per go-live.
+  streams                 MatchStream[]
   innings                 Inning[]
   team1                   Team?              @relation("team1", fields: [team1Id], references: [id])
   team2                   Team?              @relation("team2", fields: [team2Id], references: [id])
@@ -1560,4 +1562,23 @@ model Payment {
   @@index([tournamentId, teamId])
   @@index([bookingId])
   @@index([payerId])
+}
+
+/// A stream sent from a phone through our video service (Cloudflare Stream).
+/// One row per go-live: the allowance counts distinct matches per user per
+/// month, and `seconds` is the length logged for future pricing. The stream key
+/// is not stored — it is fetched from Cloudflare when the scorer (re)starts.
+model MatchStream {
+  id          String    @id @default(cuid())
+  matchId     String
+  userId      String
+  provider    String    @default("cloudflare")
+  liveInputId String    @unique
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+  seconds     Int       @default(0)
+  match       Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([matchId])
 }

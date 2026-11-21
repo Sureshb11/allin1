@@ -21,10 +21,11 @@ export function cleanStreamUrl(raw) {
   return out;
 }
 
-/** 'youtube' | 'facebook' | 'instagram' | 'other' — for the label and icon. */
+/** 'local' (our own video service, played in-app) | 'youtube' | 'facebook' | 'instagram' | 'other'. */
 export function streamKind(url) {
   let h = '';
   try { h = new URL(url).hostname.replace(/^www\.|^m\./, ''); } catch { return 'other'; }
+  if (h.endsWith('.cloudflarestream.com')) return 'local';
   if (h === 'youtu.be' || h.endsWith('youtube.com')) return 'youtube';
   if (h.endsWith('facebook.com') || h === 'fb.watch') return 'facebook';
   if (h.endsWith('instagram.com')) return 'instagram';

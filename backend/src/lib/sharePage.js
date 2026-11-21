@@ -9,6 +9,8 @@
 // Every value that came from a user (team names, player names, venues) goes
 // through esc(). Nothing is ever interpolated raw.
 
+import { iframeUrlFor } from './cfStream.js';   // our own streams open Cloudflare's player page
+
 export const APP_SCHEME = 'locallegends://';
 
 export function esc(v) {
@@ -156,7 +158,7 @@ export function matchPage({ match, innings, url, tournamentName }) {
   </div>
   ${match.result ? `<div class="result">${esc(match.result)}</div>` : ''}
 </section>
-${/^https:\/\//.test(match.streamUrl || '') ? `<a class="cta" href="${esc(match.streamUrl)}" rel="noopener nofollow">${live ? '● Watch live' : 'Watch the stream'}</a>` : ''}
+${/^https:\/\//.test(match.streamUrl || '') ? `<a class="cta" href="${esc(iframeUrlFor(match.streamUrl) || match.streamUrl)}" rel="noopener nofollow">${live ? '● Watch live' : 'Watch the stream'}</a>` : ''}
 ${cricket ? innings.map(inningsCard).join('') : ''}
 ${live ? '<p class="foot">Updates every 30 seconds.</p>' : ''}`;
 

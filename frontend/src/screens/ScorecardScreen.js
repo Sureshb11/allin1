@@ -21,6 +21,7 @@ import { captureRef } from 'react-native-view-shot';
 import RNShare from 'react-native-share';
 import { matchLink } from '../utils/shareLinks';
 import { streamKind, STREAM_ICON, STREAM_NAME } from '../utils/streamLinks';
+import LiveVideoModal from '../components/LiveVideoModal';
 import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
 import { onForegroundMessage } from '../services/push';
@@ -2019,6 +2020,14 @@ export default function ScorecardScreen({ route, navigation }) {
   const [overEndBanner, setOverEndBanner] = useState(null); // end-of-over summary popup
   const lastOverEndRef = useRef(null);                // last completed-over number seen
   const [ballEvent, setBallEvent] = useState(null);  // spectator LiveBall reaction {type,id}
+  const [videoOpen, setVideoOpen] = useState(false);  // in-app player for our own streams
+  // Our own streams play in-app; anyone else's opens their app.
+  const openWatch = () => {
+    const url = matchRef.current?.streamUrl;
+    if (!url) return;
+    if (streamKind(url) === 'local') { setVideoOpen(true); return; }
+    Linking.openURL(url).catch(() => showToast('Couldn’t open the stream', 'error'));
+  };
   const [linger, setLinger] = useState(false);       // keep the ball up for the finish ceremony
   const prevStatusRef = useRef(null);                // live→completed transition detector
   const prevInnsRef = useRef(null);                  // innings-count change detector
@@ -2420,13 +2429,13 @@ export default function ScorecardScreen({ route, navigation }) {
             </TouchableOpacity>
           }
           <Text style={styles.matchHeaderTitle} numberOfLines={1}>{t1Short} <Text style={styles.matchHeaderVs}>v</Text> {t2Short}</Text>
-          {/* The match's own stream (bring-your-own: the scorer pastes the link).
-              Opens in YouTube / Facebook — they publish no stream a native
-              player may embed, and their apps are what spectators already use. */}
+          {/* The match's stream. Our own (phone → Cloudflare Stream) plays in-app;
+              a YouTube / Facebook link opens their app — they publish no stream
+              a native player may embed. */}
           {!!match?.streamUrl && /^https:\/\//.test(match.streamUrl) && (
             <TouchableOpacity accessibilityRole="link" accessibilityLabel={`Watch on ${STREAM_NAME[streamKind(match.streamUrl)]}`}
               hitSlop={6} style={styles.watchBtn}
-              onPress={() => Linking.openURL(match.streamUrl).catch(() => showToast('Couldn’t open the stream', 'error'))}>
+              onPress={openWatch}>
               <Icon name={STREAM_ICON[streamKind(match.streamUrl)]} size={14} color={DS.white} />
               <Text style={styles.watchBtnText}>{isLive ? 'WATCH LIVE' : 'WATCH'}</Text>
             </TouchableOpacity>
@@ -2677,6 +2686,8 @@ export default function ScorecardScreen({ route, navigation }) {
       {/* FOUR / SIX / WICKET stinger — plays off the same event as the ball. */}
       {(match?.status === 'live' || linger) && <EventSound event={ballEvent} />}
 
+      <LiveVideoModal visible={videoOpen} matchId={match?.id} title={`${t1Short} v ${t2Short}`} onClose={() => setVideoOpen(false)} />
+
       {/* Phase 4 — live spectator companion: dock is locked away, the ball
           persists bottom-centre, reacts to every delivery and opens the
           radial quick menu (jumps between the tabs above). */}
@@ -2692,7 +2703,7 @@ export default function ScorecardScreen({ route, navigation }) {
             ...TABS.filter((t) => ['live', 'scorecard', 'overs', 'highlights'].includes(t.key))
               .map((t) => ({ key: t.key, icon: t.icon, label: t.label, onPress: () => setTab(t.key) })),
             ...(match?.streamUrl && /^https:\/\//.test(match.streamUrl)
-              ? [{ key: 'watch', icon: STREAM_ICON[streamKind(match.streamUrl)], label: 'WATCH', onPress: () => Linking.openURL(match.streamUrl).catch(() => {}) }]
+              ? [{ key: 'watch', icon: STREAM_ICON[streamKind(match.streamUrl)], label: 'WATCH', onPress: openWatch }]
               : []),
             { key: 'share', icon: 'share-variant', label: 'SHARE', onPress: shareScorecard },
           ]}

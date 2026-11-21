@@ -853,6 +853,36 @@ class LegendsApi {
     }
   }
 
+  // Phone streams through our own video service (backend routes/liveStream.js).
+  // start → { rtmpsUrl, streamKey, playbackUrl, maxSeconds, streamsLeft, monthlyLimit }
+  async startLiveStream(matchId) {
+    try {
+      const json = await this.request(`/matches/${matchId}/live-stream`, { method: 'POST', body: {} });
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async endLiveStream(matchId) {
+    try {
+      const json = await this.request(`/matches/${matchId}/live-stream/end`, { method: 'POST', body: {} });
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Public: { state: 'live' | 'starting' | 'replay' | 'processing' | 'none', playbackUrl, replays }
+  async getLiveStream(matchId) {
+    try {
+      const json = await this.request(`/matches/${matchId}/live-stream`);
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   async getLiveSummary(matchId) {
     try {
       const json = await this.request(`/matches/${matchId}/live-summary`);

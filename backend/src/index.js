@@ -37,6 +37,7 @@ import historicalStatsRoutes from './routes/historicalStats.js';
 import shareRoutes from './routes/share.js';
 import paymentsRoutes from './routes/payments.js';
 import overlayRoutes from './routes/overlay.js';
+import liveStreamRoutes from './routes/liveStream.js';
 
 const app = express();
 // Live-scoring API: never serve 304s — RN's fetch surfaces the empty 304 body
@@ -96,6 +97,8 @@ app.use('/users', userRoutes);
 app.use('/teams', teamsRoutes);
 app.use('/players', playersRoutes);
 app.use('/matches', matchRoutes);
+// Phone streams through our video service (Cloudflare Stream): /matches/:id/live-stream.
+app.use('/matches', liveStreamRoutes);
 app.use('/news', newsRoutes);
 app.use('/marketplace', marketplaceRoutes);
 app.use('/notifications', notificationsRoutes);

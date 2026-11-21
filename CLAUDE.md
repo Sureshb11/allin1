@@ -221,8 +221,15 @@ new columns, or the deployed API 500s until it lands.
   token because it shows only public data. The fuller telecast design (pairing, the YouTube API) is still
   parked in `docs/LIVE-TELECAST.md`.
 - Phone streaming: `GoLiveScreen` (Live stream sheet → "Go live from this phone") makes the phone the camera AND
-  the encoder — RTMPS to the scorer's own YouTube / Facebook / custom ingest (`utils/streamTargets.js`), landscape
-  1280×720, with the score bar burned in. The bar is `components/ScoreBarOverlay.js` (fed by `/live-summary`),
+  the encoder, landscape 1280×720, with the score bar burned in. Default is one tap through OUR video service,
+  Cloudflare Stream (`backend/src/lib/cfStream.js`, `routes/liveStream.js`): `POST /matches/:id/live-stream` creates
+  a Live Input and returns the ingest for the phone; `Match.streamUrl` becomes its HLS manifest, which the app plays
+  in-app (`streamKind` 'local' → `components/LiveVideoModal.js`) and the share page opens in Cloudflare's player;
+  `/end` logs `MatchStream.seconds` and disables the key; `GET` reports live / starting / replay. Free with limits:
+  `STREAM_MAX_HOURS` (5), `STREAM_MONTHLY_LIMIT` (8 distinct matches per user per UTC month), replays kept
+  `STREAM_REPLAY_DAYS` (30). Needs `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_STREAM_TOKEN` (Stream: Edit) and
+  `CLOUDFLARE_STREAM_CUSTOMER_CODE`; without them GO LIVE answers 503. Streaming to the scorer's own YouTube /
+  Facebook / custom RTMP (`utils/streamTargets.js`) is kept behind "Stream to your own channel instead". The bar is `components/ScoreBarOverlay.js` (fed by `/live-summary`),
   captured with view-shot and handed to the encoder (`native/LiveStreamer.js`). Native: iOS is a local pod,
   `ios/LocalPods/LiveStreamer` (HaishinKit 2.0.9 — the last CocoaPods release; Swift engine `LLStreamView` +
   ObjC glue, no xcodeproj edits); Android is `android/.../livestream/` (RootEncoder 2.5.2 — newer ones need

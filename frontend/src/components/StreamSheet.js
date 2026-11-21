@@ -74,7 +74,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
                 <View style={s.goLiveIcon}><Icon name="video-wireless-outline" size={22} color="#fff" /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.goLiveTitle}>Go live from this phone</Text>
-                  <Text style={s.goLiveSub}>Stream to your YouTube or Facebook with the score on the video</Text>
+                  <Text style={s.goLiveSub}>One tap — fans watch in the app, with the score on the video</Text>
                 </View>
                 <Icon name="chevron-right" size={22} color={DS.textMuted} />
               </TouchableOpacity>

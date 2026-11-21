@@ -1,9 +1,14 @@
 // Go live from this phone — the phone is the camera AND the encoder.
 //
-// The scorer (or anyone they hand a second phone to) points it at the pitch;
-// the video goes straight to their own YouTube / Facebook channel over RTMPS
-// with the live score burned in. Spectators watch through the match's
-// "Watch live" link, which this screen saves on the match when going live.
+// The scorer (or anyone they hand a second phone to) points it at the pitch
+// and presses GO LIVE — nothing to copy or paste. The server creates a stream
+// on our video service (Cloudflare Stream, backend routes/liveStream.js), the
+// phone pushes RTMPS to it with the live score burned in, and spectators watch
+// inside the app (WATCH → LiveVideoModal) and on the shared match page.
+// Free with limits: streams stop after 5 hours, 8 streamed matches a month.
+//
+// Streaming to the scorer's own YouTube / Facebook is still there, behind
+// "Stream to your own channel instead", for clubs that want it on their page.
 //
 // Signature screen: full-bleed camera, so it draws its own back control rather
 // than the stack header. The stream key never leaves the phone.
@@ -24,6 +29,7 @@ import ScoreBarOverlay, { BAR_WIDTH, BAR_HEIGHT } from '../components/ScoreBarOv
 import LiveStreamer, { LiveCameraView, available, onStreamEvent } from '../native/LiveStreamer';
 import { STREAM_TARGETS, TARGET_ORDER, resolveTarget, fmtOnAir } from '../utils/streamTargets';
 import { activateKeepAwake, deactivateKeepAwake } from '../utils/keepAwake';
+import { streamKind } from '../utils/streamLinks';
 
 const SUMMARY_POLL_MS = 5000;
 const LIME = '#abd600';
@@ -53,6 +59,9 @@ export default function GoLiveScreen({ navigation, route }) {
   const matchId = route?.params?.matchId;
   const insets = useSafeAreaInsets();
   const [permitted, setPermitted] = useState(Platform.OS !== 'android');
+  const [mode, setMode] = useState('local');       // local = our video service; own = their channel
+  const [allowance, setAllowance] = useState(null);  // { streamsLeft, monthlyLimit } after a start
+  const [stopAt, setStopAt] = useState(null);        // the 5-hour limit, as a clock time
   const [targetId, setTargetId] = useState('youtube');
   const [customUrl, setCustomUrl] = useState('');
   const [key, setKey] = useState('');
@@ -88,7 +97,9 @@ export default function GoLiveScreen({ navigation, route }) {
       const r = await legendsApi.getLiveSummary(matchId);
       if (!alive || !r.success) return;
       setSummary(r.data);
-      setWatchUrl((w) => w || r.data?.stream?.url || '');
+      // Pre-fill only someone's own channel link — never our player URL.
+      const link = r.data?.stream?.url;
+      if (link && streamKind(link) !== 'local') setWatchUrl((w) => w || link);
     };
     tick();
     const t = setInterval(tick, SUMMARY_POLL_MS);
@@ -117,7 +128,8 @@ export default function GoLiveScreen({ navigation, route }) {
       case 'reconnecting': setPhase('reconnecting'); break;
       case 'bitrate': setBitrate(e.bitrate || null); break;
       case 'failed':
-        setPhase('setup'); setStartedAt(null); setBitrate(null);
+        setPhase('setup'); setStartedAt(null); setBitrate(null); setStopAt(null);
+        if (modeRef.current === 'local') legendsApi.endLiveStream(matchId);
         showToast(e.message || 'The stream couldn’t connect. Check the stream key and your signal.', 'error', 4200);
         break;
       case 'stopped': setPhase('setup'); setStartedAt(null); setBitrate(null); break;
@@ -137,14 +149,35 @@ export default function GoLiveScreen({ navigation, route }) {
     activateKeepAwake();
     return () => deactivateKeepAwake();
   }, []));
-  useEffect(() => () => { LiveStreamer.stop(); }, []);
+  // Our stream is closed on the server too, so its minutes are logged and its
+  // key stops working. Leaving the screen ends it the same way.
+  const modeRef = useRef(mode);
+  useEffect(() => { modeRef.current = mode; }, [mode]);
+  const endStream = useCallback(async () => {
+    await LiveStreamer.stop();
+    setPhase('setup'); setStartedAt(null); setStopAt(null);
+    if (modeRef.current === 'local') legendsApi.endLiveStream(matchId);
+  }, [matchId]);
+  const wasOnAir = useRef(false);
+  useEffect(() => { wasOnAir.current = phase !== 'setup'; }, [phase]);
+  useEffect(() => () => {
+    LiveStreamer.stop();
+    if (wasOnAir.current && modeRef.current === 'local') legendsApi.endLiveStream(matchId);
+  }, [matchId]);
+
+  // The free limit: stop at 5 hours (the server enforces it too).
+  useEffect(() => {
+    if (!stopAt || now < stopAt) return;
+    endStream();
+    showToast('The stream stopped at the 5-hour limit.', 'info', 4200);
+  }, [now, stopAt, endStream]);
 
   const confirmEnd = useCallback((then) => {
     Alert.alert('End the stream?', 'Viewers will see the broadcast end.', [
       { text: 'Keep streaming', style: 'cancel' },
-      { text: 'End stream', style: 'destructive', onPress: async () => { await LiveStreamer.stop(); setPhase('setup'); setStartedAt(null); then?.(); } },
+      { text: 'End stream', style: 'destructive', onPress: async () => { await endStream(); then?.(); } },
     ]);
-  }, []);
+  }, [endStream]);
 
   // Back while on air asks first — one stray swipe must not end a broadcast.
   useEffect(() => {
@@ -161,7 +194,25 @@ export default function GoLiveScreen({ navigation, route }) {
     return () => { sub(); hw.remove(); };
   }, [navigation, onAir, confirmEnd]);
 
+  // One tap: the server makes the stream, the phone sends to it.
+  const goLiveLocal = async () => {
+    setPhase('connecting');
+    const res = await legendsApi.startLiveStream(matchId);
+    if (!res.success) { setPhase('setup'); showToast(res.error || 'Couldn’t start the stream.', 'error', 4200); return; }
+    const d = res.data;
+    setAllowance({ streamsLeft: d.streamsLeft, monthlyLimit: d.monthlyLimit });
+    setStopAt(Date.now() + (d.maxSeconds || 5 * 3600) * 1000);
+    try {
+      await LiveStreamer.start(d.rtmpsUrl, d.streamKey);
+    } catch (e) {
+      setPhase('setup'); setStopAt(null);
+      legendsApi.endLiveStream(matchId);
+      showToast(e?.message || 'Couldn’t start the stream.', 'error', 4200);
+    }
+  };
+
   const goLive = async () => {
+    if (mode === 'local') { goLiveLocal(); return; }
     const r = resolveTarget({ targetId, customUrl, key });
     if (r.error) { showToast(r.error, 'error'); return; }
     if (rememberKey) LiveStreamer.saveKey(targetId, r.key).catch(() => {});
@@ -228,12 +279,15 @@ export default function GoLiveScreen({ navigation, route }) {
           </View>
         ) : <Text style={styles.title}>Go live</Text>}
         <View style={styles.round}>
-          <Icon name={STREAM_TARGETS[targetId].icon} size={20} color="#fff" />
+          <Icon name={mode === 'local' ? 'broadcast' : STREAM_TARGETS[targetId].icon} size={20} color="#fff" />
         </View>
       </View>
 
       {onAir ? (
         <View style={[styles.liveControls, { paddingBottom: insets.bottom + 16 }]}>
+          {!!stopAt && stopAt - now < 10 * 60 * 1000 && (
+            <Text style={styles.limitWarn}>Stops in {fmtOnAir(stopAt - now)} — 5-hour limit</Text>
+          )}
           <Text style={styles.bitrate}>{bitrate ? `${(bitrate / 1000000).toFixed(1)} Mbps` : ' '}</Text>
           <View style={styles.controlRow}>
             <TouchableOpacity style={styles.ctl} onPress={toggleMute} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
@@ -256,6 +310,31 @@ export default function GoLiveScreen({ navigation, route }) {
                 <Text style={styles.hintText}>Hold the phone sideways for a landscape stream. Use a tripod and keep it on charge.</Text>
               </View>
 
+              {mode === 'local' ? (
+                <View style={styles.localCard}>
+                  <Text style={styles.localTitle}>Stream this match on Local Legends</Text>
+                  {[
+                    ['account-group-outline', 'Spectators watch inside the app and on the shared match page'],
+                    ['scoreboard-outline', 'The live score is on the video, updating with every ball'],
+                    ['history', 'The replay stays for 30 days'],
+                    ['gift-outline', allowance
+                      ? `Free · ${allowance.streamsLeft} of ${allowance.monthlyLimit} streams left this month`
+                      : 'Free · up to 8 matches a month, 5 hours each'],
+                  ].map(([icon, text]) => (
+                    <View key={icon} style={styles.localRow}>
+                      <Icon name={icon} size={18} color={LIME} />
+                      <Text style={styles.localText}>{text}</Text>
+                    </View>
+                  ))}
+                  <TouchableOpacity onPress={() => setMode('own')} accessibilityRole="button" style={{ marginTop: 6 }}>
+                    <Text style={styles.link}>Stream to your own YouTube or Facebook instead</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+              <>
+              <TouchableOpacity onPress={() => setMode('local')} accessibilityRole="button" style={{ marginTop: 10 }}>
+                <Text style={styles.link}>← Use Local Legends streaming (no keys needed)</Text>
+              </TouchableOpacity>
               <Text style={styles.label}>STREAM TO</Text>
               <View style={styles.chips}>
                 {TARGET_ORDER.map((id) => {
@@ -309,9 +388,11 @@ export default function GoLiveScreen({ navigation, route }) {
                   <Text style={styles.link}>YouTube's live streaming requirements</Text>
                 </TouchableOpacity>
               )}
+              </>
+              )}
             </ScrollView>
-            <TouchableOpacity style={[styles.goBtn, (!permitted || !key.trim()) && styles.goBtnOff]} onPress={goLive}
-              disabled={!permitted || !key.trim()} accessibilityRole="button" accessibilityLabel="Go live">
+            <TouchableOpacity style={[styles.goBtn, (!permitted || (mode === 'own' && !key.trim())) && styles.goBtnOff]} onPress={goLive}
+              disabled={!permitted || (mode === 'own' && !key.trim())} accessibilityRole="button" accessibilityLabel="Go live">
               <View style={styles.goDot} />
               <Text style={styles.goText}>GO LIVE</Text>
             </TouchableOpacity>
@@ -362,6 +443,11 @@ const styles = StyleSheet.create({
   tip: { flexDirection: 'row', gap: 6, marginTop: 10 },
   tipText: { flex: 1, color: '#8d90a2', fontSize: 12 },
   link: { color: LIME, fontSize: 12, fontWeight: '800', marginTop: 10 },
+  localCard: { marginTop: 14, gap: 10 },
+  localTitle: { color: '#fff', fontSize: 18, fontWeight: '900', letterSpacing: -0.2, marginBottom: 2 },
+  localRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  localText: { flex: 1, color: '#dfe2f3', fontSize: 14, fontWeight: '700' },
+  limitWarn: { color: '#f5c968', fontSize: 13, fontWeight: '900', marginBottom: 6, textShadowColor: '#000', textShadowRadius: 4 },
   goBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 27, backgroundColor: RED, marginTop: 14 },
   goBtnOff: { opacity: 0.45 },
   goDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' },
