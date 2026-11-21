@@ -45,6 +45,7 @@ import EditPlayerProfileScreen from '../screens/EditPlayerProfileScreen';
 import EditTeamProfileScreen from '../screens/EditTeamProfileScreen';
 import TeamProfileScreen from '../screens/TeamProfileScreen';
 import TeamStatLeaderboardScreen from '../screens/TeamStatLeaderboardScreen';
+import ScorerBoardScreen from '../screens/ScorerBoardScreen';
 import CreateProductScreen from '../screens/CreateProductScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import TournamentsScreen from '../screens/TournamentsScreen';
@@ -389,6 +390,7 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
     <Stack.Screen name="Chats" component={ChatsScreen} options={{ headerShown: false }} />
     <Stack.Screen name="Coaching" component={CoachingScreen} options={{ headerShown: false }} />
     <Stack.Screen name="Umpires" component={UmpireScreen} options={{ headerShown: false }} />
+    <Stack.Screen name="ScorerBoard" component={ScorerBoardScreen} options={{ headerShown: true, headerTitle: 'Scorer board' }} />
     <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="GroundDetail" component={GroundDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="MatchInsights" component={MatchInsightsScreen} options={{ headerShown: false }} />

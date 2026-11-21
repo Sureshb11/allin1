@@ -36,7 +36,7 @@ reading this codebase.*
 | Badges & career awards | ✅ | |
 | City / state leaderboards | ✅ | **Built 2026-11-21** — Rankings chips: Everywhere, your city, your state, the busiest places. Location = the player's profile (district first), else their team's city. Most rows have no location yet, so boards stay thin until people fill it in |
 | Team rankings | ✅ | Rankings pill |
-| **Scorer leaderboard / scoring-quality score** | ❌ | |
+| Scorer leaderboard | ✅ | **Built 2026-11-21** — Explore → Scorer board: ranked by matches scored, with balls recorded, % of field wickets with the fielder named, % of balls with a shot mapped. No composite "quality score" — the two percentages are shown as they are |
 
 ## Tournaments
 
@@ -96,7 +96,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 | 6 | ~~**Shareable match & tournament links**~~ — **done 2026-11-21** (pages go live on deploy; the app needs a native rebuild for the scheme) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
 | 7 | **DLS revised targets** | Rain is common; needs the DLS resource table — **check its licensing first** (the full ICC Professional Edition is proprietary) | M–L |
 | 8 | ~~**Polls in the feed**~~ — **done 2026-11-21** (migration `post_polls` applied to Neon; API takes effect on deploy) | Cheap engagement | S–M |
-| 9 | **Scorer leaderboard** | Rewards the people who do the scoring work | M |
+| 9 | ~~**Scorer leaderboard**~~ — **done 2026-11-21** (API takes effect on deploy) | Rewards the people who do the scoring work | M |
 | 10 | **Premium payments** | Business decision first: what's paid, which store billing | L |
 | 11 | **Live streaming with score overlay, then AI highlights** | CricHeroes' biggest differentiator, and the biggest build by far | L |
 

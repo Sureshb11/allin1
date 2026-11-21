@@ -4,6 +4,7 @@ import { prisma } from '../lib/prisma.js';
 import { authMiddleware } from '../lib/auth.js';
 import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { canonicalVenue } from '../lib/venue.js';
+import { scorerBoard } from '../lib/scorerBoard.js';
 
 const router = Router();
 
@@ -20,6 +21,17 @@ router.get('/', async (req, res) => {
       take: 50,
     });
     res.json({ scorers });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// GET /scorers/leaderboard?sport=cricket — who has scored the most matches,
+// with how much detail went in (lib/scorerBoard.js). Above /:id, or Express
+// reads "leaderboard" as an id.
+router.get('/leaderboard', async (req, res) => {
+  try {
+    res.json({ scorers: await scorerBoard(String(req.query.sport || 'cricket')) });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

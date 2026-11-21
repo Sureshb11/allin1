@@ -2127,6 +2127,16 @@ class LegendsApi {
   }
 
   // Scorers
+  // Scorer board: who has scored the most matches, with detail percentages.
+  async getScorerBoard(sport = 'cricket') {
+    try {
+      const json = await this.request(`/scorers/leaderboard?sport=${encodeURIComponent(sport)}`);
+      return { success: true, data: json.scorers || [] };
+    } catch (error) {
+      return { success: false, error: error.message, data: [] };
+    }
+  }
+
   async getScorers(filters = {}) {
     try {
       const params = new URLSearchParams(filters).toString();

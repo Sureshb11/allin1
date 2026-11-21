@@ -23,6 +23,7 @@ export const EXPLORE_SECTIONS = [
       { label: 'Ground Booking', sub: 'Book a slot', icon: 'stadium', screen: 'GroundBooking', color: '#F59E0B' },
       { label: 'Coaching', sub: 'Book a coach', icon: 'human-male-board', screen: 'Coaching', color: '#0EA5E9' },
       { label: 'Umpires', sub: 'Find officials', icon: 'whistle', screen: 'Umpires', color: '#14B8A6' },
+      { label: 'Scorer board', sub: 'Match scorers', icon: 'clipboard-list-outline', screen: 'ScorerBoard', color: '#A855F7' },
       { label: 'Video Analysis', sub: 'Coming soon', icon: 'video-outline', screen: 'VideoAnalysis', color: '#06B6D4' },
     ],
   },
