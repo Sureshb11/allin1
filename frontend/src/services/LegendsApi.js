@@ -1055,6 +1055,26 @@ class LegendsApi {
     }
   }
 
+  // Bookings on the grounds I own → { grounds, bookings }.
+  async getOwnerBookings() {
+    try {
+      const json = await this.request('/grounds/bookings/owner');
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message, data: { grounds: [], bookings: [] } };
+    }
+  }
+
+  // Owner answers a booking: 'confirmed' | 'declined'.
+  async setBookingStatus(bookingId, status) {
+    try {
+      const json = await this.request(`/grounds/bookings/${encodeURIComponent(bookingId)}/status`, { method: 'POST', body: { status } });
+      return { success: true, data: json.booking };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
   // ── Payments (Razorpay Route: the money goes to the organiser / ground owner)
   async getPayoutAccount() {
     try {

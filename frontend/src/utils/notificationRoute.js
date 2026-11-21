@@ -25,6 +25,9 @@ export function routeForNotification(data = {}) {
   // one notification had two destinations depending on where you tapped it.
   // Unclaimed followers carry no playerId and still fall through.
   if (data.playerId)     return ['PlayerProfile', { playerId: data.playerId }];
+  // Ground bookings: the owner lands on their bookings, the booker on the ground.
+  if (data.screen === 'OwnerBookings') return ['OwnerBookings', undefined];
+  if (data.groundId)     return ['GroundDetail', { id: data.groundId }];
   return ['Notification', undefined];
 }
 

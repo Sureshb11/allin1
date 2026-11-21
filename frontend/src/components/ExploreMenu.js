@@ -24,6 +24,7 @@ export const EXPLORE_SECTIONS = [
       { label: 'Coaching', sub: 'Book a coach', icon: 'human-male-board', screen: 'Coaching', color: '#0EA5E9' },
       { label: 'Umpires', sub: 'Find officials', icon: 'whistle', screen: 'Umpires', color: '#14B8A6' },
       { label: 'Scorer board', sub: 'Match scorers', icon: 'clipboard-list-outline', screen: 'ScorerBoard', color: '#A855F7' },
+      { label: 'My grounds', sub: 'Your bookings', icon: 'calendar-check-outline', screen: 'OwnerBookings', color: '#F97316' },
       { label: 'Get paid', sub: 'Fees to your UPI', icon: 'bank-transfer-in', screen: 'PayoutSetup', color: '#22C55E' },
       { label: 'Video Analysis', sub: 'Coming soon', icon: 'video-outline', screen: 'VideoAnalysis', color: '#06B6D4' },
     ],

@@ -1,5 +1,7 @@
 import { Router } from 'express';
-import { slotHours } from '../lib/razorpay.js';
+import { slotHours, cancelPaymentLink } from '../lib/razorpay.js';
+import { groundOwnerId, ownedBy } from '../lib/groundOwner.js';
+import { notifyUsers, safeNotify } from '../lib/notify.js';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authMiddleware, optionalAuth } from '../lib/auth.js';
@@ -828,6 +830,103 @@ router.post('/:id/booking', authMiddleware, requireAdmin, async (req, res) => {
   }
 });
 
+// ── OWNER: BOOKINGS FOR MY GROUNDS ─────────────────────────────────────────
+// A ground's owner (see lib/groundOwner.js) sees every booking on their
+// grounds, who made it, and whether it was paid online, and answers the
+// requests that weren't paid online. Before this the owner had no way to see a
+// booking at all: the row was written and nothing read it back.
+const slotLabel = (s) => String(s || '').replace(/^\w/, (c) => c.toUpperCase());
+const fmtDay = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+
+router.get('/bookings/owner', authMiddleware, async (req, res) => {
+  try {
+    const grounds = await prisma.ground.findMany({
+      where: ownedBy(req.user.sub),
+      select: { id: true, name: true, price: true, bookingEnabled: true, status: true },
+      orderBy: { name: 'asc' },
+    });
+    if (!grounds.length) return res.json({ grounds: [], bookings: [] });
+    const rows = await prisma.booking.findMany({
+      where: { groundId: { in: grounds.map((g) => g.id) } },
+      orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+      take: 300,
+    });
+    const [users, paid] = await Promise.all([
+      prisma.user.findMany({
+        where: { id: { in: [...new Set(rows.map((b) => b.userId))] } },
+        select: { id: true, firstName: true, lastName: true, phone: true, avatarUrl: true },
+      }),
+      prisma.payment.findMany({
+        where: { bookingId: { in: rows.map((b) => b.id) }, status: 'paid' },
+        select: { bookingId: true, amount: true, transferAmount: true, paidAt: true },
+      }),
+    ]);
+    const userById = new Map(users.map((u) => [u.id, u]));
+    const paidBy = new Map(paid.map((p) => [p.bookingId, p]));
+    const groundById = new Map(grounds.map((g) => [g.id, g]));
+    res.json({
+      grounds,
+      bookings: rows.map((b) => {
+        const u = userById.get(b.userId);
+        const p = paidBy.get(b.id);
+        return {
+          id: b.id, date: b.date, slot: b.slot, status: b.status, amount: b.amount, createdAt: b.createdAt,
+          ground: { id: b.groundId, name: groundById.get(b.groundId)?.name },
+          // The booker's phone: the owner has to be able to reach the person
+          // who is turning up at their ground.
+          booker: u ? { id: u.id, name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || 'Player', phone: u.phone || null, avatarUrl: u.avatarUrl || null } : null,
+          payment: p ? { amount: p.amount, transferAmount: p.transferAmount, paidAt: p.paidAt } : null,
+        };
+      }),
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message });
+  }
+});
+
+// Confirm or decline a booking. Paid online = already confirmed, and declining
+// it would need a refund, which goes through Razorpay, not here.
+router.post('/bookings/:id/status', authMiddleware, async (req, res) => {
+  try {
+    const { status } = z.object({ status: z.enum(['confirmed', 'declined']) }).parse(req.body);
+    const b = await prisma.booking.findUnique({
+      where: { id: req.params.id },
+      include: { ground: { select: { name: true, ownerId: true, submittedById: true } } },
+    });
+    if (!b) return res.status(404).json({ error: 'Booking not found' });
+    if (groundOwnerId(b.ground) !== req.user.sub) return res.status(403).json({ error: 'Only the ground’s owner can answer this booking' });
+    if (b.status === status) return res.json({ booking: b });
+    const paid = await prisma.payment.findFirst({ where: { bookingId: b.id, status: 'paid' }, select: { id: true } });
+    if (paid && status === 'declined') {
+      return res.status(409).json({ error: 'This booking was paid online. Refund it from your Razorpay payouts before cancelling it.' });
+    }
+    if (b.status === 'declined' && status === 'confirmed') {
+      return res.status(409).json({ error: 'You declined this booking — ask them to book again.' });
+    }
+    const booking = await prisma.booking.update({ where: { id: b.id }, data: { status } });
+    if (status === 'declined') {
+      // Close any payment link still open so it can't be paid after the "no".
+      const open = await prisma.payment.findMany({ where: { bookingId: b.id, status: 'created' } });
+      for (const p of open) {
+        await cancelPaymentLink(p.linkId).catch(() => {});
+        await prisma.payment.update({ where: { id: p.id }, data: { status: 'cancelled' } });
+      }
+    }
+    await safeNotify(() => notifyUsers([b.userId], {
+      type: 'ground_booking',
+      title: status === 'confirmed' ? 'Booking confirmed' : 'Booking declined',
+      message: status === 'confirmed'
+        ? `${b.ground.name} — ${slotLabel(b.slot)}, ${fmtDay(b.date)} is yours.`
+        : `${b.ground.name} can’t take your booking for ${slotLabel(b.slot)}, ${fmtDay(b.date)}.`,
+      data: { groundId: b.groundId },
+    }));
+    res.json({ booking });
+  } catch (e) {
+    if (e.name === 'ZodError') return res.status(400).json({ error: 'status must be confirmed or declined' });
+    res.status(500).json({ error: e.message });
+  }
+});
+
 // ── BOOK GROUND (legacy-compatible) ────────────────────────────────────────
 const BookingSchema = z.object({
   groundId: z.string(),
@@ -849,7 +948,7 @@ router.post('/book', authMiddleware, async (req, res) => {
       where: { id: data.groundId },
       select: {
         id: true, name: true, status: true, bookingEnabled: true, permanentlyClosed: true,
-        price: true, ownerId: true,
+        price: true, ownerId: true, submittedById: true,
       },
     });
     if (!ground) return res.status(404).json({ error: 'Ground not found' });
@@ -866,8 +965,9 @@ router.post('/book', authMiddleware, async (req, res) => {
     // A ground with an hourly rate whose owner has set up payouts is paid
     // online (POST /payments/ground-booking) and confirmed when paid; any
     // other ground stays a request the owner settles directly, as before.
-    const owner = ground.price > 0 && ground.ownerId
-      ? await prisma.user.findUnique({ where: { id: ground.ownerId }, select: { payoutAccountId: true } })
+    const ownerId = groundOwnerId(ground);
+    const owner = ground.price > 0 && ownerId
+      ? await prisma.user.findUnique({ where: { id: ownerId }, select: { payoutAccountId: true } })
       : null;
     const payOnline = !!owner?.payoutAccountId;
     const booking = await prisma.booking.create({
@@ -876,6 +976,16 @@ router.post('/book', authMiddleware, async (req, res) => {
         ...(payOnline ? { status: 'pending_payment', amount: ground.price * slotHours(data.slot) } : {}),
       },
     });
+    // Tell the owner. A paid booking announces itself when the money lands
+    // (payments.js settle()); a plain request needs their answer now.
+    if (!payOnline && ownerId && ownerId !== req.user.sub) {
+      await safeNotify(() => notifyUsers([ownerId], {
+        type: 'ground_booking',
+        title: 'New booking request',
+        message: `${ground.name} — ${slotLabel(data.slot)}, ${fmtDay(booking.date)}. Confirm or decline it.`,
+        data: { screen: 'OwnerBookings' },
+      }));
+    }
     res.status(201).json({ booking, payOnline });
   } catch (e) {
     if (e.name === 'ZodError') return res.status(400).json({ error: e.errors[0]?.message || 'Validation error' });

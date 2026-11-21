@@ -19,6 +19,8 @@ import {
   verifyWebhook, verifyLinkCallback, splitAmount, slotHours, feePercent,
 } from '../lib/razorpay.js';
 import { esc, layout } from '../lib/sharePage.js';
+import { groundOwnerId } from '../lib/groundOwner.js';
+import { notifyUsers, safeNotify } from '../lib/notify.js';
 
 const router = Router();
 
@@ -81,7 +83,17 @@ async function settle(payment, paymentId) {
     where: { id: payment.id }, data: { status: 'paid', paymentId: paymentId || payment.paymentId, paidAt: new Date() },
   });
   if (paid.purpose === 'ground_booking' && paid.bookingId) {
-    await prisma.booking.update({ where: { id: paid.bookingId }, data: { status: 'confirmed' } }).catch(() => {});
+    const b = await prisma.booking.update({
+      where: { id: paid.bookingId }, data: { status: 'confirmed' }, include: { ground: { select: { name: true } } },
+    }).catch(() => null);
+    if (b) {
+      await safeNotify(() => notifyUsers([paid.payeeId], {
+        type: 'ground_booking',
+        title: `Booking paid · ₹${(paid.amount / 100).toLocaleString('en-IN')}`,
+        message: `${b.ground?.name || 'Your ground'} — ${b.slot}, ${new Date(b.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' })}. It's confirmed.`,
+        data: { screen: 'OwnerBookings' },
+      }));
+    }
   }
   return paid;
 }
@@ -178,11 +190,13 @@ router.get('/tournament/:id', authMiddleware, async (req, res) => {
 router.post('/ground-booking', authMiddleware, async (req, res) => {
   try {
     const { bookingId } = z.object({ bookingId: z.string() }).parse(req.body);
-    const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { ground: { select: { name: true, ownerId: true, price: true } } } });
+    const b = await prisma.booking.findUnique({ where: { id: bookingId }, include: { ground: { select: { name: true, ownerId: true, submittedById: true, price: true } } } });
     if (!b) return res.status(404).json({ error: 'Booking not found' });
     if (b.userId !== req.user.sub) return res.status(403).json({ error: 'Not your booking' });
     if (b.status === 'confirmed') return res.json({ payment: null, url: null, confirmed: true });
-    if (!b.ground?.ownerId || !b.amount) return res.status(409).json({ error: 'This ground takes payment directly — your request has been sent.' });
+    const ownerId = groundOwnerId(b.ground);
+    if (b.status === 'declined') return res.status(409).json({ error: 'The ground declined this booking.' });
+    if (!ownerId || !b.amount) return res.status(409).json({ error: 'This ground takes payment directly — your request has been sent.' });
     const existing = await prisma.payment.findFirst({ where: { purpose: 'ground_booking', bookingId, status: { in: ['paid', 'created'] } }, orderBy: { createdAt: 'desc' } });
     if (existing) {
       const fresh = await refresh(existing).catch(() => existing);
@@ -190,7 +204,7 @@ router.post('/ground-booking', authMiddleware, async (req, res) => {
       if (fresh.status === 'created') return res.json({ payment: fresh, url: fresh.linkUrl });
     }
     const payment = await newLink(req, {
-      purpose: 'ground_booking', payer: await payerOf(req.user.sub), payeeId: b.ground.ownerId, rupees: b.amount,
+      purpose: 'ground_booking', payer: await payerOf(req.user.sub), payeeId: ownerId, rupees: b.amount,
       description: `${b.ground.name} — ${b.slot}, ${b.date.toISOString().slice(0, 10)}`.slice(0, 2048),
       notes: { ground: b.ground.name.slice(0, 250), slot: String(b.slot).slice(0, 250) },
       extra: { bookingId },

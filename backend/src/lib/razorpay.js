@@ -92,6 +92,7 @@ export function createPaymentLink({ amountPaise, transferPaise, account, descrip
 }
 
 export const fetchPaymentLink = (id) => call('GET', `/v1/payment_links/${encodeURIComponent(id)}`);
+export const cancelPaymentLink = (id) => call('POST', `/v1/payment_links/${encodeURIComponent(id)}/cancel`);
 
 const hmac = (secret, payload) => crypto.createHmac('sha256', secret).update(payload).digest('hex');
 const safeEqual = (a, b) => {

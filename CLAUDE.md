@@ -204,6 +204,11 @@ new columns, or the deployed API 500s until it lands.
   `RAZORPAY_WEBHOOK_SECRET`) mark a payment paid; `settle()` makes that safe to happen more than once.
   Amounts are in paise and INR only. The payee's share is the amount less `RAZORPAY_FEE_PERCENT` (2.36)
   plus `PLATFORM_FEE_PERCENT` (0). Never put card or UPI handling in the app itself.
+- A ground's owner is `groundOwnerId(g)` = `ownerId || submittedById` (`backend/src/lib/groundOwner.js`; nothing
+  sets `ownerId` yet, a ground belongs to whoever listed it). Use it, or `ownedBy(uid)` in queries, rather than
+  reading `ownerId` alone. The owner's screen is `OwnerBookingsScreen` (Explore → My grounds, or the ground's own
+  page). It shows `GET /grounds/bookings/owner`, and Confirm / Decline call `POST /grounds/bookings/:id/status`.
+  A booking paid online can't be declined; the refund has to go through Razorpay.
 - Live streams are bring-your-own. The scorer or creator sets `Match.streamUrl` (https only, cleaned by
   `lib/streamLinks.js`, set with `PATCH /matches/:id/stream`) from the scoring screen's *Live stream* sheet
   (`components/StreamSheet.js`). Spectators get WATCH on the Scorecard header and on the share page.

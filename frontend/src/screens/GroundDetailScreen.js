@@ -14,6 +14,7 @@ import { pav } from '../theme/pavilion';
 
 import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { showToast } from '../components/Toast';
+import { getCurrentUser } from '../utils/currentUser';
 import KeyboardSafe from '../components/KeyboardSafe';
 import { localISODate, fmtWeekday, fmtPrice } from '../utils/format';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
@@ -458,7 +459,12 @@ export default function GroundDetailScreen({ route, navigation }) {
           )}
         </View>
 
-        {ground.bookingEnabled ? (
+        {/* Your own ground: you don't book it, you answer its bookings. */}
+        {(ground.ownerId || ground.submittedById) && (ground.ownerId || ground.submittedById) === getCurrentUser()?.id ? (
+          <TouchableOpacity style={styles.bookBtn} onPress={() => navigation.navigate('OwnerBookings')}>
+            <Text style={styles.bookBtnText}>Bookings</Text>
+          </TouchableOpacity>
+        ) : ground.bookingEnabled ? (
           <TouchableOpacity style={styles.bookBtn} onPress={() => { ReactNativeHapticFeedback.trigger("impactLight"); setBookingModalVisible(true); }}>
             <Text style={styles.bookBtnText}>Book Now</Text>
           </TouchableOpacity>
