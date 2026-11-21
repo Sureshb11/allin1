@@ -16,7 +16,7 @@ import Reanimated, {
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTabBarClearance } from "../components/AutoHideTabBar";
-import Svg, { Path, Circle, Line } from 'react-native-svg';
+import Svg, { Path, Circle, Line, Rect, Text as SvgText } from 'react-native-svg';
 import { captureRef } from 'react-native-view-shot';
 import RNShare from 'react-native-share';
 import legendsApi from '../services/LegendsApi';
@@ -811,6 +811,91 @@ function WormChart({ innings1, innings2, totalOvers }) {const DS = useTheme().co
             <Text style={styles.wormLegendText} numberOfLines={1}>{innings2.battingTeam?.name || 'Team 2'} · {innings2.totalRuns}/{innings2.totalWickets}</Text>
           </View>
         }
+      </View>
+    </View>
+  );
+}
+
+// Runs and wickets in each over, from the Over rows the worm already reads.
+function perOver(innings) {
+  const by = {};
+  (innings?.oversData || []).forEach((o) => {
+    by[o.overNumber] = { runs: (o.runs || 0) + (o.extras || 0), wickets: o.wickets || 0 };
+  });
+  return by;
+}
+
+// Manhattan — runs scored in each over as bars, both innings side by side, a
+// dot above a bar for every wicket that fell in it. The worm shows who was
+// ahead; this shows where the runs (and the collapses) came.
+function ManhattanChart({ innings1, innings2, totalOvers }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+  const a = perOver(innings1), b = perOver(innings2);
+  const overNums = [...Object.keys(a), ...Object.keys(b)].map(Number);
+  if (!overNums.length) return null;   // nothing bowled yet
+
+  const W = 320, H = 150, PADL = 22, PADR = 6, TOP = 16, BOTTOM = 18;
+  const overs = Math.max(totalOvers || 0, ...overNums, 1);
+  const maxRuns = Math.max(6, ...[...Object.values(a), ...Object.values(b)].map((o) => o.runs));
+  // A round top for the axis: 6, 12, 18 … so the gridline labels read naturally.
+  const yMax = Math.ceil(maxRuns / 6) * 6;
+  const slot = (W - PADL - PADR) / overs;
+  const two = !!innings2;
+  const barW = Math.max(1.5, Math.min(10, (slot * (two ? 0.42 : 0.7))));
+  const plotH = H - TOP - BOTTOM;
+  const Y = (r) => H - BOTTOM - (r / yMax) * plotH;
+  const dotR = Math.max(1.6, Math.min(3, barW / 2));
+  // Label every over when they fit, else every 5th.
+  const labelEvery = overs <= 10 ? 1 : 5;
+
+  const bars = (data, color, offset) => Object.entries(data).map(([n, o]) => {
+    const x = PADL + (Number(n) - 1) * slot + slot / 2 + offset - barW / 2;
+    const y = Y(o.runs);
+    return (
+      <React.Fragment key={`${color}-${n}`}>
+        {o.runs > 0 && <Rect x={x} y={y} width={barW} height={H - BOTTOM - y} rx={Math.min(2, barW / 2)} fill={color} />}
+        {Array.from({ length: o.wickets }).map((_, k) => (
+          <Circle key={k} cx={x + barW / 2} cy={y - dotR - 2 - k * (dotR * 2 + 1.5)} r={dotR} fill={DS.textPrimary} />
+        ))}
+      </React.Fragment>
+    );
+  });
+
+  return (
+    <View style={styles.wormCard}>
+      <Text style={styles.wormTitle}>RUNS PER OVER</Text>
+      <Svg width="100%" height={H} viewBox={`0 0 ${W} ${H}`}>
+        {[yMax / 2, yMax].map((v) => (
+          <React.Fragment key={v}>
+            <Line x1={PADL} y1={Y(v)} x2={W - PADR} y2={Y(v)} stroke={DS.line} strokeWidth={0.5} strokeDasharray="3 3" />
+            <SvgText x={PADL - 4} y={Y(v) + 3} fontSize={8} fill={DS.textMuted} textAnchor="end">{v}</SvgText>
+          </React.Fragment>
+        ))}
+        <Line x1={PADL} y1={H - BOTTOM} x2={W - PADR} y2={H - BOTTOM} stroke={DS.line} strokeWidth={1} />
+        {bars(a, DS.lime, two ? -barW / 2 - 0.5 : 0)}
+        {two && bars(b, DS.coral, barW / 2 + 0.5)}
+        {Array.from({ length: overs }, (_, i) => i + 1)
+          .filter((n) => n === 1 || n % labelEvery === 0)
+          .map((n) => (
+            <SvgText key={n} x={PADL + (n - 1) * slot + slot / 2} y={H - 5} fontSize={8} fill={DS.textMuted} textAnchor="middle">{n}</SvgText>
+          ))}
+      </Svg>
+      <View style={styles.wormLegendRow}>
+        {innings1 &&
+          <View style={styles.wormLegendItem}>
+            <View style={[styles.wormDot, { backgroundColor: DS.lime }]} />
+            <Text style={styles.wormLegendText} numberOfLines={1}>{innings1.battingTeam?.name || 'Team 1'}</Text>
+          </View>
+        }
+        {innings2 &&
+          <View style={styles.wormLegendItem}>
+            <View style={[styles.wormDot, { backgroundColor: DS.coral }]} />
+            <Text style={styles.wormLegendText} numberOfLines={1}>{innings2.battingTeam?.name || 'Team 2'}</Text>
+          </View>
+        }
+        <View style={styles.wormLegendItem}>
+          <View style={[styles.wormDot, { backgroundColor: DS.textPrimary, width: 6, height: 6 }]} />
+          <Text style={styles.wormLegendText}>Wicket</Text>
+        </View>
       </View>
     </View>
   );
@@ -2260,6 +2345,7 @@ export default function ScorecardScreen({ route, navigation }) {
                         />
                       ))}
                       <WormChart innings1={inningsList[0]} innings2={inningsList[1]} totalOvers={match.overs} />
+                      <ManhattanChart innings1={inningsList[0]} innings2={inningsList[1]} totalOvers={match.overs} />
                     </View>
                     : <Text style={styles.emptyTabText}>No play yet.</Text>)}
 

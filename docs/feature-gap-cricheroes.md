@@ -29,7 +29,7 @@ reading this codebase.*
 | International-style scorecard + share as image | ✅ | `ScorecardScreen` → WhatsApp share |
 | Wagon wheel / shot zones | ✅ | Ball Intelligence |
 | Worm (run-rate) graph | ✅ | Scorecard tab |
-| **Manhattan (runs-per-over bars)** | ❌ | Data is already there (per-over totals feed the worm) |
+| Manhattan (runs-per-over bars) | ✅ | **Built 2026-11-21** — Scorecard tab, both innings paired, a dot per wicket |
 | Partnerships | 🟡 | Live partnership row; no partnership chart |
 | MVP + Man of the Match / Best awards | ✅ | Adapted from CricHeroes' *published* algorithm (credited in `mvp.js`) |
 | Player insights (form, strengths) | ✅ | My Performance, Match Insights, Ball Lab |
@@ -90,7 +90,7 @@ Ranked by value to grassroots cricketers against effort (S ≈ days, M ≈ 1–2
 |---|---|---|---|
 | 1 | ~~**Make Video Analysis honest**~~ — **done 2026-11-20** | It showed invented numbers as real analysis | S |
 | 2 | ~~**Super Over in the scorer**~~ — **done 2026-11-20** (backend part takes effect on deploy) | Ties happen in local cricket | M |
-| 3 | **Manhattan chart** | Data already computed; one chart on the Scorecard tab | S |
+| 3 | ~~**Manhattan chart**~~ — **done 2026-11-21** | | S |
 | 4 | **Tournament boundary tracker** | Small, visible, organisers love it | S |
 | 5 | **City/state leaderboard filter** | "Best batter in Chennai" is the hook that makes local players care | M |
 | 6 | **Shareable match & tournament links** (deep links + a public web scorecard page) | Every shared scorecard becomes a way in for people without the app — the main growth loop | M |
