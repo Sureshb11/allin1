@@ -17,6 +17,9 @@ end
 target 'allin1' do
   config = use_native_modules!
 
+  # Phone streaming: camera → RTMP(S) with the score burned in (LocalPods/LiveStreamer).
+  pod 'LiveStreamer', :path => './LocalPods/LiveStreamer'
+
   use_react_native!(
     :path => config[:reactNativePath],
     # An absolute path to your application root.

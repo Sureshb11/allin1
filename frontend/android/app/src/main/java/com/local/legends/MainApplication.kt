@@ -24,6 +24,8 @@ class MainApplication : Application(), ReactApplication {
                     // KeepAwake is app-local (holds the screen on while scoring),
                     // so there is nothing for the autolinker to find.
                     add(KeepAwakePackage())
+                    // Phone streaming (camera encoder + score overlay), also app-local.
+                    add(com.local.legends.livestream.LiveStreamerPackage())
                 }
 
             override fun getJSMainModuleName(): String = "index"

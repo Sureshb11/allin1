@@ -42,7 +42,7 @@ import { sportColor as sportColorFor } from '../sports/colors';
 // MatchStats for everyone else — and BOTH have to be here. Listing only the
 // cricket one left the dock floating over a finished football or kabaddi match,
 // which is the same screen to the person looking at it.
-const FULLSCREEN = ['Scoring', 'SportScoring', 'BallLab', 'Chat', 'MatchSetup', 'TossLineup',
+const FULLSCREEN = ['Scoring', 'GoLive', 'SportScoring', 'BallLab', 'Chat', 'MatchSetup', 'TossLineup',
   'Scorecard', 'MatchStats', 'TeamStatLeaderboard', 'TournamentDetail', 'EditPlayerProfile',
   'EditTeamProfile', 'ClubProfile'];
 

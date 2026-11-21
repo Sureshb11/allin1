@@ -220,6 +220,16 @@ new columns, or the deployed API 500s until it lands.
   use as a browser source; it polls `/live-summary`, so it shows exactly what the app shows. It takes no
   token because it shows only public data. The fuller telecast design (pairing, the YouTube API) is still
   parked in `docs/LIVE-TELECAST.md`.
+- Phone streaming: `GoLiveScreen` (Live stream sheet → "Go live from this phone") makes the phone the camera AND
+  the encoder — RTMPS to the scorer's own YouTube / Facebook / custom ingest (`utils/streamTargets.js`), landscape
+  1280×720, with the score bar burned in. The bar is `components/ScoreBarOverlay.js` (fed by `/live-summary`),
+  captured with view-shot and handed to the encoder (`native/LiveStreamer.js`). Native: iOS is a local pod,
+  `ios/LocalPods/LiveStreamer` (HaishinKit 2.0.9 — the last CocoaPods release; Swift engine `LLStreamView` +
+  ObjC glue, no xcodeproj edits); Android is `android/.../livestream/` (RootEncoder 2.5.2 — newer ones need
+  Kotlin 2.1+). The stream key is stored only on the phone (Keychain / EncryptedSharedPreferences), never sent to
+  our API. Pods here are static frameworks: `USE_FRAMEWORKS=static pod install`. On the simulator a moving colour
+  test pattern stands in for the camera so the whole pipeline (mixer → overlay → RTMP) runs. HaishinKit's CPU
+  compositor needs overlay bitmaps at exactly the object's pixel size (`LLStreamView.fitted`) — a mismatch crashes.
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
   `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
   is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use

@@ -58,9 +58,15 @@ PODS:
   - GoogleUtilities/UserDefaults (8.1.5):
     - GoogleUtilities/Logger
     - GoogleUtilities/Privacy
+  - HaishinKit (2.0.9):
+    - Logboard (~> 2.5.0)
   - hermes-engine (0.75.2):
     - hermes-engine/Pre-built (= 0.75.2)
   - hermes-engine/Pre-built (0.75.2)
+  - LiveStreamer (1.0.0):
+    - HaishinKit (= 2.0.9)
+    - React-Core
+  - Logboard (2.5.0)
   - nanopb (3.30910.0):
     - nanopb/decode (= 3.30910.0)
     - nanopb/encode (= 3.30910.0)
@@ -1862,6 +1868,7 @@ DEPENDENCIES:
   - fmt (from `../node_modules/react-native/third-party-podspecs/fmt.podspec`)
   - glog (from `../node_modules/react-native/third-party-podspecs/glog.podspec`)
   - hermes-engine (from `../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
+  - LiveStreamer (from `./LocalPods/LiveStreamer`)
   - RCT-Folly (from `../node_modules/react-native/third-party-podspecs/RCT-Folly.podspec`)
   - RCT-Folly/Fabric (from `../node_modules/react-native/third-party-podspecs/RCT-Folly.podspec`)
   - RCTDeprecation (from `../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)
@@ -1948,6 +1955,8 @@ SPEC REPOS:
     - FirebaseMessaging
     - GoogleDataTransport
     - GoogleUtilities
+    - HaishinKit
+    - Logboard
     - nanopb
     - PromisesObjC
     - SocketRocket
@@ -1966,6 +1975,8 @@ EXTERNAL SOURCES:
   hermes-engine:
     :podspec: "../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-2024-08-15-RNv0.75.1-4b3bf912cc0f705b51b71ce1a5b8bd79b93a451b
+  LiveStreamer:
+    :path: "./LocalPods/LiveStreamer"
   RCT-Folly:
     :podspec: "../node_modules/react-native/third-party-podspecs/RCT-Folly.podspec"
   RCTDeprecation:
@@ -2127,7 +2138,10 @@ SPEC CHECKSUMS:
   glog: 69ef571f3de08433d766d614c73a9838a06bf7eb
   GoogleDataTransport: a24e58982ab3ba2f64d79613e027fe7f57e88539
   GoogleUtilities: 7dc09b3fa9ecb5c2298b952313d14628b61b9da3
+  HaishinKit: add48c1321b98351e38498fe869efee230c92d05
   hermes-engine: 3b6e0717ca847e2fc90a201e59db36caf04dee88
+  LiveStreamer: 46f4b407a4999afcdb3b19e0ab2f86bcab640fbf
+  Logboard: 4674a3d86681539a0ad1fca528d888b90871e268
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   RCT-Folly: 4464f4d875961fce86008d45f4ecf6cef6de0740
@@ -2205,6 +2219,6 @@ SPEC CHECKSUMS:
   SocketRocket: abac6f5de4d4d62d24e11868d7a2f427e0ef940d
   Yoga: c6584ec444ef4aee46e0575049f90cd2aab1e6ed
 
-PODFILE CHECKSUM: a4a3c30cddafa0ca8ba42e0f3eacbeb489d10dbb
+PODFILE CHECKSUM: a55706f6d9f9d874b3e5892b9717069f39a60950
 
 COCOAPODS: 1.15.2

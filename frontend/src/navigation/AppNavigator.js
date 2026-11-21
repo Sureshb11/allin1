@@ -17,6 +17,7 @@ import MatchStatsScreen from '../screens/MatchStatsScreen';
 import FindPlayersScreen from '../screens/FindPlayersScreen';
 import MySportsScreen from '../screens/MySportsScreen';
 import ScoringScreen from '../screens/ScoringScreen';
+import GoLiveScreen from '../screens/GoLiveScreen';
 import TeamManagementScreen from '../screens/TeamManagementScreen';
 import NewsFeedScreen from '../screens/NewsFeedScreen';
 import StatisticsScreen from '../screens/StatisticsScreen';
@@ -161,6 +162,12 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
       name="Scoring"
       component={ScoringScreen}
       options={{ headerShown: false }}
+    />
+    {/* Phone camera + encoder: streams the match to the scorer's own channel. */}
+    <Stack.Screen
+      name="GoLive"
+      component={GoLiveScreen}
+      options={{ headerShown: false, gestureEnabled: false }}
     />
     <Stack.Screen
       name="SportScoring"

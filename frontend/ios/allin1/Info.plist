@@ -45,7 +45,9 @@
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string></string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take photos to add to your match and team galleries.</string>
+	<string>Take photos for your match and team galleries, and stream matches live from your phone.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Capture the ground's sound when you stream a match live from your phone.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose photos to add to your profile, match and team galleries.</string>
 	<key>UIAppFonts</key>

@@ -11,6 +11,7 @@ import {
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useNavigation } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { showToast } from './Toast';
 import legendsApi from '../services/LegendsApi';
@@ -19,6 +20,7 @@ import { overlayLink, streamKind, STREAM_ICON, STREAM_NAME } from '../utils/stre
 export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
   const DS = useTheme().colors;
   const s = useThemedStyles(makeStyles);
+  const navigation = useNavigation();
   const [url, setUrl] = useState('');
   const [saved, setSaved] = useState(null);     // the link on the match now
   const [loading, setLoading] = useState(false);
@@ -66,6 +68,17 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
                 Stream from YouTube, Facebook or OBS as you normally do. Paste the link here and anyone following the match can watch it.
               </Text>
 
+              {/* The phone itself as camera + encoder, score burned in. */}
+              <TouchableOpacity style={s.goLive} accessibilityRole="button"
+                onPress={() => { onClose?.(); navigation.navigate('GoLive', { matchId }); }}>
+                <View style={s.goLiveIcon}><Icon name="video-wireless-outline" size={22} color="#fff" /></View>
+                <View style={{ flex: 1 }}>
+                  <Text style={s.goLiveTitle}>Go live from this phone</Text>
+                  <Text style={s.goLiveSub}>Stream to your YouTube or Facebook with the score on the video</Text>
+                </View>
+                <Icon name="chevron-right" size={22} color={DS.textMuted} />
+              </TouchableOpacity>
+
               <Text style={s.label}>Stream link</Text>
               {loading ? <ActivityIndicator color={DS.lime} style={{ marginVertical: 14 }} /> : (
                 <TextInput style={s.input} value={url} onChangeText={setUrl} editable={!busy}
@@ -106,7 +119,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
                   <Icon name="share-variant" size={16} color={DS.textPrimary} />
                   <Text style={s.shareText}>Send overlay link</Text>
                 </TouchableOpacity>
-                <Text style={s.hint}>Streaming straight from the YouTube or Facebook app? Those can’t add overlays; the score still shows under the video in Local Legends.</Text>
+                <Text style={s.hint}>Streaming straight from the YouTube or Facebook app? Those can’t add overlays — use “Go live from this phone” above instead.</Text>
               </View>
 
               <TouchableOpacity style={s.close} onPress={onClose}>
@@ -125,6 +138,13 @@ const makeStyles = (DS) => StyleSheet.create({
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34, maxHeight: '90%' },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.border, marginBottom: 14 },
   title: { fontSize: 20, fontWeight: '800', color: DS.textPrimary },
+  goLive: {
+    flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 14, borderRadius: 16,
+    backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
+  },
+  goLiveIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff4d4d' },
+  goLiveTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
+  goLiveSub: { fontSize: 12, color: DS.textSecondary, marginTop: 2 },
   sub: { fontSize: 13, color: DS.textSecondary, marginTop: 6, lineHeight: 18 },
   label: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3, marginTop: 18 },
   input: {
