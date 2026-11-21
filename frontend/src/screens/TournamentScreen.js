@@ -726,6 +726,13 @@ export default function TournamentScreen({ navigation, route }) {
           <SelectField label="Currency" value={form.registration.currency} options={CURRENCIES}
                        onChange={(v) => setIn('registration', { currency: v })} />
         </Row>
+        {Number(form.registration.entryFee) > 0 && (
+          <Text style={{ color: DS.textSecondary, fontSize: 13, lineHeight: 18, marginTop: -4, marginBottom: 12 }}>
+            {form.registration.currency === 'INR'
+              ? <>Teams can pay this in the app, straight to your UPI ID. <Text style={{ color: DS.lime, fontWeight: '800' }} onPress={() => navigation.navigate('PayoutSetup')}>Set up payouts</Text></>
+              : 'In-app payment works for fees in rupees; teams will pay you directly.'}
+          </Text>
+        )}
         <ChoiceField label="Registration type" options={REG_TYPES} value={form.registration.type}
                      onChange={(v) => setIn('registration', { type: v })}
                      hint={form.registration.type === 'open' ? 'Any team can join without asking'

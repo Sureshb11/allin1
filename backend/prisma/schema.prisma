@@ -21,6 +21,13 @@ model User {
   bio                String?
   plan               String               @default("free")
   proUntil           DateTime?
+  // Razorpay Route linked account this user is paid out to — as a tournament
+  // organiser (entry fees) or a ground owner (bookings). Only the account id,
+  // its status and a masked label are kept; the UPI ID itself lives with
+  // Razorpay.
+  payoutAccountId    String?
+  payoutStatus       String?
+  payoutLabel        String?
   city               String?
   country            String?
   district           String?
@@ -867,6 +874,10 @@ model Booking {
   userId    String
   date      DateTime
   slot      String
+  // "requested" — no online payment (the ground hasn't set payouts up, or has
+  // no rate); "pending_payment" → "confirmed" once the booker pays.
+  status    String   @default("requested")
+  amount    Int?     // rupees charged for the slot, when paid online
   createdAt DateTime @default(now())
   ground    Ground   @relation(fields: [groundId], references: [id])
 
@@ -1517,4 +1528,32 @@ model TournamentParticipant {
   @@index([teamId])
   @@index([tournamentId])
   @@index([participantType])
+}
+
+/// A payment through Razorpay Route: the payer pays the platform account and
+/// Razorpay transfers the payee's share to the payee's linked account. Kept so
+/// the app can say "Paid" without asking Razorpay every time, and so a webhook
+/// and the payer's return can both settle it idempotently.
+model Payment {
+  id             String    @id @default(cuid())
+  createdAt      DateTime  @default(now())
+  purpose        String    // "tournament_entry" | "ground_booking"
+  tournamentId   String?
+  teamId         String?
+  bookingId      String?
+  payerId        String
+  payeeId        String
+  payeeAccountId String
+  amount         Int       // paise the payer pays
+  transferAmount Int       // paise transferred to the payee
+  currency       String    @default("INR")
+  linkId         String    @unique
+  linkUrl        String
+  paymentId      String?
+  status         String    @default("created") // created | paid | expired | cancelled
+  paidAt         DateTime?
+
+  @@index([tournamentId, teamId])
+  @@index([bookingId])
+  @@index([payerId])
 }

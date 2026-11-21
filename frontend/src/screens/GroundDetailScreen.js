@@ -12,6 +12,7 @@ import LegendsApi from '../services/LegendsApi';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { pav } from '../theme/pavilion';
 
+import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { showToast } from '../components/Toast';
 import KeyboardSafe from '../components/KeyboardSafe';
 import { localISODate, fmtWeekday, fmtPrice } from '../utils/format';
@@ -136,6 +137,14 @@ export default function GroundDetailScreen({ route, navigation }) {
     if (submittingBooking) return;
     setSubmittingBooking(true);
     const res = await LegendsApi.bookGround(id, bookingDate, bookingSlot);
+    if (res.success && res.payOnline) {
+      // Paid online: the slot is the owner's once the payment lands.
+      const r = await payThroughLink(() => LegendsApi.payGroundBooking(res.data.id));
+      setSubmittingBooking(false);
+      setBookingModalVisible(false);
+      announceBookingPayment(r);
+      return;
+    }
     setSubmittingBooking(false);
     if (res.success) {
       setBookingModalVisible(false);

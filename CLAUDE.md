@@ -195,6 +195,15 @@ new columns, or the deployed API 500s until it lands.
   production host). Their button opens `locallegends://match/<id>` / `tournament/<id>`, parsed by
   `parseDeepLink` and routed by `openFromLink` (same map as push taps, `utils/notificationRoute.js`).
   Anything user-typed in those pages goes through `esc()`.
+- Payments: entry fees and ground bookings are the organiser's / owner's money, not ours. They go through
+  **Razorpay Route** (`backend/src/lib/razorpay.js`, `routes/payments.js`). Each payee sets a UPI ID on
+  `PayoutSetupScreen`, which creates a Razorpay linked account; we store its id and a masked label only.
+  A payment is a Payment Link whose order carries the transfer to that account. The app opens it with
+  `payThroughLink()` (`utils/payments.js`) and re-checks `GET /payments/:id` when the user comes back.
+  `GET /payments/return` and the webhook (`POST /payments/razorpay/webhook`, needs
+  `RAZORPAY_WEBHOOK_SECRET`) mark a payment paid; `settle()` makes that safe to happen more than once.
+  Amounts are in paise and INR only. The payee's share is the amount less `RAZORPAY_FEE_PERCENT` (2.36)
+  plus `PLATFORM_FEE_PERCENT` (0). Never put card or UPI handling in the app itself.
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
   `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
   is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use

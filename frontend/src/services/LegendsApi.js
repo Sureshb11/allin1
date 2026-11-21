@@ -1038,9 +1038,67 @@ class LegendsApi {
         method: 'POST',
         body: { groundId, date, slot },
       });
-      return { success: true, data: json.booking };
+      // payOnline: the ground is paid in-app (Razorpay) → payGroundBooking(id).
+      return { success: true, data: json.booking, payOnline: !!json.payOnline };
     } catch (error) {
       return { success: false, error: error.message };
+    }
+  }
+
+  // ── Payments (Razorpay Route: the money goes to the organiser / ground owner)
+  async getPayoutAccount() {
+    try {
+      const json = await this.request('/payments/payout-account');
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async setupPayoutAccount({ name, email, phone, vpa }) {
+    try {
+      const json = await this.request('/payments/payout-account', { method: 'POST', body: { name, email, phone, vpa } });
+      return { success: true, data: json.account };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // → { payment, url } — url is null when it's already paid.
+  async payTournamentEntry(tournamentId, teamId) {
+    try {
+      const json = await this.request('/payments/tournament-entry', { method: 'POST', body: { tournamentId, teamId } });
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async payGroundBooking(bookingId) {
+    try {
+      const json = await this.request('/payments/ground-booking', { method: 'POST', body: { bookingId } });
+      return { success: true, data: json };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  async getPayment(id) {
+    try {
+      const json = await this.request(`/payments/${encodeURIComponent(id)}`);
+      return { success: true, data: json.payment };
+    } catch (error) {
+      return { success: false, error: error.message };
+    }
+  }
+
+  // Teams whose entry fee is paid: [{ teamId, paidAt }].
+  async getTournamentPayments(tournamentId) {
+    try {
+      const json = await this.request(`/payments/tournament/${encodeURIComponent(tournamentId)}`);
+      return { success: true, data: json.paid || [] };
+    } catch (error) {
+      return { success: false, error: error.message, data: [] };
     }
   }
 

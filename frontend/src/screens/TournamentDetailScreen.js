@@ -4,6 +4,7 @@ import {
   ActivityIndicator, Modal, Alert, TextInput, Image, Linking, Platform, Share
 } from 'react-native';
 import { tournamentLink } from '../utils/shareLinks';
+import { payThroughLink } from '../utils/payments';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import HexAvatar from '../components/HexAvatar';
 import { showToast } from '../components/Toast';
@@ -153,6 +154,8 @@ export default function TournamentDetailScreen({ route, navigation }) {
   const [myRequests, setMyRequests] = useState([]);     // the caller's own requests (requester view)
   const [requestNote, setRequestNote] = useState('');   // one-line pitch sent with a join request
   const [processing, setProcessing] = useState(false);
+  const [paidTeams, setPaidTeams] = useState(() => new Set()); // entry fee paid in-app
+  const [payingTeam, setPayingTeam] = useState(null);
   const [showAutoScheduleModal, setShowAutoScheduleModal] = useState(false);
   const [scheduleFormat, setScheduleFormat] = useState('classic_t20');
   const [autoSplit, setAutoSplit] = useState(true);
@@ -218,6 +221,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
         const mine = await legendsApi.getMyJoinRequests(tournamentId);
         if (mine.success) setMyRequests(mine.data);
       }
+      if (Number(t?.registration?.entryFee) > 0) loadPaid();
 
       setLoading(false);
 
@@ -329,6 +333,29 @@ export default function TournamentDetailScreen({ route, navigation }) {
       alert(`Request sent to the organiser for ${successCount} participant${successCount !== 1 ? 's' : ''}. You'll be notified when it's approved.`);
     } else if (successCount === 0 && lastError) {
       alert(lastError);
+    }
+  };
+
+  const loadPaid = async () => {
+    const r = await legendsApi.getTournamentPayments(tournamentId);
+    if (r.success) setPaidTeams(new Set(r.data.map((p) => p.teamId)));
+  };
+
+  // Entry fee → Razorpay Payment Link → organiser's UPI (Route). Back in the
+  // app, the server re-reads the link, so a closed browser tab still counts.
+  const payEntryFee = async (teamId) => {
+    if (payingTeam) return;
+    setPayingTeam(teamId);
+    const r = await payThroughLink(() => legendsApi.payTournamentEntry(tournamentId, teamId));
+    setPayingTeam(null);
+    if (r.status === 'paid') {
+      setPaidTeams((prev) => new Set([...prev, teamId]));
+      showToast('The organiser has your entry fee.', 'success', 3200, { title: 'Entry fee paid' });
+    } else if (r.status === 'pending') {
+      showToast('Payment not completed yet. If you paid, it will show here shortly.', 'info');
+      loadPaid();
+    } else {
+      showToast(r.error || 'Couldn’t start the payment', 'error');
     }
   };
 
@@ -588,6 +615,8 @@ export default function TournamentDetailScreen({ route, navigation }) {
   const prizes  = tournament.prizes || {};
   const contact = tournament.contact || {};
   const sign    = CURRENCY_SIGN[entry.currency] || '';
+  // Fees in rupees can be paid in-app; anything else is settled directly.
+  const feeDue  = Number(entry.entryFee) > 0 && (entry.currency || 'INR') === 'INR';
   const enabledRules = Object.keys(RULE_LABELS).filter((k) => rules[k]);
   // Whether a team can ask to join, and why not when it can't.
   const policy = joinPolicy(tournament, (tournament.teams || []).length);
@@ -611,6 +640,9 @@ export default function TournamentDetailScreen({ route, navigation }) {
   //
   // One flag, because the tab bodies reserve bottom padding for this button and
   // it is the only thing floating over them now the dock is gone from the route.
+  // Requests still pending, plus approved ones whose fee is still owed.
+  const yourRequests = myRequests.filter((r) => r.status === 'pending'
+    || (feeDue && r.status === 'approved' && !paidTeams.has(r.team?.id)));
   const canAddTeams = isOrganizer && ['upcoming', 'ongoing'].includes(tournament.status);
   const canRequestJoin = !isOrganizer && acceptsTeams && policy.open && myEntryParticipants.length > 0;
   const showFab = canAddTeams || canRequestJoin;
@@ -917,6 +949,13 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 <Text numberOfLines={1} style={styles.teamName}>{team.name}</Text>
                 <Text style={styles.teamCaptain}>Captain: {captainOf(team)}</Text>
               </View>
+              {isOrganizer && feeDue && (
+                <View style={[styles.pendingPill, paidTeams.has(team.id) && styles.paidPill, { marginRight: 8 }]}>
+                  <Text style={[styles.pendingPillText, paidTeams.has(team.id) && styles.paidPillText]}>
+                    {paidTeams.has(team.id) ? 'PAID' : 'UNPAID'}
+                  </Text>
+                </View>
+              )}
               <View style={styles.groupBadge}>
                 <Text style={styles.groupText}>Grp {group}</Text>
               </View>
@@ -978,6 +1017,11 @@ export default function TournamentDetailScreen({ route, navigation }) {
                       : `Captain: ${captainOf(team)}`}
                     {squadSize ? ` · ${plural(squadSize, 'player')}` : ''}
                   </Text>
+                  {feeDue && (
+                    <Text style={[styles.teamRecord, paidTeams.has(team.id) && { color: DS.lime, fontWeight: '800' }]}>
+                      {paidTeams.has(team.id) ? `Entry fee paid · ${sign}${entry.entryFee}` : 'Entry fee not paid yet'}
+                    </Text>
+                  )}
                   {/* Their record, so you can judge without having to ask. */}
                   {record?.matches > 0 && (
                     <Text style={styles.teamRecord}>
@@ -1016,10 +1060,10 @@ export default function TournamentDetailScreen({ route, navigation }) {
 
       {/* Your pending request — participant side — participant side. Mirrors the organiser's card
           so both halves of the conversation can reach the same room. */}
-      {!isOrganizer && myRequests.filter(r => r.status === 'pending').length > 0 && (
+      {!isOrganizer && yourRequests.length > 0 && (
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Your Request</Text>
-          {myRequests.filter(r => r.status === 'pending').map((r) => (
+          {yourRequests.map((r) => (
             <View key={r.id} style={styles.requestCard}>
               <View style={styles.teamRow}>
                 <HexAvatar size={38} color={avatarColor(r.team?.name || '')}>
@@ -1027,12 +1071,26 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 </HexAvatar>
                 <View style={{ flex: 1 }}>
                   <Text numberOfLines={1} style={styles.teamName}>{r.team?.name}</Text>
-                  <Text style={styles.teamCaptain}>Waiting for the organiser to approve</Text>
+                  <Text style={styles.teamCaptain}>
+                    {r.status === 'pending' ? 'Waiting for the organiser to approve' : 'In the tournament'}
+                    {feeDue && paidTeams.has(r.team?.id) ? ' · entry fee paid' : ''}
+                  </Text>
                 </View>
-                <View style={styles.pendingPill}>
-                  <Text style={styles.pendingPillText}>PENDING</Text>
+                <View style={[styles.pendingPill, r.status !== 'pending' && styles.paidPill]}>
+                  <Text style={[styles.pendingPillText, r.status !== 'pending' && styles.paidPillText]}>
+                    {r.status === 'pending' ? 'PENDING' : 'APPROVED'}
+                  </Text>
                 </View>
               </View>
+              {feeDue && !paidTeams.has(r.team?.id) && (
+                <TouchableOpacity onPress={() => payEntryFee(r.team?.id)} disabled={!!payingTeam}
+                                  style={[styles.payBtn, payingTeam && { opacity: 0.6 }]} accessibilityRole="button">
+                  <Icon name="credit-card-outline" size={16} color={DS.onLime} />
+                  <Text style={styles.payBtnText}>
+                    {payingTeam === r.team?.id ? 'Opening payment…' : `Pay entry fee ${fmtMoney(Number(entry.entryFee), 'INR')}`}
+                  </Text>
+                </TouchableOpacity>
+              )}
               <View style={styles.requestActions}>
                 <TouchableOpacity onPress={() => openRequestChat(r.team?.id, r.team?.name)}
                                   disabled={processing} style={styles.msgBtn}>
@@ -2129,6 +2187,13 @@ const makeStyles = (DS) => StyleSheet.create({
   rejectBtnText: { fontSize: 12, fontWeight: '700', color: DS.coral },
   pendingPill: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
   pendingPillText: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
+  paidPill: { backgroundColor: DS.lime + '22' },
+  paidPillText: { color: DS.lime },
+  payBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 12,
+    backgroundColor: DS.lime, borderRadius: 12, paddingVertical: 11,
+  },
+  payBtnText: { fontSize: 14, fontWeight: '800', color: DS.onLime },
   primaryBtn: { backgroundColor: DS.lime, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 16, marginTop: 20 },
   primaryBtnText: { fontSize: 14, fontWeight: '800', color: DS.bg },
   modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },

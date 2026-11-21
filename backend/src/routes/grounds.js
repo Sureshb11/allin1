@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { slotHours } from '../lib/razorpay.js';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { authMiddleware, optionalAuth } from '../lib/auth.js';
@@ -846,7 +847,10 @@ router.post('/book', authMiddleware, async (req, res) => {
     // has never agreed to take bookings through the app.
     const ground = await prisma.ground.findUnique({
       where: { id: data.groundId },
-      select: { id: true, name: true, status: true, bookingEnabled: true, permanentlyClosed: true },
+      select: {
+        id: true, name: true, status: true, bookingEnabled: true, permanentlyClosed: true,
+        price: true, ownerId: true,
+      },
     });
     if (!ground) return res.status(404).json({ error: 'Ground not found' });
     if ((ground.status !== 'APPROVED' && ground.status !== 'published') || ground.permanentlyClosed) {
@@ -859,10 +863,20 @@ router.post('/book', authMiddleware, async (req, res) => {
       return res.status(409).json({ error: `${ground.name} is listed for reference — contact the ground directly to book` });
     }
 
+    // A ground with an hourly rate whose owner has set up payouts is paid
+    // online (POST /payments/ground-booking) and confirmed when paid; any
+    // other ground stays a request the owner settles directly, as before.
+    const owner = ground.price > 0 && ground.ownerId
+      ? await prisma.user.findUnique({ where: { id: ground.ownerId }, select: { payoutAccountId: true } })
+      : null;
+    const payOnline = !!owner?.payoutAccountId;
     const booking = await prisma.booking.create({
-      data: { ...data, date: new Date(data.date), userId: req.user.sub },
+      data: {
+        ...data, date: new Date(data.date), userId: req.user.sub,
+        ...(payOnline ? { status: 'pending_payment', amount: ground.price * slotHours(data.slot) } : {}),
+      },
     });
-    res.status(201).json({ booking });
+    res.status(201).json({ booking, payOnline });
   } catch (e) {
     if (e.name === 'ZodError') return res.status(400).json({ error: e.errors[0]?.message || 'Validation error' });
     res.status(400).json({ error: e.message });

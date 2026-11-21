@@ -20,6 +20,7 @@ import legendsApi from '../services/LegendsApi';
 
 
 
+import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { showToast } from '../components/Toast';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import { localISODate, fmtDate, fmtPrice, plural } from '../utils/format';
@@ -138,8 +139,12 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
         text: 'Book Now', onPress: async () => {
           try {
             const res = await legendsApi.bookGround(ground.id, today, slot.toLowerCase());
-            if (res.success) showToast('Ground booked successfully.', 'success');else
-            showToast(res.error || 'Please try again', 'error');
+            if (res.success && res.payOnline) {
+              announceBookingPayment(await payThroughLink(() => legendsApi.payGroundBooking(res.data.id)));
+            } else if (res.success) {
+              // Not paid online: the owner confirms it themselves.
+              showToast('Your booking request has been sent to the ground.', 'success', 3400, { title: 'Booking requested' });
+            } else showToast(res.error || 'Please try again', 'error');
           } catch {showToast('Could not complete booking', 'error');}
         }
       }]

@@ -35,6 +35,7 @@ import galleryRoutes from './routes/gallery.js';
 import pincodeRoutes from './routes/pincodes.js';
 import historicalStatsRoutes from './routes/historicalStats.js';
 import shareRoutes from './routes/share.js';
+import paymentsRoutes from './routes/payments.js';
 
 const app = express();
 // Live-scoring API: never serve 304s — RN's fetch surfaces the empty 304 body
@@ -43,7 +44,8 @@ app.set('etag', false);
 
 app.use(cors());
 app.use(helmet());
-app.use(express.json({ limit: '12mb' }));   // allow base64 image uploads
+// allow base64 image uploads; keep the raw bytes for webhook signature checks
+app.use(express.json({ limit: '12mb', verify: (req, _res, buf) => { if (req.url.startsWith('/payments/razorpay/')) req.rawBody = buf.toString('utf8'); } }));
 app.use(morgan('dev'));
 
 app.get('/', (req, res) => res.json({
@@ -113,6 +115,7 @@ app.use('/posts', postsRoutes);
 app.use('/rummy', rummyRoutes);
 app.use('/sports', sportConfigRoutes);
 app.use('/feed', feedRoutes);
+app.use('/payments', paymentsRoutes);
 app.use('/upload', uploadRoutes);
 app.use('/gallery', galleryRoutes);
 app.use('/pincodes', pincodeRoutes);
