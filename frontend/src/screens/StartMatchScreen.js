@@ -406,8 +406,13 @@ const StartMatchScreen = ({ navigation, route }) => {
         matchType: m.matchType || format.label,
         sport: m.sport || sport.id,
       } : undefined;
-      navigation.goBack();
-      navigation.navigate('MyMatches', autoStart ? { autoStart } : undefined);
+      // Put the sheet away FIRST and leave from its onDismiss. It lives in the
+      // app-root portal, so goBack() alone unmounted this screen and left the
+      // sheet drawn over the toss with its spinner still turning.
+      leaveAfterCreate.current = { params: autoStart ? { autoStart } : undefined };
+      sheetRef.current?.dismiss();
+      // If the dismiss callback never comes (sheet already closing), go anyway.
+      setTimeout(() => finishLeaving(), 700);
     } catch {
       showToast('Something went wrong. Please try again.', 'error');
     } finally {
@@ -488,9 +493,21 @@ const StartMatchScreen = ({ navigation, route }) => {
   // goBack() then fired on a screen that was gone: "The action 'GO_BACK' was not
   // handled". Only navigate when the drawer was swiped/backdrop-dismissed while
   // this screen is still the focused one.
-  const handleDismiss = useCallback(() => {
+  // Set by a successful create: where to go once the sheet has closed.
+  const leaveAfterCreate = useRef(null);
+  const finishLeaving = useCallback(() => {
+    const leave = leaveAfterCreate.current;
+    if (!leave) return false;
+    leaveAfterCreate.current = null;   // once, whichever of dismiss/timeout gets here first
     if (navigation.isFocused()) navigation.goBack();
+    navigation.navigate('MyMatches', leave.params);
+    return true;
   }, [navigation]);
+
+  const handleDismiss = useCallback(() => {
+    if (finishLeaving()) return;
+    if (navigation.isFocused()) navigation.goBack();
+  }, [navigation, finishLeaving]);
 
   // "Add" on the empty-squad warning. The sheet lives in the app-root portal,
   // so a screen pushed from here opened BEHIND it — Add looked like it did
