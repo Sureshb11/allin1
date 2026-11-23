@@ -43,8 +43,10 @@ section 2 and a per-screen table. Re-run it at the end of every phase; the targe
 
 **From the running app** (iPhone 17 Pro simulator, dark theme):
 
-1. **Dock:** the centre ball (create a match) shows on Home but leaves an empty gap in the dock on the Cricket,
-   Pavilion and You tabs. `GlassDock.js` renders it whenever the sport is cricket, so something else hides it.
+1. **Dock ball (not an app bug):** an empty gap where the centre ball should be turned out to be the dev setup. Debug
+   builds load PNG assets from the Metro bundler, and with Metro stopped the ball image couldn't load. Release builds
+   bundle images. The real finding: `ball_layer_green.png` and its ring are about 0.8 MB each for a 52pt button. Resize
+   them to 3× display size (about 30 KB) in Phase 5.
 2. **Three ways to create:** the header "+" (Home), the centre ball, and a floating "+" on the Cricket tab. The
    floating one also covers the date and venue of the LIVE match card under it.
 3. **Matches list:** the LIVE match is sorted below three finished ones. Nothing in `MyMatchesScreen` puts live
@@ -104,7 +106,7 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
 
 | Pattern | Change |
 |---|---|
-| **One create action** | The centre of the dock is *the* create button on every tab: the ball for cricket, "+" for other sports. It opens a Create sheet (Match · Tournament · Team · Post). Remove the header "+" and the Cricket-tab floating "+". Fix the dock gap first. |
+| **One create action** | The centre of the dock is *the* create button on every tab: the ball for cricket, "+" for other sports. It opens a Create sheet (Match · Tournament · Team · Post). Remove the header "+" and the Cricket-tab floating "+". |
 | **Navigation shell** | Dock minimises on scroll on every tab root. Header gets a scroll-edge blur and a large title that collapses to inline. |
 | **Filters** | At most two visible layers. Everything else goes into a filter sheet (`StatsFilterSheet` is the model) with an active-count badge on the filter button. |
 | **Live first** | Any list with matches pins LIVE (then today's) above the rest, using `StatusPill`. |
@@ -245,11 +247,11 @@ Rough sizes, one developer, each phase shippable on its own:
 | Phase | What | Rough size |
 |---|---|---|
 | 0 | Foundations: tokens, `AppText`, primitives, guard, theme QA | ~1 week |
-| 1 | App-wide patterns: one create action, dock gap, live first, filters, forms, placeholders | 1–2 weeks |
+| 1 | App-wide patterns: one create action, live first, filters, forms, placeholders | 1–2 weeks |
 | 2 | Most-used screens: Cricket feed, Matches, Scoring, Scorecard, Profile, Pavilion | ~2 weeks |
 | 3 | Tournaments, teams and players, statistics | ~2 weeks |
 | 4 | Explore services, other sports, getting in | 1–2 weeks |
-| 5 | Sweeps: accessibility and text size, performance (lists, images), light and sunlight parity | ~1 week |
+| 5 | Sweeps: accessibility and text size, performance (lists, images, the 0.8 MB ball PNGs), light and sunlight parity | ~1 week |
 
 Every phase ends the same way:
 - re-run `npm run ux:audit`;
