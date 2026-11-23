@@ -7,6 +7,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // CricketFee
 // Data is mock — wire posts/matches to real sources when available.
 
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { liveFirst } from '../utils/liveFirst';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, FlatList,
@@ -863,7 +864,7 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
     // so a no-op poll (the common case between balls/likes) doesn't re-render
     // the whole feed. Signatures capture just the display-affecting fields.
     const mSig = JSON.stringify(recentMatches.map(m => [m.id, m.score1, m.score2, m.status, m.result, m.currentInnings]));
-    if (mSig !== feedSig.current.matches) { feedSig.current.matches = mSig; setMatches(recentMatches.map(mapMatch)); }
+    if (mSig !== feedSig.current.matches) { feedSig.current.matches = mSig; setMatches(liveFirst(recentMatches).map(mapMatch)); }
 
     const aSig = JSON.stringify((fr?.data || []).map(c => [c.id, c.likes, c.liked]));
     if (aSig !== feedSig.current.activity) { feedSig.current.activity = aSig; setActivity(fr?.data || []); }

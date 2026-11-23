@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState, useLayoutEffect, useRef, useCallback } from 'react';
+import { liveFirst } from '../utils/liveFirst';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import {
@@ -405,7 +406,8 @@ export default function MyMatchesScreen({ navigation, route }) {
 
   const filtered = useMemo(() => {
     const mappedStatus = FILTER_STATUS_MAP[status];
-    return matches
+    // Live first, then today's — the app-wide match order (utils/liveFirst).
+    return liveFirst(matches)
       .filter(m => mappedStatus === 'all' || (m.status || '') === mappedStatus)
       .filter(m => {
         const q = query.trim().toLowerCase();
