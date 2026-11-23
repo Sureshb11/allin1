@@ -252,6 +252,10 @@ new columns, or the deployed API 500s until it lands.
 - Status bars follow the theme: `barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'}`.
 - Match the surrounding screen's style: heavy system font weights + letter-spacing
   stand in for the brand fonts (Anton/Archivo are not bundled).
+- UI/UX modernisation is planned screen by screen in `docs/UI-UX-MODERNISATION-PLAN.md` (tokens and primitives
+  first, then app-wide patterns, then screens in priority order). Measure with `cd frontend && npm run ux:audit`
+  (`scripts/ux-audit.js`): font sizes, sub-11pt text, raw colours, spinners vs skeletons, empty states, keyboard
+  gaps and accessibility labels, with the targets the plan sets.
 - Mock data is intentional in design-derived screens — wire to `LegendsApi` /
   backend when implementing for real.
 - This repo is **not under git**; back up before large refactors.

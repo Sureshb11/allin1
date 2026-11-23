@@ -1,0 +1,299 @@
+# Local Legends — modern UI/UX plan
+
+Written 2026-11-23. A plan, not a changelog: nothing here is built yet.
+
+## 1. What this is
+
+The brief (18 Nov) asked for every screen, control and workflow to be audited and brought up to "a modern,
+premium, professional enterprise-level standard" — fixing rather than reporting, and without breaking business
+logic, adding duplicate features or redesigning for its own sake. This document turns that into a plan that walks
+the whole app: where each screen stands today (measured, not guessed), what "modern" means for this app in 2026,
+the shared foundations that make the work land consistently, and a screen-by-screen list in priority order.
+
+**Scope:** 62 screens in `frontend/src/screens/`, 3 sport screens in `src/sports/rummy/screens/`, 63 shared
+components, iOS and Android, in all three themes (`dark`, `light`, `sunlight` — `src/theme/ThemeContext.js`).
+
+**Already done in earlier passes** (so this plan doesn't redo them): one safe-area `ScreenHeader` for pushed
+screens, `EmptyState` / `LoadingState`, toasts instead of info pop-ups, iOS keyboard handling on most forms,
+108 icon buttons labelled, pull-to-refresh on six lists, the unsaved-changes guard, the spectator LIVE tab and the
+animated ball dock, and the phone streaming screens.
+
+**How to measure progress:** `cd frontend && npm run ux:audit` (`scripts/ux-audit.js`) prints the numbers in
+section 2 and a per-screen table. Re-run it at the end of every phase; the targets are in its output.
+
+---
+
+## 2. Where the app stands (measured 23 Nov 2026)
+
+| Measure | Today | Target | Why it matters |
+|---|---|---|---|
+| Distinct font sizes (screens + components) | **39**, including half-sizes (7.5, 8.5 … 14.5) | ≤ 12 | No type scale. Hierarchy is set screen by screen, so nothing quite matches. |
+| Text below 11pt in screens | **154** uses (worst: Scorecard 23, Scoring 15, SportScoring 15, TournamentDetail 14) | 0 | Unreadable outdoors and with older eyes, the exact conditions at a ground. |
+| `Typography` / `Shadows` tokens used | **0 / 0** (they exist in `theme/index.js`) | every text / every raised surface | The scale is defined but never applied. |
+| `Spacing` / `Radius` tokens used | **6 / 12** uses | the default | Raw values everywhere: padding 10 (289×), 14 (238×), 6, 3, 7, 9, 13; **39** different corner radii from 1 to 80. |
+| Hard-coded colours in screens | **361** hex + 52 rgba | ≤ 20, each documented | Mostly white-on-accent and medal gold/silver/bronze (fine in every theme, but unnamed). The risk is the greys (`#666`, `#9ca3af`, `#d1d5db` in My Matches, `#DDD` in Grounds), which break `light` / `sunlight`. Colour tokens themselves are used well (4,189 `DS.*` references). |
+| Spinners vs skeletons | **47** spinners; skeletons on 13 screens | lists and cards load as skeletons | A spinner hides layout; a skeleton shows the page is coming. |
+| `EmptyState` | **30 / 65** screens | every list screen | |
+| Pull-to-refresh | **26 / 65** screens | every list screen | |
+| Form inputs the keyboard can cover, with no keyboard handling | **5** screens: ClubProfile, CreateProduct, EditPlayerProfile, RummyHome, RummyNewGame — plus TossLineup's player search, which sits mid-page | 0 | Search boxes pinned at the top of a list don't count. |
+| Accessibility labels / tappable elements | **140 / 511** | every icon-only control labelled | Text buttons read their text; icon-only ones read nothing. |
+| Text-scaling caps (`maxFontSizeMultiplier`) | **0** | on dense scoreboards and pads | With the phone's text size turned up, dense screens overflow. |
+| Shared primitives | Two form kits (`components/create/`, `components/FormKit.js`), two press animations (`AnimatedPressable`, `PressableScale`), two skeletons (`Skeleton`, `Shimmer`), three avatars (`HexAvatar`, `PlayerAvatar`, `BatsmanAvatar`); **no** shared Button, Card, ListRow, Badge or Sheet | one of each | Polish applied to one copy never reaches the other. |
+| Placeholder screens | **8** routes point at `PlaceholderScreen`; 2 are reachable (Quiz result, Badge leaderboard filter), 6 are never navigated to | 0 | The brief: no dead ends. |
+
+**From the running app** (iPhone 17 Pro simulator, dark theme):
+
+1. **Dock:** the centre ball (create a match) shows on Home but leaves an empty gap in the dock on the Cricket,
+   Pavilion and You tabs. `GlassDock.js` renders it whenever the sport is cricket, so something else hides it.
+2. **Three ways to create:** the header "+" (Home), the centre ball, and a floating "+" on the Cricket tab. The
+   floating one also covers the date and venue of the LIVE match card under it.
+3. **Matches list:** the LIVE match is sorted below three finished ones. Nothing in `MyMatchesScreen` puts live
+   matches first. Cards are tall, about three per screen.
+4. **Pavilion:** four stacked filter levels before any content: section pills → Players/Teams → Wins/Win %/Runs →
+   Everywhere/Chennai. The podium uses pale pastel slabs that glare against the dark theme.
+5. **You:** a second floating action bar sits just above the dock, and **Log out** is in it next to Share.
+6. **Truncation:** names and venues cut mid-word ("Chennai Charg…", "QA test gro…").
+
+---
+
+## 3. What "modern" means for this app in 2026
+
+Grounded in the platforms' own current guidance, not taste:
+
+- **Floating, minimising bars.** iOS 26 puts the tab bar on a floating Liquid Glass surface over content and lets it
+  minimise while scrolling. Toolbars get their colour from the content layer, with a scroll-edge effect separating
+  them only when needed. The `GlassDock` already floats; it should minimise on scroll on every tab root
+  (`AutoHideTabBar` exists) and headers should gain a scroll-edge blur. React Native 0.75 cannot draw Apple's
+  actual glass material, so this uses `@react-native-community/blur` (already installed). Glass stays on bars and
+  sheets, never on content.
+- **Bolder hierarchy.** Material 3 Expressive (Android 16) moves to larger sizes, heavier weights and stronger
+  hierarchy for headlines and key actions. That suits the Kinetic Athlete look: fewer sizes, bigger contrast between
+  them.
+- **Spring motion with a purpose.** Both platforms now use spring physics that respond to gestures. Standardise a
+  small set of springs in Reanimated, and turn them off when the user has Reduce Motion on.
+- **Content first.** At most two visible layers of navigation or filters above content, and one primary action per
+  screen.
+- **Accessible by default.** Touch targets at least 44pt (iOS) / 48dp (Android); text contrast 4.5:1 (3:1 for large
+  text and for icons and borders); text that follows the phone's text size, capped only where a scoreboard would
+  break.
+- **Every theme, every screen.** Dark, light and sunlight are product features. A screen that only works in dark
+  isn't finished.
+- **Delight is for moments.** The wicket, six and milestone animations are the signature. Ordinary screens should be
+  calm and fast, not animated everywhere.
+
+---
+
+## 4. Phase 0 — foundations (design system v2)
+
+Everything else depends on this. All of it is additive: no screen changes behaviour.
+
+| Deliverable | Detail |
+|---|---|
+| **Tokens** (`src/theme/tokens.js`) | **Type scale**, 11 roles: caption2 11 · caption 12 · footnote 13 · subhead 15 · body 17 · headline 17/700 · title3 20 · title2 24 · title1 28 · largeTitle 34 · display 44, each with weight, line height and letter spacing. Old values map to the nearest role (14.5→15, 9.5→11). **Spacing** on a 4pt grid: 2, 4, 8, 12, 16, 20, 24, 32, 40, 48. **Radius**: 4, 8, 12, 16, 20, 28, full. Inner radius = outer radius − padding, so nested corners stay concentric. **Elevation** 0–3 per theme. **Motion**: durations 120 / 200 / 320 ms and three springs (snappy, gentle, bouncy). **Hit slop** default 8. |
+| **`AppText`** | `<AppText variant="title2" tone="muted">`. Replaces raw `fontSize` / `fontWeight`. Each variant carries `maxFontSizeMultiplier` (dense 1.2, body 1.6) and `fontVariant: ['tabular-nums']` for scores. |
+| **Primitives** (`src/components/ui/`) | **Button** (primary / secondary / ghost / destructive; sizes; loading; haptic). **IconButton** (44pt minimum; `accessibilityLabel` required). **Card** (surface levels). **ListRow** (leading avatar or icon, title, subtitle, trailing value or chevron, swipe actions). **Chip / FilterChip**. **StatusPill** (LIVE · UPCOMING · FINAL · ABANDONED · REGISTERING). **Avatar** (team or player, logo or initials, merging the three). **Sheet** (one wrapper on `@gorhom/bottom-sheet`). **Tabs** (one implementation for section pills and underline tabs). **TextField** (merging the two form kits). **Skeleton** (merging `Shimmer`). **SearchBar**. |
+| **Guard** | A check beside `npm run ux:audit` that fails when a changed screen adds a raw hex colour, raw `fontSize`, off-grid spacing or an unlabelled icon button. Documented exceptions: the camera screen and medal colours. |
+| **Theme QA** | Every primitive previewed in dark, light and sunlight. A contrast script checks each text / surface pair against 4.5:1. |
+| **Motion and haptics** | A `useMotion()` hook that returns no-op animations under Reduce Motion. One haptics map (`utils/haptics`): selection, success, warning, error. |
+
+Rough size: about a week. Primitives come with before/after screenshots of one adopter each.
+
+---
+
+## 5. Phase 1 — app-wide patterns
+
+| Pattern | Change |
+|---|---|
+| **One create action** | The centre of the dock is *the* create button on every tab: the ball for cricket, "+" for other sports. It opens a Create sheet (Match · Tournament · Team · Post). Remove the header "+" and the Cricket-tab floating "+". Fix the dock gap first. |
+| **Navigation shell** | Dock minimises on scroll on every tab root. Header gets a scroll-edge blur and a large title that collapses to inline. |
+| **Filters** | At most two visible layers. Everything else goes into a filter sheet (`StatsFilterSheet` is the model) with an active-count badge on the filter button. |
+| **Live first** | Any list with matches pins LIVE (then today's) above the rest, using `StatusPill`. |
+| **Lists** | `FlatList` for anything that can grow. Skeletons shaped like the real rows. Pull-to-refresh, pagination, and failed-load vs empty (the existing convention) on every list. |
+| **Forms** | One `TextField`; keyboard handling on all 6 gaps; inline validation under the field; a sticky footer CTA; the unsaved-changes guard on every edit form. |
+| **Feedback** | Toast plus a success haptic for completed actions. Native confirm dialogs only for destructive steps; undo where it's cheap. |
+| **Text that fits** | No mid-word truncation of names: two lines, or the short codes already used in the streaming score bar ("QTXA"). |
+| **Images** | Fixed aspect ratios, blurred placeholder while loading, no layout jump. |
+| **Accessibility sweep** | Label the remaining icon-only controls. Check every touch target. Run the top 10 screens at the largest text size, and through VoiceOver / TalkBack, for reading order on the scoring screen. |
+
+---
+
+## 6. Screen by screen
+
+Effort: **S** a day or less · **M** 2–3 days · **L** a week. Priority: **P1** most-used or most broken · **P2** next ·
+**P3** later. "Today" figures come from `npm run ux:audit`.
+
+### A. Getting in
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| Splash (`components/SplashScreen.js`) | Animated brand intro | Keep. Cap it to about 1.2 s and skip it on a warm start; under Reduce Motion, fade only. | S | P3 |
+| SportPicker | Signature honeycomb with fisheye and inertia (871 lines); no alternative for VoiceOver or Reduce Motion | Keep the identity. Add an accessible list mode, a haptic tick as a sport centres, and START as the primary Button. | M | P2 |
+| Login | 15 hard-coded colours, 11 font sizes | Tokens and `AppText`; one Button; errors shown under the field. | M | P2 |
+| MobileVerification | OTP entry, one spinner | OTP autofill (iOS one-time code, Android SMS Retriever); auto-advance; resend countdown; a gentle shake for a wrong code. | M | P1 |
+| SignUp | 9 font sizes | `TextField` and inline validation; a step indicator ("1 of 3"). | S | P2 |
+| PlayerSetup | 2 spinners, 10 font sizes | Skeleton; step indicator; role choices as Chips. | S | P2 |
+
+### B. Home, feed and inbox
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| Cricket feed (`components/FeedShared.js`, 1,573 lines) | Match rail plus player feed; 3 unlabelled icon buttons | LIVE matches lead the rail with a pulsing StatusPill. Post cards get a fixed media ratio and double-tap to like (heart burst and haptic). Skeletons for rail and posts; comments in the Sheet primitive; labels on icon buttons. | M | P1 |
+| SportFeed (same file; every other sport) | Per-sport theme from the registry | Built from the same cards, so the cricket feed's polish lands once for 18 sports. | S | P1 |
+| Home (legacy dashboard, 761 lines) | Still reachable as the `Home` route, alongside the feed | Decide: retire it into the feed, or keep it as a "Dashboard" entry. Running two homes is the duplicate the brief rules out. | S | P2 |
+| PostsList | 0 labels | PostCard primitive; empty and failed states. | S | P3 |
+| Notifications | Spinner; 0 labels | Grouped Today / This week; unread dots; swipe to clear; every row opens its target; skeleton. | M | P2 |
+| Chats | Spinner | Last-message preview, unread badges, swipe actions, skeleton. | S | P2 |
+| Chat (797 lines) | Keyboard handled; no motion | Messages grouped by sender and time; delivered / read; image bubbles; composer sticks to the keyboard; haptic on send. | M | P2 |
+| NewsFeed | 0 labels | Hero story card then a list; fixed image ratio; reading time. | S | P3 |
+
+### C. Starting and scoring a match (signature)
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| StartMatch (create-match sheet, 1,236 lines) | 2 spinners | Sheet and form primitives; sticky Create; a step strip (Create · Toss · Openers · Score) that carries through the next screens. | M | P1 |
+| MatchSetup (other sports) | 1 spinner, 0 labels | Same visual language as StartMatch; labels. | S | P2 |
+| TossLineup (992 lines) | Player search with no keyboard handling; 16 hard-coded colours; 10 uses under 11pt | Keyboard handling; the step strip; squad rows as ListRow with checkmarks; a sticky selected count; no text under 11pt. | M | P1 |
+| Scoring (4,543 lines) | The core. Big run pad; 115 tappables with 20 labels; 9 native alerts; 15 uses under 11pt | Keep the layout. 11pt floor, and text-scaling caps on the pad. Label every icon control. Multi-option alerts become sheets; destructive confirmations stay. Haptics per ball (success) and on wickets (warning). First, split the file into components with no behaviour change, so the polish is safe to make. | L | P1 |
+| SportScoring (other sports, 931 lines) | 15 uses under 11pt | Same tokens and pad primitives as cricket. | M | P2 |
+| Innings break (`components/InningsBreakScreen.js`) | Full-screen break | Summary Card and a primary "Start 2nd innings" Button. | S | P2 |
+| BallLab | 9 hard-coded colours | Tokens. | S | P3 |
+| ScorerBoard | 0 labels | ListRow and rank badges. | S | P3 |
+| GoLive (phone streaming) | Camera UI uses fixed dark colours on purpose | Keep the fixed dark camera UI. Controls rotate with the phone when held sideways; the setup sheet moves to tokens. | S | P2 |
+
+### D. Following a match
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| Scorecard (3,084 lines) | Spectator centre; 23 uses under 11pt (the most in the app); 3 labels on 16 tappables | Score header collapses from big to a compact sticky bar on scroll. Tabular numerals; 11pt floor; labels. LIVE / REPLAY video as a card under the header. | M | P1 |
+| LiveVideoModal | New in-app player | Later: a mini player that keeps playing while you move between tabs. | M | P3 |
+| MatchStats (other sports) | No labels | Tokens; empty states. | S | P3 |
+| MatchInsights | 0 labels | Charts on the token palette; empty-state copy. | S | P3 |
+
+### E. Matches and tournaments
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| MyMatches (Cricket tab → Matches, 827 lines) | LIVE sorted below finished; about 3 cards per screen; floating "+" covers the live card; hard-coded greys | "Live now" section first. A compact two-row card shows 5–6 per screen. The floating "+" goes (the dock creates). Greys become tokens. | M | P1 |
+| Tournaments (876 lines) | 22 hard-coded colours | Card with banner and StatusPill (Registering · Live · Completed); filters as chips. | M | P2 |
+| TournamentDetail (2,212 lines) | 24 hard-coded colours; 14 uses under 11pt; no pull-to-refresh | Collapsing banner header; tabs Overview · Fixtures · Points · Stats; points table with a sticky team column; sticky Register / Pay; pull-to-refresh. | L | P1 |
+| Tournament (create / manage, 1,113 lines) | 3 native alerts | Form primitives; a review step before publishing. | M | P2 |
+
+### F. Teams, players and profile
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| Profile ("You", 712 lines) | A second floating action bar above the dock; Log out next to Share | Actions move into the header (Share, Edit) and a menu. Log out moves to Settings with a confirmation. Stats become tappable cards. | M | P1 |
+| PlayerProfile | Fine | Shares a ProfileHero component with Profile. | S | P2 |
+| EditPlayerProfile | 12 inputs, no keyboard handling, 0 labels | Form primitives, keyboard handling and the unsaved-changes guard. | M | P1 |
+| TeamProfile (1,457 lines) | **8 spinners** (the most) | Skeletons; collapsing header with the team logo; members as ListRow. | M | P2 |
+| TeamManagement | 15 hard-coded colours | Tokens; ListRow with swipe actions for roles. | M | P2 |
+| EditTeamProfile | — | Form primitives. | S | P3 |
+| ClubProfile | Input with no keyboard handling; 2 spinners | Keyboard handling; skeleton. | S | P3 |
+| FollowList | 0 labels | ListRow with a Follow button. | S | P3 |
+| FindPlayers | 11 hard-coded colours | SearchBar with debounce and recent searches. | S | P2 |
+| MyCricket / MySports | Small screens | One set of stat cards, shared with My Stats. | S | P3 |
+| TeamStatLeaderboard | 10 colours, 11 font sizes | A Leaderboard primitive shared with Rankings. | S | P2 |
+| BadgeDetail | Its filter link lands on a placeholder | Badge art and share; build the filter or remove the link. | S | P3 |
+| Historical stats (Source · Question · Upload · Success) | Four short screens | One layout and a step indicator. | S | P3 |
+
+### G. Pavilion tab
+
+The tab is `PavilionScreen` hosting four screens as sections: My Stats (`MyPerformanceScreen`), Rankings
+(`StatisticsScreen`), Scout (`LookingForScreen`) and Grounds (`GroundsScreen`).
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| Pavilion shell | Four filter levels before content: section pills, Players/Teams, Wins/Win %/Runs, Everywhere/city | Section pills plus one segmented control; the rest in a filter sheet with a count badge; sticky search. | M | P1 |
+| Rankings (`StatisticsScreen`, 1,240 lines) | 38 hard-coded colours: the pastel podium (`#fef08a`, `#e2e8f0`, `#fed7aa`) and a chart palette; it glares on the dark theme | Podium in medal accents on dark surfaces; palette as tokens per theme, sunlight included; a Leaderboard primitive shared with TeamStatLeaderboard. | M | P1 |
+| My Stats (`MyPerformanceScreen`) | Small | Stat cards shared with MyCricket / MySports. | S | P2 |
+| LookingFor (Scout, 1,489 lines) | 2 spinners | Card primitive; filter sheet; skeleton. | M | P2 |
+| Grounds (1,501 lines) | Map and list; 16 hard-coded colours | Map / list as a segmented control; the list as a bottom sheet over the map (the Maps pattern). | M | P2 |
+
+### H. Explore services
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| GroundBooking | 1 label | A calendar strip for dates; slot chips with prices; sticky total and Book. | M | P2 |
+| GroundDetail | 13 hard-coded colours; 2 spinners | Photo carousel header; amenity chips; sticky Book; skeleton. | M | P2 |
+| MyBookings / OwnerBookings | New; status pills | A status timeline (requested → confirmed / paid); swipe to cancel with confirmation. | S | P2 |
+| PayoutSetup | New | Trust copy; masked UPI display; a success state. | S | P3 |
+| Coaching / Umpires | 2 spinners each | Directory card primitive; skeleton; filters. | S | P3 |
+| MarketPlace | Search only | Two-column grid of cards with a fixed image ratio; SearchBar. | M | P3 |
+| ProductDetail | — | Image carousel; sticky "Contact seller". | S | P3 |
+| CreateProduct | 4 inputs, no keyboard handling | Form primitives, keyboard handling and an image grid picker. | S | P2 |
+| Quiz | "Quiz result" opens a placeholder | Build the result screen: score, streak, share. | S | P2 |
+| Premium | Doesn't charge yet | An honest "coming soon" comparison. | S | P3 |
+| VideoAnalysis | Honest "coming soon" | Leave as is. | — | — |
+| PlaceholderScreen | 8 routes; 2 reachable, 6 never used | Build the 2 reachable ones (Quiz result, Badge filter); delete the 6 dead registrations. | S | P1 |
+
+### I. Other sports
+
+| Screen | Today | Plan | Effort | Priority |
+|---|---|---|---|---|
+| SportFeed, SportScoring, MatchStats | Covered in B, C and D | Land with the cricket work through the shared primitives. | — | — |
+| Rummy (Home · NewGame · Game) | Inputs with no keyboard handling on Home and NewGame | Keyboard handling; score grid with a sticky header row. | S | P3 |
+
+Sheets (`BallIntelligenceSheet`, `MatchAwardsModal`, `StreamSheet`, `TransferScorerSheet`, `StatsFilterSheet`) move
+onto the Sheet primitive as their screens are touched.
+
+---
+
+## 7. Roadmap
+
+Rough sizes, one developer, each phase shippable on its own:
+
+| Phase | What | Rough size |
+|---|---|---|
+| 0 | Foundations: tokens, `AppText`, primitives, guard, theme QA | ~1 week |
+| 1 | App-wide patterns: one create action, dock gap, live first, filters, forms, placeholders | 1–2 weeks |
+| 2 | Most-used screens: Cricket feed, Matches, Scoring, Scorecard, Profile, Pavilion | ~2 weeks |
+| 3 | Tournaments, teams and players, statistics | ~2 weeks |
+| 4 | Explore services, other sports, getting in | 1–2 weeks |
+| 5 | Sweeps: accessibility and text size, performance (lists, images), light and sunlight parity | ~1 week |
+
+Every phase ends the same way:
+- re-run `npm run ux:audit`;
+- take before/after screenshots in all three themes, on a small iPhone, a large iPhone and an Android phone;
+- run a VoiceOver / TalkBack pass on the screens it touched.
+
+---
+
+## 8. Definition of done (per screen)
+
+Taken from the brief.
+
+- Every button, link and menu item does something; no dead ends and no placeholder destinations.
+- Loading shows a skeleton, empty shows an `EmptyState`, and failure shows a retry. A failed refetch keeps the rows already on screen.
+- Forms: keyboard never covers the field being typed in; validation appears under the field; the unsaved-changes guard is on.
+- Only tokens: no raw colours, font sizes, spacing or radii, apart from documented exceptions.
+- Touch targets at least 44pt / 48dp; every icon-only control labelled; text contrast at least 4.5:1.
+- Readable at the largest text size, with no clipped scores.
+- Correct in dark, light and sunlight.
+- Motion respects Reduce Motion; haptics only where they mean something.
+- Business logic untouched: backend tests pass, and scoring and payments are re-checked on a QA match.
+
+## 9. Guardrails
+
+- **Preserve behaviour.** Refactors that split big files (Scoring, Scorecard) come first and change nothing visible.
+- **No new UI kit.** Stay on React Native 0.75 plus Reanimated, `@gorhom/bottom-sheet`, the blur view and SVG. A kit
+  would mean redesigning everything at once, which the brief rules out.
+- **Signature screens keep their identity:** Arena picker, Scoring, Scorecard, the ball dock, Go Live.
+- **Android:** this Mac has no Android SDK or JDK on the path, so Android changes need a compile on another machine
+  before they count as done.
+
+## 10. Decisions for you
+
+1. **Create button:** make the dock's centre button the only create action (recommended), or keep the header "+" too?
+2. **Legacy Home dashboard:** retire it into the feed, or keep it as a separate "Dashboard"?
+3. **Brand fonts:** Archivo and Anton (both under the free Open Font License) aren't bundled, so heavy system fonts
+   stand in for them. Bundling them is the biggest single "premium" step, and costs a few hundred KB.
+4. **Landscape scoring:** support the phone held sideways on the scoring screen (a tripod at the boundary), or stay
+   portrait-only?
+5. **Order:** start with Phase 0 foundations (recommended), or go straight to the Phase 1 visible fixes (dock gap,
+   one create action, live first, placeholders) and fold the foundations in as screens are touched?
+
+## Sources
+
+- Apple Human Interface Guidelines — [Tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars.md), [Toolbars](https://developer.apple.com/design/human-interface-guidelines/toolbars.md); [WWDC25 session on adopting the new design](https://developer.apple.com/videos/play/wwdc2025/284/); [Apple newsroom, June 2025](https://www.apple.com/newsroom/2025/06/apple-introduces-a-delightful-and-elegant-new-software-design/)
+- Material 3 Expressive — [Android developers: design language](https://developer.android.com/design/ui/wear/guides/get-started/design-language); [9to5Google: Android 16 redesign](https://9to5google.com/2025/05/13/android-16-material-3-expressive-redesign/); [Android Authority: what changes](https://www.androidauthority.com/google-material-3-expressive-features-changes-availability-devices-3556392)
+- Accessibility — [Deque: touch target size (iOS)](https://docs.deque.com/devtools-mobile/2025.7.2/en/ios-touch-target-size), [(Android)](https://docs.deque.com/devtools-mobile/2025.7.2/en/android-touch-target-size); [MDN mobile accessibility checklist](https://developer.mozilla.org/en-US/docs/Web/Accessibility/Mobile_accessibility_checklist); [Visa: colour and contrast](https://design.visa.com/global-accessibility-requirements/mobile/visual/)
