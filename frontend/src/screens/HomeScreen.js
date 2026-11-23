@@ -79,21 +79,6 @@ function matchStatus(ms, scheduleStr) {
   return 'UNKNOWN';
 }
 
-const AnimatedPulse = ({ children, style }) => {
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.15, duration: 1200, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [pulseAnim]);
-  return <Animated.View style={[{ transform: [{ scale: pulseAnim }] }, style]}>{children}</Animated.View>;
-};
-
 export default function HomeScreen({ navigation }) {
   const { colors: DS, mode, isDark, typography } = useTheme();
   const styles = useMemo(() => makeStyles(DS, typography), [DS, typography]);
@@ -494,18 +479,7 @@ export default function HomeScreen({ navigation }) {
         </View>
       </Modal>
 
-      {/* Floating Action Button for Quick Match (Matches Tab Only) */}
-      {activeNavTab === 0 && (
-        <AnimatedPulse style={[styles.fabContainer, { bottom: 24 + tabClear }]}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} 
-            style={[styles.fab, { backgroundColor: sportTint, shadowColor: sportTint }]} 
-            activeOpacity={0.9}
-            onPress={() => navigation.navigate('StartMatch', { sport: currentSport })}
-          >
-            <Icon name="plus" size={24} color={DS.bg} />
-          </TouchableOpacity>
-        </AnimatedPulse>
-      )}
+      {/* No floating "+" here: the dock's centre button opens Create (CreateSheet). */}
     </View>
   );
 }
@@ -647,26 +621,6 @@ const makeStyles = (DS, typography, radii, shadows) => StyleSheet.create({
   // Feed
   feed: { flex: 1 },
   feedContent: { paddingHorizontal: 16, paddingBottom: 16 },
-
-  // FAB
-  fabContainer: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    zIndex: 999,
-  },
-  fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    elevation: 8,
-    zIndex: 999,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-  },
 
   // Filters and Search
   searchWrap: {

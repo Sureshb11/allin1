@@ -140,6 +140,22 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
 | **Images** | Fixed aspect ratios, blurred placeholder while loading, no layout jump. |
 | **Accessibility sweep** | Label the remaining icon-only controls. Check every touch target. Run the top 10 screens at the largest text size, and through VoiceOver / TalkBack, for reading order on the scoring screen. |
 
+
+**Status, 23 Nov 2026 — Phase 1, slice 1: one create action (done).** You chose "the ball opens a Create sheet".
+- The dock's centre button (the ball, or "+" in other sports) opens `components/CreateSheet.js`. Its first and
+  biggest choice is **Start a match**. Then come **Schedule** (Start Match opens with "In 1 hr" picked),
+  **Tournament**, **Team** (hidden for 1v1 sports) and **Post**.
+- **Where each choice goes:**
+  - Start, Schedule, Tournament and Team open on the tab you're on.
+  - Post goes to the feed and opens its composer (`compose` param).
+  - Team opens Teams with its create form up (`create` param).
+- **Removed:** the feed header's "+" (AppHeader no longer has a compose button) and the legacy Home dashboard's
+  floating "+".
+- **Kept on purpose:** the in-screen "+" on Teams, Tournaments and Pavilion. Each adds to the list you're looking at.
+- **Fixed in passing:** Start Match built its "In 1 hr / Today 6 PM" slots once at app load, so they went stale.
+  They are now built each time the screen opens.
+- **Next slices:** live first, lists (skeletons, FlatList), filters, forms, feedback, text that fits, images,
+  accessibility.
 ---
 
 ## 6. Screen by screen

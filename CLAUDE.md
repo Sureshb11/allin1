@@ -174,6 +174,11 @@ new columns, or the deployed API 500s until it lands.
 - Edit/create forms guard against silent data loss with `src/utils/useUnsavedChangesGuard.js`:
   `const { markSaved } = useUnsavedChangesGuard(formState, { ready: loaded })`, and call
   `markSaved()` right before navigating away after a successful save.
+- **One create action.** The dock's centre button (cricket ball / "+") opens `src/components/CreateSheet.js` on every
+  tab: Start a match, Schedule, Tournament, Team, Post. It only routes: Post → `Feed` with `{ compose: Date.now() }`,
+  Team → `TeamManagement` with `{ create: Date.now() }`, the rest push their screens on the current tab.
+  - A new "create X" goes in that sheet, not into a header "+" or a screen-level floating button.
+  - An in-screen "+" that adds to the list you're looking at (Teams, Tournaments) is fine.
 - Secondary features (Marketplace, News, Ground Booking, Quiz, Video Analysis, Coaching, Umpires,
   Premium) are reached from the **Explore** sheet — the grid button in `AppHeader`, defined in
   `src/components/ExploreMenu.js` (`EXPLORE_SECTIONS`). A new screen that isn't a tab, a section or

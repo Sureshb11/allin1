@@ -37,7 +37,7 @@ const RING_SCALE = 0.973 / CORE_FRAC;
  * turns this off — its tap opens the radial menu with just a soft press.
  * ref.react(type): match reactions — 'run' | 'four' | 'six' | 'wicket' | 'over'.
  */
-export default forwardRef(function AnimatedCricketBall({ size = 64, onPress, spinOnTap = true, style }, ref) {
+export default forwardRef(function AnimatedCricketBall({ size = 64, onPress, spinOnTap = true, style, accessibilityLabel = 'Cricket ball' }, ref) {
   const ringW = size * RING_SCALE;
   const ringH = ringW * RING_AR;
   const W = Math.max(size, ringW);
@@ -137,7 +137,7 @@ export default forwardRef(function AnimatedCricketBall({ size = 64, onPress, spi
 
   return (
     <Pressable onPress={onTap} style={[{ width: W, height: H }, style]}
-      accessibilityRole="button" accessibilityLabel="Score a match">
+      accessibilityRole="button" accessibilityLabel={accessibilityLabel}>
       {/* static ring — back arc (full image) behind the ball */}
       <Image source={RING}
         style={{ position: 'absolute', left: ringLeft, top: ringTop, width: ringW, height: ringH }} />

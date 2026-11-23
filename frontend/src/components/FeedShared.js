@@ -771,7 +771,7 @@ export function CommentsSheet({ post, onClose, onAdd }) {const DS = useTheme().c
 }
 
 // ── Screen ──────────────────────────────────────────────────────────────────
-export default function CricketFeedScreen({ navigation }) {const { colors: DS, isDark } = useTheme();const s = useThemedStyles(makeS);const hideTabBar = useHideTabBarOnScroll();const tabClear = useTabBarClearance();
+export default function CricketFeedScreen({ navigation, route }) {const { colors: DS, isDark } = useTheme();const s = useThemedStyles(makeS);const hideTabBar = useHideTabBarOnScroll();const tabClear = useTabBarClearance();
   const meUser = useCurrentUser();
   // This is the shared landing feed for EVERY match sport (rummy has its own
   // flow). It renders the selected sport, themed from the registry; cricket keeps
@@ -794,6 +794,14 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
   const [activePost, setActivePost] = useState(null);
   const [topBarH, setTopBarH] = useState(116);
   const [composeOpen, setComposeOpen] = useState(false);
+  // Create sheet → Post lands here with `compose` set (a fresh value each time).
+  // Open the composer once and clear the param, so coming back doesn't reopen it.
+  const composeAsk = route?.params?.compose;
+  useEffect(() => {
+    if (!composeAsk) return;
+    setComposeOpen(true);
+    navigation.setParams({ compose: undefined });
+  }, [composeAsk, navigation]);
   const [composeText, setComposeText] = useState('');
   const [composeImage, setComposeImage] = useState(null);
   // Poll mode turns the same sheet into "question + answers". The text box
@@ -1223,7 +1231,7 @@ export default function CricketFeedScreen({ navigation }) {const { colors: DS, i
           See all sat underneath it at the top of the feed. */}
       <View onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== topBarH) setTopBarH(h); }}
         style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, backgroundColor: DS.surfaceLow + 'E6', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.border }}>
-        <AppHeader showCompose onComposePress={() => setComposeOpen(true)} transparent={true} />
+        <AppHeader transparent={true} />
       </View>
 
       <FlatList

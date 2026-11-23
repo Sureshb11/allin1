@@ -124,7 +124,7 @@ const Pressable3D = ({ children, style, onPress }) => {
   );
 };
 
-const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const C = useThemedStyles(makeControls);
+const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, entryEdge }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);const C = useThemedStyles(makeControls);
   const sportDef = getSport(getSelectedSport().sport?.id);
   const indiv = !!sportDef?.individual;
   const COMP = sportDef?.competitorLabel || 'Team';
@@ -169,6 +169,18 @@ const TeamManagementScreen = ({ navigation, inline, onFilterOverflow, entryEdge 
   const [sheetOpen, setSheetOpen] = useState(false);
 
   const openCreateTeam = useCallback(() => { setSheetOpen(true); createTeamSheet.current?.present(); }, []);
+  // Create sheet → Team lands here with `create` set (a fresh value each time):
+  // show My teams and open the form, once per request. The param is left as it
+  // is — clearing it re-ran this effect and its cleanup cancelled the timer.
+  const createAsk = route?.params?.create;
+  const createHandled = useRef(null);
+  useEffect(() => {
+    if (!createAsk || createHandled.current === createAsk) return undefined;
+    createHandled.current = createAsk;
+    setTab('mine');
+    const t = setTimeout(openCreateTeam, 250);   // after the push animation, or the sheet presents under it
+    return () => clearTimeout(t);
+  }, [createAsk, openCreateTeam]);
   // Anything typed, and the X asks first. It used to dismiss straight to
   // nothing, taking a half-filled team with it.
   const teamDirty = !!(teamForm.name || teamForm.shortName || teamForm.city || teamForm.homeGround

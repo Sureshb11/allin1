@@ -75,7 +75,6 @@ const buildSlots = () => {
     { label: 'Sat 10 AM', date: (() => { const d = at(0, 10); d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7 || 7)); return d; })() },
   ];
 };
-const SCHEDULE_SLOTS = buildSlots();
 
 /* ─── TeamPicker bottom-sheet ────────────────────────────── */
 const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cricket', indiv = false }) => {
@@ -289,7 +288,11 @@ const StartMatchScreen = ({ navigation, route }) => {
   const [ballType, setBallType] = useState('leather');
   const [venue, setVenue]       = useState('');
   // 'now' → toss & score immediately; a Date → schedule as an Upcoming fixture.
-  const [scheduleAt, setScheduleAt] = useState(null);
+  // The Create sheet's "Schedule" opens with the first upcoming slot picked.
+  // Built when the screen opens, not when the app loads: "In 1 hr" from a
+  // bundle loaded this morning was this morning plus an hour.
+  const SCHEDULE_SLOTS = useMemo(buildSlots, []);
+  const [scheduleAt, setScheduleAt] = useState(route.params?.schedule ? SCHEDULE_SLOTS[0].date : null);
   
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);

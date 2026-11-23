@@ -12,7 +12,7 @@ import HexAvatar from './HexAvatar';
 import ExploreMenu from './ExploreMenu';
 import { Text } from 'react-native';
 
-export default function AppHeader({ onComposePress, showCompose = false, transparent = false }) {
+export default function AppHeader({ transparent = false }) {
   const navigation = useNavigation();
   const { colors: DS, isDark } = useTheme();
   // The header clears the status bar itself.
@@ -59,16 +59,8 @@ export default function AppHeader({ onComposePress, showCompose = false, transpa
 
       {/* Right Icons */}
       <View style={styles.topActions}>
-        {/* Compose Icon or Spacer */}
-        {/* An icon, in the accent, like the row beside it. It was a "+ Post"
-            pill, and with the Explore button added the row no longer fit a
-            375pt phone. */}
-        {showCompose && (
-          <TouchableOpacity hitSlop={8} onPress={onComposePress}
-            accessibilityRole="button" accessibilityLabel="New post">
-            <Icon name="plus-circle-outline" size={25} color={DS.lime} />
-          </TouchableOpacity>
-        )}
+        {/* No "+" here: the dock's centre button is the one create action
+            (CreateSheet — Post is one of its choices). */}
 
         {/* Explore — the secondary features (marketplace, news, coaching…)
             that had no way in. Here so it's on every tab. */}

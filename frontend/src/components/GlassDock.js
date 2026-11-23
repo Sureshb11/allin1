@@ -3,7 +3,7 @@
 //
 // Five slots, each icon + name (YouTube-style labels):
 //   Home · My Cricket — ⚾ Play — Pavilion · Profile
-//   · the ball is the create-match action (Toss & Play / schedule)
+//   · the ball opens the Create sheet (match · schedule · tournament · team · post)
 //   · the selected item tints the app accent (green) — icon, label + underline dot
 //   · Profile lives inside the Home stack; the dock highlights it by looking
 //     at the focused deep route, not just the active tab
@@ -25,6 +25,8 @@ import { useTheme } from '../theme/ThemeContext';
 import { useCurrentUser } from '../utils/currentUser';
 import AnimatedCricketBall from './CricketBall/AnimatedBall';
 import { sportColor as sportColorFor } from '../sports/colors';
+import { getSport } from '../sports';
+import CreateSheet from './CreateSheet';
 
 
 // Full-screen routes the dock must NOT overlay. The pre-match setup screens
@@ -52,6 +54,7 @@ export default function GlassDock({
 }) {
   const { colors: DS, isDark } = useTheme();
   const me = useCurrentUser();          // logged-in user → "You" tab avatar
+  const createSheet = useRef(null);
 
   const tabRoute = state.routes[state.index];
   const deep = tabRoute.state?.routes?.[tabRoute.state.index]?.name;
@@ -77,9 +80,18 @@ export default function GlassDock({
   // drawer put you back where you opened it. Hard-coding HomeTab meant every
   // close landed on the feed, from wherever you had been, because the feed is
   // that tab's root and the drawer had been pushed on top of it.
-  const startMatch = () => {
-    const here = state.routes[state.index]?.name || 'HomeTab';
-    navigation.navigate(here, { screen: 'StartMatch' });
+  const here = () => state.routes[state.index]?.name || 'HomeTab';
+  const startMatch = (params) => navigation.navigate(here(), { screen: 'StartMatch', params });
+  // The centre button is the app's one create action: it opens the Create
+  // sheet, and the sheet routes. `Date.now()` makes each request a new param
+  // value, so asking twice in a row still opens the composer / team form.
+  const openCreate = () => createSheet.current?.present();
+  const onPick = (what) => {
+    if (what === 'match') startMatch();
+    else if (what === 'schedule') startMatch({ schedule: true });
+    else if (what === 'tournament') navigation.navigate(here(), { screen: 'CreateTournament' });
+    else if (what === 'team') navigation.navigate(here(), { screen: 'TeamManagement', params: { create: Date.now() } });
+    else if (what === 'post') navigation.navigate('HomeTab', { screen: 'Feed', params: { compose: Date.now() } });
   };
 
   // The dock wears the active sport, so the whole app reads as that arena.
@@ -154,7 +166,7 @@ export default function GlassDock({
               of the dock (YouTube-style), which reads as "add" in any sport. */}
           {sportIcon === 'cricket' ? (
             <View style={s.ballLift}>
-              <AnimatedCricketBall size={52} onPress={startMatch} />
+              <AnimatedCricketBall size={52} onPress={openCreate} accessibilityLabel="Create — match, tournament, team or post" />
             </View>
           ) : (
             /* On the create screen `active` is 'ball', so none of the four tabs
@@ -163,8 +175,8 @@ export default function GlassDock({
                state instead. */
             <TouchableOpacity
               style={[s.plusBtn, active === 'ball' && { backgroundColor: accent + '33', borderWidth: 1.5, borderColor: accent }]}
-              activeOpacity={0.7} onPress={startMatch}
-              accessibilityRole="button" accessibilityLabel="Start a match"
+              activeOpacity={0.7} onPress={openCreate}
+              accessibilityRole="button" accessibilityLabel="Create"
               accessibilityState={{ selected: active === 'ball' }}>
               <Icon name="plus" size={26} color={active === 'ball' ? accent : DS.textPrimary} />
             </TouchableOpacity>
@@ -177,6 +189,8 @@ export default function GlassDock({
                 ? <Image source={{ uri: me.avatarUrl }} style={[s.avatar, { borderColor: c }]} />
                 : <Icon name={on ? "account-circle" : "account-circle-outline"} size={28} color={c} />)} />
       </View>
+      <CreateSheet ref={createSheet} onPick={onPick} sportIcon={sportIcon} sportName={sportName}
+        individual={!!getSport(sportId)?.individual} />
     </View>
   );
 }
