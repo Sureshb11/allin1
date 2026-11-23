@@ -100,6 +100,29 @@ Everything else depends on this. All of it is additive: no screen changes behavi
 
 Rough size: about a week. Primitives come with before/after screenshots of one adopter each.
 
+**Status, 23 Nov 2026 — Phase 0 done.** What shipped, and where it differs from the table above:
+- `theme/tokens.js` has **12** type roles, not 11. Body is 16, not 17, because the app's Selawik runs large. A
+  `callout` role (14) was added, since 14 is the app's most common size. The roles are micro 11 · caption 12 ·
+  footnote 13 · callout 14 · subhead 15 · body 16 · headline 18 · title3 20 · title2 24 · title1 28 ·
+  largeTitle 34 · display 44. `roleForSize(n)` maps an old size to its role.
+- `elevation(DS, level)` is theme-aware: dark steps the surface up, light casts a shadow, sunlight draws a border.
+- `useReducedMotion()` (`utils/`) takes the place of the `useMotion()` hook; each primitive reads it itself.
+- The primitives are in `components/ui/`, imported as `import { AppText, Button, … } from '../components/ui'`.
+  - Button has a `tone="danger"` option for quiet undo steps such as Cancel booking: secondary or ghost
+    style with red text, rather than a solid red slab.
+  - **Not done yet:** swipe actions on ListRow; folding the two older form kits into TextField. Both are left for
+    the screens that need them.
+- `components/Skeleton.js` and `Shimmer.js` were deleted. `ui/Skeleton` replaces them; ScorecardScreen now uses it.
+- **Checks:**
+  - `npm run ui:guard` covers new lines only.
+  - `npm run ui:contrast` checks the WCAG pairs; all pass. Light mode's `textMuted` had to darken to `#676d74`
+    to pass.
+  - `ux:audit` now also counts AppText uses and the screens that use `components/ui`.
+- **UI kit:** dev builds only. Open it from Explore → Developer → UI kit. It shows every primitive in all three
+  themes.
+- **First adopter:** My bookings (StatusPill, Button, AppText). Its status pill moved above the ground name: a long
+  status such as "WAITING FOR GROUND" was cut off and crowded the name. No behaviour changed.
+
 ---
 
 ## 5. Phase 1 — app-wide patterns

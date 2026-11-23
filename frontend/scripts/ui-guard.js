@@ -1,0 +1,84 @@
+#!/usr/bin/env node
+// UI guard — keeps new code on the design system (docs/UI-UX-MODERNISATION-PLAN.md).
+//
+// Looks only at lines ADDED since the base (default: the last commit, so it
+// covers what you're about to commit), in screens, components and sports. It
+// does not judge old code — `npm run ux:audit` measures that.
+//
+//   npm run ui:guard                 vs HEAD (staged + unstaged changes)
+//   npm run ui:guard -- --base main  vs a branch
+//
+// Flags:
+//   colour      a raw '#hex' or rgb()/rgba() in a style — use a DS.* palette token
+//   font-size   a raw fontSize — use <AppText variant=…> or tokens.type
+//   off-grid    padding/margin/gap not on the 4pt grid (warning only)
+//   icon-label  <IconButton …> without a label — screen readers have nothing to read
+//
+// A deliberate exception: end the line with `// ui-guard: allow (<why>)`.
+const { execSync } = require('child_process');
+const path = require('path');
+
+const args = process.argv.slice(2);
+const base = args.includes('--base') ? args[args.indexOf('--base') + 1] : 'HEAD';
+const ROOT = path.join(__dirname, '..');
+const SCOPE = ['src/screens', 'src/components', 'src/sports'];
+// Built on purpose with fixed colours: the camera UI and the burned-in video
+// overlay, the cricket-ball art, and the primitives/theme that define tokens.
+const EXEMPT = [/src\/components\/ui\//, /src\/theme\//, /GoLiveScreen\.js$/, /ScoreBarOverlay\.js$/, /components\/CricketBall\//];
+const GRID = new Set([0, 1, 2, 4, 6, 8, 12, 16, 20, 24, 28, 32, 40, 48, 56, 64]);
+
+let diff = '';
+try {
+  diff = execSync(`git diff --unified=0 ${base} -- ${SCOPE.join(' ')}`, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+  // New, untracked files count too.
+  const untracked = execSync(`git ls-files --others --exclude-standard -- ${SCOPE.join(' ')}`, { cwd: ROOT, encoding: 'utf8' })
+    .split('\n').filter((f) => f.endsWith('.js'));
+  for (const f of untracked) {
+    const body = require('fs').readFileSync(path.join(ROOT, f), 'utf8');
+    diff += `\n+++ b/${f}\n@@ -0,0 +1 @@\n${body.split('\n').map((l) => `+${l}`).join('\n')}`;
+  }
+} catch (e) {
+  console.error(`ui-guard: couldn't diff against ${base}: ${e.message}`);
+  process.exit(2);
+}
+
+const problems = [];
+let file = null, lineNo = 0, added = [];
+const flush = () => {
+  if (!file || EXEMPT.some((re) => re.test(file))) { added = []; return; }
+  added.forEach(({ n, text }, i) => {
+    if (/ui-guard:\s*allow/.test(text) || /^\s*(\/\/|\*)/.test(text)) return;
+    if (/(color|Color|backgroundColor|borderColor|tintColor|shadowColor)\s*[:=]\s*\{?\s*['"](#[0-9a-fA-F]{3,8}|rgba?\()/.test(text)) {
+      problems.push({ file, n, kind: 'colour', level: 'error', text });
+    }
+    if (/fontSize:\s*\d/.test(text)) problems.push({ file, n, kind: 'font-size', level: 'error', text });
+    for (const m of text.matchAll(/\b(padding|margin)(Horizontal|Vertical|Top|Bottom|Left|Right)?:\s*(\d+(?:\.\d+)?)|\bgap:\s*(\d+(?:\.\d+)?)/g)) {
+      const v = Number(m[3] ?? m[4]);
+      if (!GRID.has(v)) problems.push({ file, n, kind: 'off-grid', level: 'warn', text });
+    }
+    if (/<IconButton\b/.test(text)) {
+      const element = added.slice(i, i + 8).map((a) => a.text).join(' ');
+      const close = element.indexOf('/>');
+      if (!/\blabel=/.test(close >= 0 ? element.slice(0, close) : element)) problems.push({ file, n, kind: 'icon-label', level: 'error', text });
+    }
+  });
+  added = [];
+};
+
+for (const raw of diff.split('\n')) {
+  if (raw.startsWith('+++ ')) { flush(); file = raw.replace(/^\+\+\+ b\//, ''); continue; }
+  const hunk = raw.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
+  if (hunk) { lineNo = Number(hunk[1]); continue; }
+  if (raw.startsWith('+') && !raw.startsWith('+++')) { added.push({ n: lineNo, text: raw.slice(1) }); lineNo++; }
+}
+flush();
+
+const errors = problems.filter((p) => p.level === 'error');
+const warns = problems.filter((p) => p.level === 'warn');
+for (const p of [...errors, ...warns]) {
+  console.log(`${p.level === 'error' ? 'error' : 'warn '}  ${p.kind.padEnd(10)} ${p.file}:${p.n}  ${p.text.trim().slice(0, 110)}`);
+}
+console.log(problems.length
+  ? `\nui-guard: ${errors.length} error(s), ${warns.length} warning(s) in lines added since ${base}. Use tokens / AppText / DS.*, or end the line with "// ui-guard: allow (<why>)".`
+  : `ui-guard: clean — no new raw colours, font sizes or unlabelled icon buttons since ${base}.`);
+process.exit(errors.length ? 1 : 0);

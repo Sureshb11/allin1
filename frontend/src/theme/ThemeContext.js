@@ -121,7 +121,7 @@ const light = {
   textPrimary: '#131619', // near-black — survives glare
   textVariant: '#464c52',
   textSecondary: '#464c52',
-  textMuted: '#727880',
+  textMuted: '#676d74',     // 5.2:1 on white, 4.7:1 on input fills (was #727880: 4.46 / 3.97, under WCAG AA)
   faint: '#e8ebee',
   onDark: '#ffffff',
   onDarkDim: '#eef0f2',

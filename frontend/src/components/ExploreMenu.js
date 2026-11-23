@@ -39,6 +39,10 @@ export const EXPLORE_SECTIONS = [
       { label: 'Premium', sub: "What's included", icon: 'crown-outline', screen: 'Premium', color: 'accent' },
     ],
   },
+  // Dev builds only: the design-system preview (screens/UiKitScreen.js).
+  ...(__DEV__ ? [{ title: 'Developer', items: [
+    { label: 'UI kit', sub: 'Design system v2', icon: 'palette-outline', screen: 'UiKit', color: '#8B5CF6' }, // ui-guard: allow (Explore tiles each carry a fixed accent)
+  ] }] : []),
 ];
 
 export default function ExploreMenu({ visible, onClose }) {

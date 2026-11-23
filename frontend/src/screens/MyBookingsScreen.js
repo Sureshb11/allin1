@@ -6,9 +6,8 @@
 // online; a paid booking is cancelled by calling the ground, because the
 // refund goes through Razorpay. The owner's side is OwnerBookingsScreen.
 import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Linking, Alert } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Linking, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import SegmentedControl from '../components/SegmentedControl';
@@ -17,19 +16,22 @@ import legendsApi from '../services/LegendsApi';
 import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { fmtDate, fmtNumber, localISODate } from '../utils/format';
 import { useTabBarClearance } from '../components/AutoHideTabBar';
+import { AppText, Button, StatusPill } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 
 const FILTERS = [{ id: 'upcoming', label: 'Upcoming' }, { id: 'past', label: 'Past' }];
 const slotLabel = (s) => String(s || '').replace(/^\w/, (c) => c.toUpperCase());
 const dayKey = (d) => localISODate(new Date(d));
 
 function statusOf(b, today) {
-  if (b.payment) return { key: 'paid', label: `PAID ₹${fmtNumber(Math.round(b.payment.amount / 100))}`, tone: 'lime' };
-  if (b.status === 'confirmed') return { key: 'confirmed', label: 'CONFIRMED', tone: 'lime' };
-  if (b.status === 'declined') return { key: 'declined', label: 'DECLINED', tone: 'muted' };
-  if (b.status === 'cancelled') return { key: 'cancelled', label: 'CANCELLED', tone: 'muted' };
-  if (dayKey(b.date) < today) return { key: 'lapsed', label: 'NOT CONFIRMED', tone: 'muted' };
-  if (b.status === 'pending_payment') return { key: 'unpaid', label: 'PAYMENT DUE', tone: 'amber' };
-  return { key: 'requested', label: 'WAITING FOR GROUND', tone: 'blue' };
+  // `pill` is the StatusPill kind that colours it; `label` is this screen's wording.
+  if (b.payment) return { key: 'paid', label: `PAID ₹${fmtNumber(Math.round(b.payment.amount / 100))}`, pill: 'confirmed' };
+  if (b.status === 'confirmed') return { key: 'confirmed', label: 'CONFIRMED', pill: 'confirmed' };
+  if (b.status === 'declined') return { key: 'declined', label: 'DECLINED', pill: 'declined' };
+  if (b.status === 'cancelled') return { key: 'cancelled', label: 'CANCELLED', pill: 'cancelled' };
+  if (dayKey(b.date) < today) return { key: 'lapsed', label: 'NOT CONFIRMED', pill: 'abandoned' };
+  if (b.status === 'pending_payment') return { key: 'unpaid', label: 'PAYMENT DUE', pill: 'pending_payment' };
+  return { key: 'requested', label: 'WAITING FOR GROUND', pill: 'requested' };
 }
 
 export default function MyBookingsScreen({ navigation }) {
@@ -116,7 +118,7 @@ export default function MyBookingsScreen({ navigation }) {
       <FlatList
         data={list}
         keyExtractor={(b) => b.id}
-        contentContainerStyle={{ padding: 16, paddingBottom: tabClear + 24, gap: 12, flexGrow: 1 }}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: tabClear + space.xxl, gap: space.md, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         ListEmptyComponent={
           <EmptyState compact icon="calendar-blank-outline"
@@ -133,48 +135,41 @@ export default function MyBookingsScreen({ navigation }) {
                 onPress={() => b.ground?.id && navigation.navigate('GroundDetail', { id: b.ground.id })}
                 accessibilityRole="button" accessibilityLabel={`Open ${b.ground?.name}`}>
                 <View style={s.dateBox}>
-                  <Text style={s.dateDay}>{new Date(b.date).getDate()}</Text>
-                  <Text style={s.dateMon}>{new Date(b.date).toLocaleDateString('en-IN', { month: 'short' }).toUpperCase()}</Text>
+                  <AppText variant="title3" weight="900" tabular>{new Date(b.date).getDate()}</AppText>
+                  <AppText variant="micro" tone="secondary" upper>{new Date(b.date).toLocaleDateString('en-IN', { month: 'short' })}</AppText>
                 </View>
                 <View style={{ flex: 1 }}>
-                  <Text style={s.title} numberOfLines={1}>{b.ground?.name || 'Ground'}</Text>
-                  <Text style={s.sub} numberOfLines={2}>{slotLabel(b.slot)} · {fmtDate(b.date, { weekday: true })}</Text>
+                  <StatusPill status={b.st.pill} label={b.st.label} size="sm" style={s.pill} />
+                  <AppText variant="subhead" weight="800" numberOfLines={1}>{b.ground?.name || 'Ground'}</AppText>
+                  <AppText variant="caption" weight="400" tone="secondary" numberOfLines={2} style={s.sub}>
+                    {slotLabel(b.slot)} · {fmtDate(b.date, { weekday: true })}
+                  </AppText>
                   {!!(b.ground?.city || b.ground?.address) && (
-                    <Text style={s.sub} numberOfLines={1}>{b.ground.city || b.ground.address}</Text>
+                    <AppText variant="caption" weight="400" tone="secondary" numberOfLines={1} style={s.sub}>{b.ground.city || b.ground.address}</AppText>
                   )}
-                </View>
-                <View style={[s.pill, s[`pill_${b.st.tone}`]]}>
-                  <Text style={[s.pillText, s[`pillText_${b.st.tone}`]]}>{b.st.label}</Text>
                 </View>
               </TouchableOpacity>
 
-              {b.st.key === 'requested' && <Text style={s.hint}>The ground will confirm or decline — you’ll get a notification.</Text>}
-              {b.st.key === 'unpaid' && <Text style={s.hint}>Pay now to lock the slot. It’s confirmed the moment the payment goes through.</Text>}
-              {b.st.key === 'declined' && <Text style={s.hint}>The ground couldn’t take this one. Try another slot.</Text>}
-              {b.payment && upcoming && <Text style={s.hint}>Paid online. To cancel, call the ground — they’ll arrange the refund.</Text>}
+              {b.st.key === 'requested' && <Hint>The ground will confirm or decline — you’ll get a notification.</Hint>}
+              {b.st.key === 'unpaid' && <Hint>Pay now to lock the slot. It’s confirmed the moment the payment goes through.</Hint>}
+              {b.st.key === 'declined' && <Hint>The ground couldn’t take this one. Try another slot.</Hint>}
+              {b.payment && upcoming && <Hint>Paid online. To cancel, call the ground — they’ll arrange the refund.</Hint>}
 
               {(b.st.key === 'unpaid' || canCancel || b.ground?.phone) && (
                 <View style={s.actions}>
                   {!!b.ground?.phone && (
-                    <TouchableOpacity style={s.ghost} onPress={() => Linking.openURL(`tel:${String(b.ground.phone).replace(/\s/g, '')}`).catch(() => {})}
-                      accessibilityRole="button" accessibilityLabel={`Call ${b.ground.name}`}>
-                      <Icon name="phone-outline" size={16} color={DS.textPrimary} />
-                      <Text style={s.ghostText}>Call</Text>
-                    </TouchableOpacity>
+                    <Button label="Call" icon="phone-outline" variant="secondary" size="sm"
+                      onPress={() => Linking.openURL(`tel:${String(b.ground.phone).replace(/\s/g, '')}`).catch(() => {})}
+                      accessibilityLabel={`Call ${b.ground.name}`} />
                   )}
                   <View style={{ flex: 1 }} />
                   {canCancel && (
-                    <TouchableOpacity style={s.cancel} onPress={() => cancel(b)} disabled={isBusy}>
-                      <Text style={s.cancelText}>{isBusy && busy.what === 'cancel' ? 'Cancelling…' : 'Cancel'}</Text>
-                    </TouchableOpacity>
+                    <Button label={isBusy && busy.what === 'cancel' ? 'Cancelling…' : 'Cancel'} variant="secondary" tone="danger" size="sm"
+                      onPress={() => cancel(b)} disabled={isBusy} accessibilityLabel={`Cancel booking at ${b.ground?.name}`} />
                   )}
                   {b.st.key === 'unpaid' && (
-                    <TouchableOpacity style={[s.payBtn, isBusy && { opacity: 0.6 }]} onPress={() => pay(b)} disabled={isBusy}>
-                      <Icon name="credit-card-outline" size={16} color={DS.onLime} />
-                      <Text style={s.payText}>
-                        {isBusy && busy.what === 'pay' ? 'Opening…' : `Pay ₹${fmtNumber(b.amount || 0)}`}
-                      </Text>
-                    </TouchableOpacity>
+                    <Button label={`Pay ₹${fmtNumber(b.amount || 0)}`} icon="credit-card-outline" size="sm"
+                      loading={isBusy && busy.what === 'pay'} onPress={() => pay(b)} disabled={isBusy} />
                   )}
                 </View>
               )}
@@ -186,28 +181,18 @@ export default function MyBookingsScreen({ navigation }) {
   );
 }
 
+// The explanation under a booking — one style, so every state reads the same.
+const Hint = ({ children }) => (
+  <AppText variant="caption" weight="400" tone="secondary" style={{ marginTop: space.sm + 2, lineHeight: 17 }}>{children}</AppText>
+);
+
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-  top: { paddingHorizontal: 16, paddingTop: 12, flexGrow: 0, flexShrink: 0 },
-  card: { backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 14 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  dateBox: { width: 48, height: 52, borderRadius: 12, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  dateDay: { color: DS.textPrimary, fontSize: 20, fontWeight: '900' },
-  dateMon: { color: DS.textSecondary, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
-  title: { color: DS.textPrimary, fontSize: 15, fontWeight: '800' },
-  sub: { color: DS.textSecondary, fontSize: 12, marginTop: 2 },
-  pill: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8, maxWidth: 120 },
-  pillText: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6, textAlign: 'center' },
-  pill_lime: { backgroundColor: DS.lime + '22' }, pillText_lime: { color: DS.lime },
-  pill_blue: { backgroundColor: '#3B82F622' }, pillText_blue: { color: '#3B82F6' },
-  pill_amber: { backgroundColor: '#F59E0B22' }, pillText_amber: { color: '#F59E0B' },
-  pill_muted: { backgroundColor: DS.surfaceHigh }, pillText_muted: { color: DS.textMuted },
-  hint: { color: DS.textSecondary, fontSize: 12, marginTop: 10, lineHeight: 17 },
-  actions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 12 },
-  ghost: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: DS.border },
-  ghostText: { color: DS.textPrimary, fontSize: 13, fontWeight: '700' },
-  cancel: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 10, borderWidth: 1, borderColor: DS.border },
-  cancelText: { color: DS.coral, fontSize: 13, fontWeight: '800' },
-  payBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: DS.lime, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
-  payText: { color: DS.onLime, fontSize: 13, fontWeight: '800' },
+  top: { paddingHorizontal: space.lg, paddingTop: space.md, flexGrow: 0, flexShrink: 0 },
+  card: { backgroundColor: DS.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: DS.border, padding: space.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  dateBox: { width: 48, height: 52, borderRadius: radius.md, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  sub: { marginTop: space.xxs },
+  pill: { marginBottom: space.xs + 2 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginTop: space.md },
 });

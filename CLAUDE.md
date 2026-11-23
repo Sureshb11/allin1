@@ -256,6 +256,28 @@ new columns, or the deployed API 500s until it lands.
   first, then app-wide patterns, then screens in priority order). Measure with `cd frontend && npm run ux:audit`
   (`scripts/ux-audit.js`): font sizes, sub-11pt text, raw colours, spinners vs skeletons, empty states, keyboard
   gaps and accessibility labels, with the targets the plan sets.
+- **Design system v2 — use it for new and touched UI.**
+  - Tokens are in `src/theme/tokens.js`:
+    - `type`: 12 roles, micro 11 through display 44, with `roleForSize(n)` to map an old size;
+    - `space`: a 4pt grid, xxs 2 through 5xl 48;
+    - `radius` and `concentric()`;
+    - `touch`: a 44/48pt minimum and hitSlop 8;
+    - `elevation(DS, level)`, which is theme-aware;
+    - `motion`: springs and `pressScale`.
+  - Primitives come from `src/components/ui` (`import { AppText, Button, IconButton, Card, ListRow, Avatar, Chip,
+    StatusPill, Skeleton, SearchBar, TextField, Tabs, Sheet } from '../components/ui'`).
+    - Text is `<AppText variant tone>`, not a raw `fontSize`.
+    - Statuses go through `<StatusPill status>` (API strings map directly; `label` overrides the wording).
+    - `IconButton` needs a `label`.
+    - Quiet undo actions use `<Button variant="secondary" tone="danger">`.
+  - Animations respect `useReducedMotion()` (`src/utils/`).
+  - Every primitive is previewed in dark, light and sunlight in the dev-only **UI kit** (Explore → Developer →
+    UI kit, `screens/UiKitScreen.js`). Check a primitive or token change there.
+  - Before committing UI, run `npm run ui:guard`. It fails on new raw colours, raw `fontSize` or an unlabelled
+    `IconButton` in added lines. For a deliberate exception, end the line with
+    `// ui-guard: allow (<why>)`.
+  - After changing a palette, run `npm run ui:contrast` (WCAG AA pairs per theme).
+  - Exempt from the guard: the camera / Go Live UI, the burned-in score bar and the ball art.
 - Mock data is intentional in design-derived screens — wire to `LegendsApi` /
   backend when implementing for real.
 - This repo is **not under git**; back up before large refactors.

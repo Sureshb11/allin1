@@ -18,6 +18,7 @@ import FindPlayersScreen from '../screens/FindPlayersScreen';
 import MySportsScreen from '../screens/MySportsScreen';
 import ScoringScreen from '../screens/ScoringScreen';
 import GoLiveScreen from '../screens/GoLiveScreen';
+import UiKitScreen from '../screens/UiKitScreen';
 import TeamManagementScreen from '../screens/TeamManagementScreen';
 import NewsFeedScreen from '../screens/NewsFeedScreen';
 import StatisticsScreen from '../screens/StatisticsScreen';
@@ -163,6 +164,8 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
       component={ScoringScreen}
       options={{ headerShown: false }}
     />
+    {/* Design-system preview (dev builds only): every primitive in every theme. */}
+    {__DEV__ && <Stack.Screen name="UiKit" component={UiKitScreen} options={{ headerShown: false }} />}
     {/* Phone camera + encoder: streams the match to the scorer's own channel. */}
     <Stack.Screen
       name="GoLive"

@@ -34,7 +34,7 @@ import { isBallFaced, offTheBat, isBoundary, isSix, isBowlerWicket, NON_BALL_EXT
 import { cricketColors } from "../theme/cricketColors";
 import LiveBall from "../components/CricketBall/LiveBall";
 import EventSound from "../components/CricketBall/EventSound";
-import Skeleton from "../components/Skeleton";
+import Skeleton from "../components/ui/Skeleton";   // theme colours itself; `colors` below is ignored
 import SegmentedControl from "../components/SegmentedControl";
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

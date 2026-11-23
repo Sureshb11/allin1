@@ -35,6 +35,7 @@ const rows = screens.map((file) => {
     tinyText: sizes.filter((n) => n < 11).length,          // below the 11pt floor
     spinners: count(/<ActivityIndicator\b/g, s),
     skeleton: /Skeleton|Shimmer/.test(s),
+    usesUi: /components\/ui['\/]/.test(s),
     emptyState: /EmptyState/.test(s),
     refresh: /RefreshControl|onRefresh/.test(s),
     inputs: count(/<TextInput\b/g, s),
@@ -68,7 +69,8 @@ line('distinct font sizes (screens + components)', allSizes.size, '≤ 12');
 line('text below 11pt (screens)', sum('tinyText'), '0');
 line('distinct corner radii (screens + components)', radii.size, '≤ 8');
 line('hard-coded colours in screens', sum('hex'), '≤ 20, documented');
-line('Typography token uses', count(/Typography\./g, all), 'every text');
+line('text on the type scale (AppText / type.*)', count(/<AppText\b|\btype\.\w+|Typography\./g, all), 'every text');
+line('screens using components/ui', rows.filter((r) => r.usesUi).length + `/${n}`, 'all, screen by screen');
 line('spinners in screens', sum('spinners'), 'lists use skeletons');
 line('screens with an EmptyState', `${sum('emptyState')}/${n}`, 'every list screen');
 line('screens with pull-to-refresh', `${sum('refresh')}/${n}`, 'every list screen');
