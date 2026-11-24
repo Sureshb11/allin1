@@ -206,6 +206,21 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   - Android hardware Back on the two sheets still skips the question.
   - Folding the older form kits (`FormKit`, `components/create`) into `TextField`.
   - Inline errors on the remaining forms.
+
+**Status, 24 Nov 2026 — Phase 1, slice 5: filters (done for the Pavilion).**
+- `FilterSheet` + `FilterButton` (`components/ui`).
+  - The button carries an active-count badge.
+  - The sheet takes sections of chips, applies them live, and has "Show N …" and Reset.
+- **Rankings** (Pavilion → Rankings) stacked four rows of controls: section pills, Players/Teams, the board chips
+  (Runs / Wickets… or Wins / Win % / Runs) and the place chips (Everywhere / city / state).
+  - The last two are now one Filters sheet, beside search.
+  - "Ranked by … in …" under search says what's applied and opens the sheet.
+  - Swiping across the list still steps the board, as before.
+  - The chip row's own drag-scroll code went with it.
+- **Checked against the rule:** My Stats, Scout, Grounds and the Cricket tab's Matches already had two rows.
+- **Not yet checked:** Tournament detail. It's a signature screen, so it gets its own pass. `StatsFilterSheet`
+  (Team stats, Team leaderboard) is a staged sheet with dropdown pages, kept for now. Moving it onto `FilterSheet`
+  is a follow-up.
 ---
 
 ## 6. Screen by screen

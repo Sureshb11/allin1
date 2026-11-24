@@ -3,9 +3,10 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import { useHideTabBarOnScroll, useTabBarClearance } from "../components/AutoHideTabBar";
 import { View, Text, StyleSheet, TouchableOpacity, TextInput, Animated, RefreshControl, Image } from 'react-native';
-import Reanimated, { useAnimatedRef, useSharedValue, scrollTo, FadeIn, FadeInDown, SlideInRight, SlideInLeft, SlideOutRight, SlideInDown, LinearTransition, useAnimatedStyle, runOnJS, runOnUI, withRepeat, withSequence, withTiming, withDelay, withSpring, interpolateColor } from 'react-native-reanimated';
+import Reanimated, { useSharedValue, FadeIn, FadeInDown, SlideInRight, SlideInLeft, SlideOutRight, SlideInDown, LinearTransition, useAnimatedStyle, runOnJS, withRepeat, withSequence, withTiming, withDelay, withSpring, interpolateColor } from 'react-native-reanimated';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
+import { FilterButton, FilterSheet } from '../components/ui';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import HexAvatar from '../components/HexAvatar';
 import AnimatedPressable from '../components/AnimatedPressable';
@@ -556,7 +557,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
   useEffect(() => {
     if (mode) {
       const firstBoard = (mode === 'Players' ? activeBoards : TEAM_BOARDS)[0];
-      if (firstBoard) { setBoardId(firstBoard.id); scrollBoardTo(0); }
+      if (firstBoard) setBoardId(firstBoard.id);
     }
   }, [mode, activeBoards]);
 
@@ -570,44 +571,6 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
   const [refreshing, setRefreshing] = useState(false);
   const islandRef = useRef(null);
   const triggerIsland = () => islandRef.current?.show('Starred player', 'star');
-  // ── Board-chip row: self-driven horizontal scroller (same as Scout's filters) ──
-  // A dedicated Pan drives an Animated.ScrollView via Reanimated scrollTo and
-  // blocks the Pavilion pager, so a horizontal drag scrolls the boards instead of
-  // paging tabs. (The row overflows once there are 4+ boards.)
-  const boardScroll = useAnimatedRef();
-  const boardOffset = useSharedValue(0);
-  const boardStart = useSharedValue(0);
-  const boardMax = useSharedValue(0);
-  const boardViewW = useRef(0);
-  const boardContentW = useRef(0);
-  const recomputeBoardMax = () => { boardMax.value = Math.max(0, boardContentW.current - boardViewW.current); };
-  const boardPan = useMemo(() => {
-    const g = Gesture.Pan()
-      .activeOffsetX([-8, 8])
-      .onBegin(() => { boardStart.value = boardOffset.value; })
-      .onUpdate((e) => {
-        let next = boardStart.value - e.translationX;
-        if (next < 0) next = 0; else if (next > boardMax.value) next = boardMax.value;
-        boardOffset.value = next;
-        scrollTo(boardScroll, next, 0, false);
-      });
-    return pagerGesture ? g.blocksExternalGesture(pagerGesture) : g;
-  }, [pagerGesture, boardScroll, boardOffset, boardStart, boardMax]);
-  const scrollBoardTo = (x) => {
-    boardOffset.value = x;
-    runOnUI((ref, target) => {
-      'worklet';
-      scrollTo(ref, target, 0, true);
-    })(boardScroll, x);
-  };
-  // Each chip reports its own x, so scrolling one into view doesn't depend on
-  // every chip being the same width (they aren't — "Runs" vs "Strike rate").
-  const chipX = useRef({});
-  const scrollChipIntoView = (idx) => {
-    const x = chipX.current[idx];
-    if (x == null) return;
-    scrollBoardTo(Math.max(0, x - 40));
-  };
   // "Find me" plumbing: scroll to the logged-in player's row on the board.
   const scrollRef = useRef(null);
   const myRowY = useRef(0);
@@ -712,6 +675,8 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
     () => placeOptions(rawData, { mine: { city: accountCity(meUser), state: meUser?.state }, selected: place }),
     [rawData, meUser, place],
   );
+  // Filters that differ from the default view — the count on the Filters button.
+  const activeFilters = (board && boards[0] && board.id !== boards[0].id ? 1 : 0) + (place ? 1 : 0);
   const pickPlace = (o) => {
     haptic.tick();
     setPlace(o ? { kind: o.kind, key: o.key, label: o.label } : null);
@@ -777,7 +742,6 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
     setInternalTab(newTab);
     const firstBoard = (newTab === 'Players' ? activeBoards : TEAM_BOARDS)[0];
     if (firstBoard) setBoardId(firstBoard.id);
-    scrollBoardTo(0);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
   };
 
@@ -800,9 +764,8 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
     if (next < 0 || next >= boards.length) return;
     swipeDir.current = dir;
     setBoardId(boards[next].id);
-    scrollChipIntoView(next);
     scrollRef.current?.scrollTo({ y: 0, animated: true });
-  }, [boards, boardId, scrollChipIntoView]);
+  }, [boards, boardId]);
 
   // Was a PanResponder claiming at 18px and committing at 45, with no velocity
   // path — its own thresholds, unlike the four screens that step a filter with
@@ -813,10 +776,9 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
   const swipe = useFilterSwipe(boardIds, boardId, (id) => {
     stepBoard(boardIds.indexOf(id) > boardIds.indexOf(boardId) ? 1 : -1);
   }, undefined, !mode);
-  // Dragging the chip row scrolls the chips and nothing else. Without this the
-  // same drag also steps the board underneath it — the row would scroll AND the
-  // leaderboard would change.
-  const boardPanBlocking = useMemo(() => boardPan.blocksExternalGesture(swipe), [boardPan, swipe]);
+  // Rank-by and Where live in one Filters sheet: the Pavilion already shows two
+  // rows of tabs above this pane, and these were rows three and four.
+  const filterSheet = useRef(null);
 
   return (
     <View style={styles.container}>
@@ -947,11 +909,14 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                     returnKeyType="search"
                   />
                   {searchQuery.length > 0 && (
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSearchQuery('')} hitSlop={10}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => setSearchQuery('')} hitSlop={10}>
                       <Icon name="close-circle" size={16} color={DS.textMuted} />
                     </TouchableOpacity>
                   )}
                 </View>
+                {!noBoards && board && (
+                  <FilterButton count={activeFilters} onPress={() => filterSheet.current?.present()} />
+                )}
               </View>
 
               {/* Removed ball type filters from Rankings as per request */}
@@ -959,61 +924,18 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               {/* Board selector — only rendered when the sport has dedicated ranking boards.
                   When noBoards is true the entire chip row is suppressed so nothing
                   referencing board.id or board.label can crash. */}
-              {!noBoards && board && (
-                <GestureDetector gesture={boardPanBlocking}>
-                  <Reanimated.ScrollView horizontal scrollEnabled={false}
-                    ref={boardScroll} showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.boardBar}
-                    onLayout={(e) => { boardViewW.current = e.nativeEvent.layout.width; recomputeBoardMax(); }}
-                    onContentSizeChange={(w) => { boardContentW.current = w; recomputeBoardMax(); }}>
-                    {boards.map((b, i) => {
-                      const on = b.id === board.id;
-                      return (
-                        <TouchableOpacity key={b.id} activeOpacity={0.85}
-                          style={[styles.boardChip, on && styles.boardChipActive]}
-                          // Measured, not a fixed 92px guess: "Runs" and "Strike rate"
-                          // are nowhere near the same width, so the selected chip
-                          // landed off-centre or clipped.
-                          onLayout={(e) => { chipX.current[i] = e.nativeEvent.layout.x; }}
-                          onPress={() => { handleBoardChange(b.id); scrollChipIntoView(i); }}>
-                          <Text style={[styles.boardChipText, on && styles.boardChipTextActive]}>{b.label}</Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </Reanimated.ScrollView>
-                </GestureDetector>
-              )}
               {/* State the qualification instead of quietly dropping people */}
               {/* The threshold is the part worth stating; a tally isn't, on a
                   board that could hold six figures. */}
               {!noBoards && board && (
-                <Text style={styles.boardMeta}>
-                  Ranked by {board.label.toLowerCase()}
-                  {place ? ` in ${place.label}` : ''}
-                  {board.note ? ` · ${board.note}` : ''}
-                </Text>
-              )}
-              {/* City / state boards. A wrapping row, not a scroller: there are
-                  at most six chips, and a horizontal drag here belongs to the
-                  Pavilion pager. Hidden until there's a place worth offering. */}
-              {!noBoards && board && places.length > 0 && (
-                <View style={styles.placeRow}>
-                  {[null, ...places].map((o) => {
-                    const on = o ? place?.kind === o.kind && place?.key === o.key : !place;
-                    return (
-                      <TouchableOpacity key={o ? `${o.kind}:${o.key}` : 'all'} activeOpacity={0.85}
-                        accessibilityRole="button" accessibilityState={{ selected: on }}
-                        accessibilityLabel={o ? `${o.label}, ${o.count} ranked` : 'Everywhere'}
-                        style={[styles.placeChip, on && styles.placeChipOn]}
-                        onPress={() => pickPlace(o)}>
-                        <Icon name={!o ? 'earth' : o.mine ? 'map-marker' : 'map-marker-outline'} size={13} color={on ? DS.onLime : DS.textMuted} />
-                        <Text style={[styles.placeChipText, on && styles.placeChipTextOn]} numberOfLines={1}>
-                          {o ? o.label : 'Everywhere'}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
+                <TouchableOpacity activeOpacity={0.7} onPress={() => filterSheet.current?.present()}
+                  accessibilityRole="button" accessibilityLabel={`Ranked by ${board.label}${place ? ` in ${place.label}` : ''}. Change`}>
+                  <Text style={styles.boardMeta}>
+                    Ranked by {board.label.toLowerCase()}
+                    {place ? ` in ${place.label}` : ''}
+                    {board.note ? ` · ${board.note}` : ''}
+                  </Text>
+                </TouchableOpacity>
               )}
               {/* Nobody can see their own local board without a city, and most
                   rows have none yet — say how to get on one. */}
@@ -1094,6 +1016,21 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
         </GestureDetector>
       )}
       <DynamicIsland ref={islandRef} />
+      {!noBoards && board && (
+        <FilterSheet ref={filterSheet} title="Rankings"
+          resultLabel={`Show ${data.length} ${(data.length === 1 ? tab.replace(/s$/, '') : tab).toLowerCase()}`}
+          canReset={activeFilters > 0}
+          onReset={() => { if (boards[0] && board.id !== boards[0].id) handleBoardChange(boards[0].id); if (place) pickPlace(null); }}
+          sections={[
+            { key: 'board', title: 'Rank by', value: board.id, onChange: handleBoardChange,
+              options: boards.map((b) => ({ key: b.id, label: b.label, icon: b.icon })) },
+            { key: 'place', title: 'Where', value: place ? `${place.kind}:${place.key}` : null,
+              onChange: (k) => pickPlace(k ? places.find((o) => `${o.kind}:${o.key}` === k) : null),
+              note: places.length ? undefined : (tab === 'Players' ? 'Add your city to your profile to see local boards.' : undefined),
+              options: places.length ? [{ key: null, label: 'Everywhere', icon: 'earth' },
+                ...places.map((o) => ({ key: `${o.kind}:${o.key}`, label: o.label, icon: o.mine ? 'map-marker' : 'map-marker-outline' }))] : [] },
+          ]} />
+      )}
     </View>);
 
 }
@@ -1199,22 +1136,9 @@ const makeStyles = (DS) => StyleSheet.create({
   segTextOn: { color: DS.lime, fontWeight: 'bold' },
 
   // Board selector
-  boardBar: { paddingHorizontal: 16, gap: 24, paddingBottom: 0, borderBottomWidth: 1, borderBottomColor: DS.border, marginBottom: 16 },
   // L3 filter chips: ghost (transparent + border) when off, bright-green fill when
   // selected — the one place the green accent gets to pop, below the near-black L1/L2.
-  boardChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: 'transparent',
-  },
-  boardChipActive: { borderBottomColor: DS.lime },
-  boardChipText: { fontSize: 12, fontWeight: '600', color: DS.textMuted },
-  boardChipTextActive: { color: DS.lime, fontWeight: 'bold' },
   boardMeta: { fontSize: 14, color: DS.textMuted, marginHorizontal: 16, marginBottom: 16 },
-  placeRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginHorizontal: 16, marginTop: -6, marginBottom: 14 },
-  placeChip: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1, borderColor: DS.border, maxWidth: 200 },
-  placeChipOn: { backgroundColor: DS.lime, borderColor: DS.lime },
-  placeChipText: { fontSize: 12, fontWeight: '700', color: DS.textSecondary || DS.textMuted, flexShrink: 1 },
-  placeChipTextOn: { color: DS.onLime },
   placeHint: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 16, marginTop: -6, marginBottom: 14 },
   placeHintText: { fontSize: 12, fontWeight: '700', color: DS.lime },
 

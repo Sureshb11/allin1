@@ -193,6 +193,13 @@ new columns, or the deployed API 500s until it lands.
 - Edit/create forms guard against silent data loss with `src/utils/useUnsavedChangesGuard.js`:
   `const { markSaved } = useUnsavedChangesGuard(formState, { ready: loaded })`, and call
   `markSaved()` right before navigating away after a successful save.
+- **Filters: at most two visible rows of tabs above content.**
+  - Anything past that goes in `<FilterSheet sections=[…]>` behind `<FilterButton count={active}>`, both from
+    `components/ui`.
+  - The button's count is the number of filters that differ from the default view.
+  - Choices apply as they're tapped; the footer reads "Show N …"; Reset returns to the default.
+  - Keep a one-line summary of what's applied under the search (e.g. "Ranked by runs in Chennai"). Tapping it
+    opens the sheet. Statistics/Rankings is the reference.
 - **One create action.** The dock's centre button (cricket ball / "+") opens `src/components/CreateSheet.js` on every
   tab: Start a match, Schedule, Tournament, Team, Post. It only routes: Post → `Feed` with `{ compose: Date.now() }`,
   Team → `TeamManagement` with `{ create: Date.now() }`, the rest push their screens on the current tab.
