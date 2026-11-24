@@ -228,7 +228,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
         accessibilityRole="button"
         accessibilityLabel={[ground.name, ground.area || ground.city || ground.location, sportMeta(ground.sport).name,
           ground.verified ? 'verified' : null, ground.bookingEnabled ? 'bookable' : null,
-          ground.price ? `${fmtPrice(ground.price)} per person` : null,
+          ground.price ? `${fmtPrice(ground.price)} an hour` : null,
           ground.averageRating ? `rated ${rating}` : 'new'].filter(Boolean).join(', ')}>
         <View style={{ width: '100%', height: 200, borderRadius: 16, overflow: 'hidden' }}>
           {image ? (
@@ -297,7 +297,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
             {!!ground.price && (
               <>
                 <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, marginHorizontal: 8 }}>•</Text>
-                <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, fontWeight: '600' }}>{fmtPrice(ground.price)} / person</Text>
+                <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, fontWeight: '600' }}>{fmtPrice(ground.price)} / hr</Text>
               </>
             )}
             {ground.distance !== undefined && (

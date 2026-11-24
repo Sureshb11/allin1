@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { AppImage } from '../components/ui';
-import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, Platform, Linking, Animated, ScrollView, Dimensions, Share, Modal, TouchableWithoutFeedback, TextInput } from 'react-native';
+import { AppImage, Button } from '../components/ui';
+import EmptyState from '../components/EmptyState';
+import { type } from '../theme/tokens';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Platform, Linking, Animated, ScrollView, Dimensions, Share, Modal, TouchableWithoutFeedback, TextInput } from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Icon from 'react-native-vector-icons/Ionicons';
 // The sports registry stores MaterialCommunityIcons names, and this screen's
@@ -197,11 +199,13 @@ export default function GroundDetailScreen({ route, navigation }) {
 
   if (!ground) {
     return (
-      <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: DS.textPrimary, fontSize: 16 }}>Ground not found</Text>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{marginTop: 20}}>
-          <Text style={{color: DS.lime}}>Go Back</Text>
+      <View style={[styles.container, { justifyContent: 'center' }]}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={styles.backButton} onPress={() => navigation.goBack()}>
+          <Icon name="arrow-back" size={24} color={DS.white} />
         </TouchableOpacity>
+        <EmptyState icon="map-marker-off-outline" title="Ground not found"
+          subtitle="It may have been removed, or the link is out of date."
+          action={{ label: 'Go back', onPress: () => navigation.goBack() }} />
       </View>
     );
   }
@@ -228,11 +232,11 @@ export default function GroundDetailScreen({ route, navigation }) {
       </Animated.View>
 
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={styles.backButton} onPress={() => { ReactNativeHapticFeedback.trigger("selection"); navigation.goBack(); }}>
-        <Icon name="arrow-back" size={24} color="#FFF" />
+        <Icon name="arrow-back" size={24} color={DS.white} />
       </TouchableOpacity>
 
       <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} style={styles.shareButton} onPress={() => { ReactNativeHapticFeedback.trigger("selection"); handleShare(); }}>
-        <Icon name="share-social" size={22} color="#FFF" />
+        <Icon name="share-social" size={22} color={DS.white} />
       </TouchableOpacity>
 
       <Animated.ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
@@ -247,7 +251,7 @@ export default function GroundDetailScreen({ route, navigation }) {
           {images.length === 0 && (
             <View style={[styles.coverImage, { backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' }]}>
               <MCIcon name={sportMeta(ground.sport).icon} size={54} color={DS.textMuted} />
-              <Text style={{ color: DS.textMuted, fontSize: 12, fontWeight: '700', marginTop: 8 }}>No photos yet</Text>
+              <Text style={{ color: DS.textMuted, fontSize: type.caption.fontSize, fontWeight: '700', marginTop: 8 }}>No photos yet</Text>
             </View>
           )}
           <ScrollView
@@ -303,10 +307,10 @@ export default function GroundDetailScreen({ route, navigation }) {
 
             <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12 }}>
               <MCIcon name={sportMeta(ground.sport).icon} size={14} color={DS.textPrimary} />
-              <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: 14, marginLeft: 6 }}>{sportMeta(ground.sport).name}</Text>
-              <Text style={{ color: DS.textMuted, fontSize: 14, marginHorizontal: 8 }}>•</Text>
-              <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: 14 }}>{rating} <Icon name="star" size={12} color="#FBBF24" /></Text>
-              <Text style={{ color: DS.textMuted, fontSize: 14, marginLeft: 4 }}>({reviewsCount} ratings)</Text>
+              <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: type.callout.fontSize, marginLeft: 6 }}>{sportMeta(ground.sport).name}</Text>
+              <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, marginHorizontal: 8 }}>•</Text>
+              <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: type.callout.fontSize }}>{rating} <Icon name="star" size={12} color={DS.medalGold} /></Text>
+              <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, marginLeft: 4 }}>({reviewsCount} ratings)</Text>
             </View>
           </View>
 
@@ -321,7 +325,7 @@ export default function GroundDetailScreen({ route, navigation }) {
                     <Text style={styles.pillBtnText}>Get Directions</Text>
                   </TouchableOpacity>
                   {ground.phone && (
-                    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call" hitSlop={8} style={[styles.pillBtn, { paddingHorizontal: 16 }]} onPress={openPhone}>
+                    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Call ${ground.name}`} hitSlop={8} style={[styles.pillBtn, { paddingHorizontal: 16 }]} onPress={openPhone}>
                       <Icon name="call" size={16} color={DS.textPrimary} />
                     </TouchableOpacity>
                   )}
@@ -353,7 +357,7 @@ export default function GroundDetailScreen({ route, navigation }) {
                 {ground.amenities.map(a => (
                   <View key={a.id} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
                     <Icon name="checkmark-circle" size={20} color={DS.textMuted} />
-                    <Text style={{ color: DS.textPrimary, fontSize: 16, marginLeft: 12 }}>{a.amenity}</Text>
+                    <Text style={{ color: DS.textPrimary, fontSize: type.body.fontSize, marginLeft: 12 }}>{a.amenity}</Text>
                   </View>
                 ))}
               </View>
@@ -367,13 +371,13 @@ export default function GroundDetailScreen({ route, navigation }) {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.sectionTitle}>Reviews</Text>
               <TouchableOpacity onPress={() => setReviewModalVisible(true)}>
-                <Text style={{ color: DS.lime, fontWeight: '700', fontSize: 14 }}>Write Review</Text>
+                <Text style={{ color: DS.lime, fontWeight: '700', fontSize: type.callout.fontSize }}>Write Review</Text>
               </TouchableOpacity>
             </View>
             <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center' }}>
-              <Icon name="star" size={24} color="#FBBF24" />
-              <Text style={{ fontSize: 24, fontWeight: '800', color: DS.textPrimary, marginLeft: 8 }}>{rating}</Text>
-              <Text style={{ fontSize: 14, color: DS.textMuted, marginLeft: 8, marginTop: 6 }}>/ 5 ({reviewsCount} reviews)</Text>
+              <Icon name="star" size={24} color={DS.medalGold} />
+              <Text style={{ fontSize: type.title2.fontSize, fontWeight: '800', color: DS.textPrimary, marginLeft: 8 }}>{rating}</Text>
+              <Text style={{ fontSize: type.callout.fontSize, color: DS.textMuted, marginLeft: 8, marginTop: 6 }}>/ 5 ({reviewsCount} reviews)</Text>
             </View>
 
             {reviews.length > 0 && (
@@ -387,15 +391,15 @@ export default function GroundDetailScreen({ route, navigation }) {
                           {author?.avatarUrl ? <Image source={{ uri: author.avatarUrl }} style={{ width: 32, height: 32, borderRadius: 16 }} /> : <Text style={{ color: DS.textPrimary, fontWeight: '700' }}>{(author?.firstName || 'U')[0]}</Text>}
                         </View>
                         <View style={{ marginLeft: 10, flex: 1 }}>
-                          <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: 14 }}>{author?.firstName} {author?.lastName}</Text>
+                          <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: type.callout.fontSize }}>{author?.firstName} {author?.lastName}</Text>
                           <View style={{ flexDirection: 'row', marginTop: 2 }}>
                             {[1, 2, 3, 4, 5].map(star => (
-                              <Icon key={star} name="star" size={12} color={star <= r.rating ? '#FBBF24' : DS.border} />
+                              <Icon key={star} name="star" size={12} color={star <= r.rating ? DS.medalGold : DS.border} />
                             ))}
                           </View>
                         </View>
                       </View>
-                      {r.review ? <Text style={{ color: DS.textPrimary, fontSize: 14, lineHeight: 20 }}>{r.review}</Text> : null}
+                      {r.review ? <Text style={{ color: DS.textPrimary, fontSize: type.callout.fontSize, lineHeight: 20 }}>{r.review}</Text> : null}
                     </View>
                   );
                 })}
@@ -409,30 +413,35 @@ export default function GroundDetailScreen({ route, navigation }) {
           {weather && (
             <View style={{ backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16, marginBottom: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View>
-                <Text style={{ color: DS.textMuted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 }}>Today's Weather</Text>
+                <Text style={{ color: DS.textMuted, fontSize: type.footnote.fontSize, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 }}>Today's Weather</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ color: DS.textPrimary, fontSize: 24, fontWeight: '800' }}>{weather.max}°C</Text>
-                  <Text style={{ color: DS.textMuted, fontSize: 16, marginLeft: 8, fontWeight: '600' }}>/ {weather.min}°C</Text>
+                  <Text style={{ color: DS.textPrimary, fontSize: type.title2.fontSize, fontWeight: '800' }}>{weather.max}°C</Text>
+                  <Text style={{ color: DS.textMuted, fontSize: type.body.fontSize, marginLeft: 8, fontWeight: '600' }}>/ {weather.min}°C</Text>
                 </View>
               </View>
               <View style={{ backgroundColor: DS.surface, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
-                <Icon name={weather.code < 3 ? "sunny" : weather.code < 60 ? "partly-sunny" : "rainy"} size={24} color={weather.code < 3 ? "#FBBF24" : weather.code < 60 ? "#9CA3AF" : "#60A5FA"} />
+                <Icon name={weather.code < 3 ? "sunny" : weather.code < 60 ? "partly-sunny" : "rainy"} size={24} color={weather.code < 3 ? DS.medalGold : weather.code < 60 ? DS.textMuted : DS.blueSoft} />
               </View>
             </View>
           )}
 
           {/* VENUE RULES */}
+          {/* Only what the owner wrote. A ground with no description was given
+              three invented "venue rules" (no outside food, and so on) that
+              nobody at the ground had ever set. */}
+          {!!ground.description && (
           <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Venue rules</Text>
+            <Text style={styles.sectionTitle}>About this ground</Text>
             <View style={{ marginTop: 12 }}>
-              {(ground.description || "• Keep the premises clean.\n• No outside food allowed.\n• Wear appropriate sports shoes.").split('\n').map((rule, idx) => (
+              {ground.description.split('\n').filter((l) => l.trim()).map((rule, idx) => (
                 <View key={idx} style={{ flexDirection: 'row', marginBottom: 8, paddingRight: 16 }}>
-                  <Text style={{ color: DS.textMuted, fontSize: 16, marginRight: 8 }}>•</Text>
-                  <Text style={{ color: DS.textPrimary, fontSize: 15, lineHeight: 22 }}>{rule.replace(/^•\s*/, '')}</Text>
+                  <Text style={{ color: DS.textMuted, fontSize: type.body.fontSize, marginRight: 8 }}>•</Text>
+                  <Text style={{ color: DS.textPrimary, fontSize: type.subhead.fontSize, lineHeight: 22, flex: 1 }}>{rule.replace(/^•\s*/, '')}</Text>
                 </View>
               ))}
             </View>
           </View>
+          )}
 
         </View>
       </Animated.ScrollView>
@@ -462,23 +471,12 @@ export default function GroundDetailScreen({ route, navigation }) {
 
         {/* Your own ground: you don't book it, you answer its bookings. */}
         {(ground.ownerId || ground.submittedById) && (ground.ownerId || ground.submittedById) === getCurrentUser()?.id ? (
-          <TouchableOpacity style={styles.bookBtn} onPress={() => navigation.navigate('OwnerBookings')}>
-            <Text style={styles.bookBtnText}>Bookings</Text>
-          </TouchableOpacity>
+          <Button label="Bookings" icon="calendar-check-outline" onPress={() => navigation.navigate('OwnerBookings')} />
         ) : ground.bookingEnabled ? (
-          <TouchableOpacity style={styles.bookBtn} onPress={() => { ReactNativeHapticFeedback.trigger("impactLight"); setBookingModalVisible(true); }}>
-            <Text style={styles.bookBtnText}>Book Now</Text>
-          </TouchableOpacity>
+          <Button label="Book now" icon="calendar-plus" onPress={() => setBookingModalVisible(true)} />
         ) : ground.phone ? (
-          <TouchableOpacity
-            style={styles.bookBtn}
-            onPress={() => {
-              ReactNativeHapticFeedback.trigger('impactLight');
-              Linking.openURL(`tel:${String(ground.phone).replace(/\s/g, '')}`).catch(() => {});
-            }}
-          >
-            <Text style={styles.bookBtnText}>Call Ground</Text>
-          </TouchableOpacity>
+          <Button label="Call ground" icon="phone"
+            onPress={() => Linking.openURL(`tel:${String(ground.phone).replace(/\s/g, '')}`).catch(() => {})} />
         ) : (
           <View style={[styles.bookBtn, { backgroundColor: DS.surfaceHigh }]}>
             <Text style={[styles.bookBtnText, { color: DS.textMuted }]}>Listed only</Text>
@@ -490,7 +488,7 @@ export default function GroundDetailScreen({ route, navigation }) {
       <Modal visible={isLightboxVisible} transparent={true} animationType="fade" onRequestClose={() => setLightboxVisible(false)}>
         <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' }}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={{ position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 20, zIndex: 20, padding: 8 }} onPress={() => setLightboxVisible(false)}>
-            <Icon name="close" size={32} color="#FFF" />
+            <Icon name="close" size={32} color={DS.white} />
           </TouchableOpacity>
           <ScrollView
             horizontal
@@ -509,48 +507,46 @@ export default function GroundDetailScreen({ route, navigation }) {
 
       {/* WRITE REVIEW MODAL */}
       <Modal visible={isReviewModalVisible} transparent={true} animationType="slide" onRequestClose={() => setReviewModalVisible(false)}><KeyboardSafe>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, backgroundColor: DS.overlay, justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, minHeight: 350 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: DS.textPrimary }}>Write a Review</Text>
+              <Text style={{ fontSize: type.title3.fontSize, fontWeight: '800', color: DS.textPrimary }}>Write a Review</Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setReviewModalVisible(false)}>
                 <Icon name="close" size={24} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
             <View style={{ flexDirection: 'row', justifyContent: 'center', marginBottom: 24, gap: 12 }}>
               {[1, 2, 3, 4, 5].map(star => (
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Favourite" hitSlop={8} key={star} onPress={() => setReviewRating(star)}>
-                  <Icon name="star" size={40} color={star <= reviewRating ? '#FBBF24' : DS.border} />
+                <TouchableOpacity accessibilityRole="radio" accessibilityLabel={`${star} star${star === 1 ? '' : 's'}`} accessibilityState={{ checked: reviewRating === star }} hitSlop={8} key={star} onPress={() => setReviewRating(star)}>
+                  <Icon name="star" size={40} color={star <= reviewRating ? DS.medalGold : DS.border} />
                 </TouchableOpacity>
               ))}
             </View>
             <TextInput
-              style={{ backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 16, color: DS.textPrimary, fontSize: 16, minHeight: 120, textAlignVertical: 'top' }}
+              style={{ backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 16, color: DS.textPrimary, fontSize: type.body.fontSize, minHeight: 120, textAlignVertical: 'top' }}
               placeholder="Share your experience..."
               placeholderTextColor={DS.textMuted}
               multiline
               value={reviewText}
               onChangeText={setReviewText}
             />
-            <TouchableOpacity style={[styles.bookBtn, { marginTop: 24, alignItems: 'center', opacity: submittingReview ? 0.7 : 1 }]} onPress={submitReview} disabled={submittingReview}>
-              {submittingReview ? <ActivityIndicator color="#FFF" /> : <Text style={styles.bookBtnText}>Submit Review</Text>}
-            </TouchableOpacity>
+            <Button label="Submit review" fullWidth loading={submittingReview} onPress={submitReview} style={{ marginTop: 24 }} />
           </View>
         </View>
       </KeyboardSafe></Modal>
 
       {/* BOOKING MODAL */}
       <Modal visible={isBookingModalVisible} transparent={true} animationType="slide" onRequestClose={() => setBookingModalVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' }}>
+        <View style={{ flex: 1, backgroundColor: DS.overlay, justifyContent: 'flex-end' }}>
           <View style={{ backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, minHeight: 400 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-              <Text style={{ fontSize: 20, fontWeight: '800', color: DS.textPrimary }}>Book Ground</Text>
+              <Text style={{ fontSize: type.title3.fontSize, fontWeight: '800', color: DS.textPrimary }}>Book Ground</Text>
               <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setBookingModalVisible(false)}>
                 <Icon name="close" size={24} color={DS.textPrimary} />
               </TouchableOpacity>
             </View>
             
-            <Text style={{ fontSize: 14, fontWeight: '700', color: DS.textMuted, marginBottom: 8, textTransform: 'uppercase' }}>Select Date</Text>
+            <Text style={{ fontSize: type.callout.fontSize, fontWeight: '700', color: DS.textMuted, marginBottom: 8, textTransform: 'uppercase' }}>Select Date</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 24 }}>
               {Array.from({length: 14}).map((_, i) => {
                 const d = new Date();
@@ -560,29 +556,27 @@ export default function GroundDetailScreen({ route, navigation }) {
                 const dayName = fmtWeekday(d);
                 const dayNum = d.getDate();
                 return (
-                  <TouchableOpacity key={iso} onPress={() => setBookingDate(iso)} style={{ width: 64, height: 72, borderRadius: 16, backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
-                    <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: '700', color: isSelected ? DS.bg : DS.textMuted, marginBottom: 4 }}>{dayName}</Text>
-                    <Text style={{ fontSize: 20, fontWeight: '800', color: isSelected ? DS.bg : DS.textPrimary }}>{dayNum}</Text>
+                  <TouchableOpacity key={iso} onPress={() => setBookingDate(iso)} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} style={{ width: 64, height: 72, borderRadius: 16, backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
+                    <Text numberOfLines={1} style={{ fontSize: type.caption.fontSize, fontWeight: '700', color: isSelected ? DS.bg : DS.textMuted, marginBottom: 4 }}>{dayName}</Text>
+                    <Text style={{ fontSize: type.title3.fontSize, fontWeight: '800', color: isSelected ? DS.bg : DS.textPrimary }}>{dayNum}</Text>
                   </TouchableOpacity>
                 );
               })}
             </ScrollView>
 
-            <Text style={{ fontSize: 14, fontWeight: '700', color: DS.textMuted, marginBottom: 8, textTransform: 'uppercase' }}>Select Slot</Text>
+            <Text style={{ fontSize: type.callout.fontSize, fontWeight: '700', color: DS.textMuted, marginBottom: 8, textTransform: 'uppercase' }}>Select Slot</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginBottom: 32 }}>
               {['Morning (6AM - 10AM)', 'Afternoon (11AM - 3PM)', 'Evening (4PM - 8PM)'].map(slot => {
                 const isSelected = bookingSlot === slot;
                 return (
-                  <TouchableOpacity key={slot} onPress={() => setBookingSlot(slot)} style={{ backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: isSelected ? DS.bg : DS.textPrimary }}>{slot}</Text>
+                  <TouchableOpacity key={slot} onPress={() => setBookingSlot(slot)} accessibilityRole="radio" accessibilityLabel={slot} accessibilityState={{ checked: isSelected }} style={{ backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
+                    <Text style={{ fontSize: type.callout.fontSize, fontWeight: '700', color: isSelected ? DS.bg : DS.textPrimary }}>{slot}</Text>
                   </TouchableOpacity>
                 );
               })}
             </View>
 
-            <TouchableOpacity style={[styles.bookBtn, { alignItems: 'center', opacity: submittingBooking ? 0.7 : 1 }]} onPress={submitBooking} disabled={submittingBooking}>
-              {submittingBooking ? <ActivityIndicator color="#FFF" /> : <Text style={styles.bookBtnText}>Request Booking</Text>}
-            </TouchableOpacity>
+            <Button label="Request booking" fullWidth loading={submittingBooking} onPress={submitBooking} />
           </View>
         </View>
       </Modal>
@@ -601,42 +595,42 @@ const makeStyles = (DS, P) => StyleSheet.create({
   coverImage: { width: SCREEN_WIDTH, height: HEADER_HEIGHT, resizeMode: 'cover' },
   
   pagination: { position: 'absolute', bottom: 30, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: 'rgba(255,255,255,0.4)', marginHorizontal: 4 },
-  activeDot: { backgroundColor: '#FFF', width: 24 },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: DS.white, opacity: 0.4, marginHorizontal: 4 },
+  activeDot: { backgroundColor: DS.white, opacity: 1, width: 24 },
   
-  backButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, left: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', zIndex: 11 },
-  shareButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center', zIndex: 11 },
+  backButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, left: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', zIndex: 11 },
+  shareButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', zIndex: 11 },
   
   content: { padding: 20, backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 },
   
-  title: { fontSize: 24, fontWeight: '800', color: DS.textPrimary, marginBottom: 4 },
-  subtitle: { fontSize: 15, color: DS.textMuted, fontWeight: '500' },
+  title: { fontSize: type.title2.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 4 },
+  subtitle: { fontSize: type.subhead.fontSize, color: DS.textMuted, fontWeight: '500' },
   trustRow: {
     flexDirection: 'row', alignItems: 'center', marginTop: 12,
     paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10,
     backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.faint,
   },
   trustRowOn: { backgroundColor: DS.lime + '12', borderColor: DS.lime + '55' },
-  trustText: { flex: 1, marginLeft: 8, fontSize: 12, fontWeight: '700', color: DS.textMuted },
+  trustText: { flex: 1, marginLeft: 8, fontSize: type.caption.fontSize, fontWeight: '700', color: DS.textMuted },
 
   section: { paddingVertical: 8 },
-  sectionTitle: { fontSize: 18, fontWeight: '700', color: DS.textPrimary },
-  paragraph: { fontSize: 15, color: DS.textPrimary, lineHeight: 22 },
+  sectionTitle: { fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textPrimary },
+  paragraph: { fontSize: type.subhead.fontSize, color: DS.textPrimary, lineHeight: 22 },
   
   divider: { height: 1, backgroundColor: DS.faint, marginVertical: 20 },
 
   pillBtn: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24, borderWidth: 1, borderColor: DS.faint, alignItems: 'center', justifyContent: 'center' },
-  pillBtnText: { color: DS.textPrimary, fontSize: 14, fontWeight: '700' },
+  pillBtnText: { color: DS.textPrimary, fontSize: type.callout.fontSize, fontWeight: '700' },
 
   infoChip: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
-  infoChipText: { color: DS.textPrimary, fontSize: 14, fontWeight: '600' },
+  infoChipText: { color: DS.textPrimary, fontSize: type.callout.fontSize, fontWeight: '600' },
 
   bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.faint, flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: Platform.OS === 'ios' ? 32 : 16 },
   priceCol: { flex: 1 },
-  priceLabel: { color: DS.textMuted, fontSize: 12, fontWeight: '600', marginBottom: 2 },
-  priceVal: { color: DS.textPrimary, fontSize: 20, fontWeight: '800' },
-  priceUnit: { color: DS.textMuted, fontSize: 14, fontWeight: '500' },
+  priceLabel: { color: DS.textMuted, fontSize: type.caption.fontSize, fontWeight: '600', marginBottom: 2 },
+  priceVal: { color: DS.textPrimary, fontSize: type.title3.fontSize, fontWeight: '800' },
+  priceUnit: { color: DS.textMuted, fontSize: type.callout.fontSize, fontWeight: '500' },
   
   bookBtn: { backgroundColor: DS.lime, paddingHorizontal: 32, paddingVertical: 16, borderRadius: 16 },
-  bookBtnText: { color: DS.bg, fontSize: 16, fontWeight: '700' }
+  bookBtnText: { color: DS.bg, fontSize: type.body.fontSize, fontWeight: '700' }
 });

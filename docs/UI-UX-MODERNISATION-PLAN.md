@@ -766,6 +766,23 @@ lines to 2,214.
 - **Primitives and tokens:** `SearchBar`, `Chip`, `Button` (the no-sport state, whose text read `DS.text`, a token that
   doesn't exist), one neutral role chip instead of per-role pastels. 0 hex (was 11), 0 raw sizes (was 9).
 - **Checked in the simulator:** opened from Explore; 307 cricketers, role chips, and no role on a player without one.
+
+**24 Nov 2026 — Ground detail** (`screens/GroundDetailScreen.js`):
+- **No invented venue rules.** A ground without a description was given three made-up rules ("No outside food
+  allowed", and so on). The section now appears only when the owner wrote something, titled "About this ground".
+- **Price is per hour.** The detail page always said "/ hr", and the form stores `pricePerHour`. The Grounds list now
+  says "/ hr" as well; the earlier "/ person" there came from the old 👤.
+- **Not found has a way back:** the back button plus an `EmptyState` with "Go back". It was a bare line of text.
+- **Buttons:** Bookings / Book now / Call ground / Submit review / Request booking are `Button`s with loading states,
+  which removes both spinners.
+- **Screen readers:**
+  - the review stars were each labelled "Favourite"; they're now radios ("4 stars") with their checked state;
+  - date and time-slot pickers are radios;
+  - Call names the ground.
+- **Tokens:** stars use the gold medal token; photo controls use `DS.white` / `DS.overlay`; the weather icon uses theme
+  colours. 0 hex (was 13), and nothing under 11pt.
+- **Not checked in the simulator:** there are no grounds in the database to open, and I didn't create one in
+  production to test with.
 ---
 
 ## 6. Screen by screen
