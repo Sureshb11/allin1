@@ -521,6 +521,32 @@ lines to 2,214.
 - **Left alone:** shadows and the black "island" toast, which is black on purpose (4 `#000`). The rest of the
   screen's raw sizes (9) wait for the Leaderboard primitive shared with TeamStatLeaderboard.
 - **Checked in the simulator** in dark mode. Light and sunlight are checked by the contrast script, not by eye.
+
+**24 Nov 2026 — Tournament detail** (`screens/TournamentDetailScreen.js`):
+- **Pull to refresh** on every tab, the bracket included. It re-reads the tournament, the table, the fixtures and
+  your requests; the Stats tab reloads when you next open it. The screen used to load once, on open, and never again.
+- **One sticky action, in words.** The floating "+" / person icon is now a bar under the tabs with one Button:
+  - "Pay entry fee ₹N" when an approved entry still owes its fee;
+  - else "Request to join";
+  - else, for the organiser, "Add teams" (or "Add players").
+- **A failed load isn't "not found".** Both states now keep the header, so there's a way back. A failed read offers
+  Try again; a missing tournament says it may have been deleted.
+- **Tabs read Overview · Points · Fixtures · Stats.** Their keys are unchanged, since routes and push taps pass
+  `initialTab`. They're announced as tabs.
+- **Type and colour:**
+  - nothing under 11pt (was 14 uses), so the form letters in the table are readable now;
+  - the table's figures are tabular;
+  - trophy and medal icons use the medal tokens;
+  - text over the cover uses `DS.white`;
+  - the bracket's winning side uses the accent tint.
+- **Left:**
+  - **Collapsing banner header.** Each tab scrolls on its own, so it needs one shared scroll first.
+  - **Sticky team column.** The points table fits a 375pt phone without sideways scrolling, so nothing scrolls
+    under a sticky column.
+  - **Remaining colours.** The orange and purple cap colours, a gradient on the cover and shadows (9 hex left).
+- **Checked in the simulator:** a finished tournament (Overview, Points with form guides) and an ongoing one with a
+  cover and logo, showing the organiser's "Add teams" bar (not tapped). The pull-to-refresh spinner wasn't caught
+  on screen.
 ---
 
 ## 6. Screen by screen

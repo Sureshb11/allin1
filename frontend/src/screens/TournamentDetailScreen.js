@@ -1,7 +1,7 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { fitTeamName } from '../utils/names';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl,
   ActivityIndicator, Modal, Alert, TextInput, Image, Linking, Platform, Share
 } from 'react-native';
 import { tournamentLink } from '../utils/shareLinks';
@@ -26,9 +26,15 @@ import useFilterSwipe, { filterEntering } from '../utils/useFilterSwipe';
 import KeyboardSafe from '../components/KeyboardSafe';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import ScreenHeader from '../components/ScreenHeader';
+import { Button } from '../components/ui';
+import { space, type } from '../theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN, plural } from '../utils/format';
 import BoundaryTracker from '../components/BoundaryTracker';
 const TABS = ['Overview', 'Points Table', 'Schedule', 'Leaderboard'];
+// What the tabs say. The keys stay as they were: routes and push taps pass
+// them as initialTab.
+const TAB_LABEL = { 'Points Table': 'Points', Schedule: 'Fixtures', Leaderboard: 'Stats' };
 
 // Create Tournament asks for ten sections' worth of detail. This screen showed
 // six info cards, the description and the organiser's name — so a logo, a cover
@@ -183,8 +189,12 @@ export default function TournamentDetailScreen({ route, navigation }) {
     }
   }, [showAutoScheduleModal, tournament]);
 
-  useEffect(() => {
-    const load = async () => {
+  const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // The whole screen's data. `first` is the mount: only then does the JOIN
+  // shortcut open the picker; a pull-to-refresh or a retry just re-reads.
+  const loadAll = useCallback(async ({ first = false } = {}) => {
+    {
       const [tRes, stRes, ptRes, schRes, meRes] = await Promise.all([
         legendsApi.getTournament(tournamentId),
         legendsApi.getTournamentStandings(tournamentId),   // Module 2 computed table
@@ -193,6 +203,8 @@ export default function TournamentDetailScreen({ route, navigation }) {
         legendsApi.getMe(),                                // to tell organiser from participant
       ]);
       if (tRes.success) setTournament(tRes.data);
+      // A failed read is not "not found": keep what's on screen and say so.
+      setLoadFailed(!tRes.success);
       // Prefer the computed standings; fall back to the legacy points table.
       if (stRes.success && stRes.data.length) setPointsTable(stRes.data);
       else if (ptRes.success) setPointsTable(ptRes.data);
@@ -225,6 +237,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
       if (Number(t?.registration?.entryFee) > 0) loadPaid();
 
       setLoading(false);
+      if (!first) return;
 
       // Arrived from the list's JOIN button: open the picker straight away
       // rather than landing on Overview and making them find it again. Not for
@@ -235,10 +248,19 @@ export default function TournamentDetailScreen({ route, navigation }) {
         setPickerMode('join');
         setShowParticipantPicker(true);
       }
-    };
-    load();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tournamentId]);
+  useEffect(() => { loadAll({ first: true }); }, [loadAll]);
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    // The leaderboard is fetched lazily by its tab; dropping it makes that
+    // tab read it again.
+    setLeaderboard(null); setBoards(null);
+    try { await loadAll(); } finally { setRefreshing(false); }
+  }, [loadAll]);
+  const retry = () => { setLoading(true); loadAll(); };
+  const insets = useSafeAreaInsets();
 
   // Coming back from an edit, the header and every section have to show what
   // was just saved. Mount already loaded, so the first focus is skipped rather
@@ -585,10 +607,16 @@ export default function TournamentDetailScreen({ route, navigation }) {
   }
 
   if (!tournament) {
+    // Header kept so there's a way back; a failed read offers a retry rather
+    // than claiming the tournament doesn't exist.
     return (
-      <View style={styles.centered}>
-        <Icon name="alert-circle-outline" size={48} color={DS.coral} />
-        <Text style={styles.errorText}>Tournament not found</Text>
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+        <ScreenHeader title="Tournament" />
+        {loadFailed
+          ? <EmptyState icon="cloud-off-outline" title="Couldn't load this tournament"
+              subtitle="Check your connection and try again." action={{ label: 'Try again', onPress: retry }} />
+          : <EmptyState icon="trophy-broken" title="Tournament not found"
+              subtitle="It may have been deleted by its organiser." />}
       </View>
     );
   }
@@ -646,7 +674,12 @@ export default function TournamentDetailScreen({ route, navigation }) {
     || (feeDue && r.status === 'approved' && !paidTeams.has(r.team?.id)));
   const canAddTeams = isOrganizer && ['upcoming', 'ongoing'].includes(tournament.status);
   const canRequestJoin = !isOrganizer && acceptsTeams && policy.open && myEntryParticipants.length > 0;
-  const showFab = canAddTeams || canRequestJoin;
+  // The one primary action, pinned under the tabs: pay an entry fee that's
+  // owed, else ask to join, else (organiser) add teams. It was a bare "+" /
+  // person icon floating over the content, with no word on it.
+  const owed = !isOrganizer && feeDue ? myRequests.find((r) => r.status === 'approved' && !paidTeams.has(r.team?.id)) : null;
+  const showFab = !!owed || canAddTeams || canRequestJoin;
+  const refreshCtl = <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />;
   // Anything drawn over the cover photo needs the light treatment; without a
   // cover the header is an ordinary surface and keeps the theme's colours.
   const onCover = !!tournament.banner;
@@ -669,7 +702,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
   })();
 
   const renderOverview = () => (
-    <ScrollView {...hideTabBar} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
+    <ScrollView {...hideTabBar} refreshControl={refreshCtl} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
       {/* Info Grid */}
       <View style={styles.infoGrid}>
         {[
@@ -815,7 +848,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             <View style={styles.prizesRow}>
               {!!prizes.winner && (
                 <View style={styles.prizeCell}>
-                  <Icon name="trophy" size={16} color="#ffd700" />
+                  <Icon name="trophy" size={16} color={DS.medalGold} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.prizeLabel}>Winner</Text>
                     <Text style={styles.prizeVal}>{sign}{prizes.winner}</Text>
@@ -824,7 +857,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               )}
               {!!prizes.runnerUp && (
                 <View style={styles.prizeCell}>
-                  <Icon name="trophy-outline" size={16} color="#c0c0c0" />
+                  <Icon name="trophy-outline" size={16} color={DS.medalSilver} />
                   <View style={{ flex: 1 }}>
                     <Text style={styles.prizeLabel}>Runner-Up</Text>
                     <Text style={styles.prizeVal}>{sign}{prizes.runnerUp}</Text>
@@ -834,7 +867,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             </View>
             {!!prizes.semiFinal && (
               <View style={[styles.prizeCell, { marginTop: 8 }]}>
-                <Icon name="medal" size={16} color="#cd7f32" />
+                <Icon name="medal" size={16} color={DS.medalBronze} />
                 <View style={{ flex: 1, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
                   <Text style={styles.prizeLabel}>Semi-Finalist</Text>
                   <Text style={styles.prizeVal}>{sign}{prizes.semiFinal}</Text>
@@ -1167,7 +1200,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
     };
 
     return (
-      <ScrollView {...hideTabBar} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
+      <ScrollView {...hideTabBar} refreshControl={refreshCtl} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
         {pointsTable.length === 0 ? (
           <EmptyState icon="table-large" title="No results recorded yet" subtitle="The table fills in as fixtures are scored." />
         ) : (
@@ -1404,7 +1437,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
       );
     }
     return (
-      <ScrollView {...hideTabBar} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
+      <ScrollView {...hideTabBar} refreshControl={refreshCtl} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
         {toggle}
         {rounds.map((r) => {
           const done = byRound[r].every(({ f }) => f.status === 'completed');
@@ -1472,7 +1505,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
     };
 
     return (
-      <ScrollView>
+      <ScrollView refreshControl={refreshCtl}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ padding: 16 }}>
           <View style={{ flexDirection: 'row', height: colHeight }}>
             {roundNames.map((r) => (
@@ -1524,7 +1557,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
       );
     }
     return (
-      <ScrollView {...hideTabBar} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
+      <ScrollView {...hideTabBar} refreshControl={refreshCtl} contentContainerStyle={[styles.tabContent, showFab && styles.tabContentFab]}>
         {series && (
           <View style={styles.mvpCard}>
             <Icon name="trophy-variant" size={22} color={DS.bg} />
@@ -1613,14 +1646,14 @@ export default function TournamentDetailScreen({ route, navigation }) {
         )}
 
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Icon name="arrow-left" size={24} color={onCover ? '#fff' : DS.textPrimary} />
+          <Icon name="arrow-left" size={24} color={onCover ? DS.white : DS.textPrimary} />
         </TouchableOpacity>
         {/* The link opens the table, results and fixtures for anyone, app or
             not — what organisers drop into the teams' WhatsApp groups. */}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share tournament" hitSlop={8}
           onPress={() => Share.share({ message: `🏆 ${tournament.name}\n${tournamentLink(tournament.id || tournamentId)}\nvia Local Legends` }).catch(() => {})}
           style={styles.shareBtn}>
-          <Icon name="share-variant" size={21} color={onCover ? '#fff' : DS.textPrimary} />
+          <Icon name="share-variant" size={21} color={onCover ? DS.white : DS.textPrimary} />
         </TouchableOpacity>
 
         <View style={styles.headerInner}>
@@ -1630,7 +1663,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             )}
             <View style={{ flex: 1 }}>
               <View style={styles.titleRow}>
-                <Text style={[styles.headerTitle, onCover && { color: '#fff' }]} numberOfLines={2}>
+                <Text style={[styles.headerTitle, onCover && { color: DS.white }]} numberOfLines={2}>
                   {tournament.name}
                 </Text>
                 {isOrganizer && (
@@ -1638,7 +1671,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                     style={[styles.editIconBtn]}
                     onPress={() => navigation.navigate('CreateTournament', { tournamentId })}
                     activeOpacity={0.85}>
-                    <Icon name="pencil-outline" size={18} color={onCover ? '#fff' : DS.lime} />
+                    <Icon name="pencil-outline" size={18} color={onCover ? DS.white : DS.lime} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -1650,20 +1683,20 @@ export default function TournamentDetailScreen({ route, navigation }) {
             <View style={[styles.statusChip, onCover
               ? { backgroundColor: statusColor.text }
               : { backgroundColor: statusColor.bg }]}>
-              <Text style={[styles.statusText, { color: onCover ? '#fff' : statusColor.text }]}>
+              <Text style={[styles.statusText, { color: onCover ? DS.white : statusColor.text }]}>
                 {liveStatus.toUpperCase()}
               </Text>
             </View>
             {!!tournament.category && (
               <View style={[styles.metaChip, onCover && styles.metaChipOnCover]}>
-                <Icon name="sitemap-outline" size={11} color={onCover ? '#fff' : DS.textVariant} />
-                <Text style={[styles.metaChipText, onCover && { color: '#fff' }]}>{tournament.category}</Text>
+                <Icon name="sitemap-outline" size={11} color={onCover ? DS.white : DS.textVariant} />
+                <Text style={[styles.metaChipText, onCover && { color: DS.white }]}>{tournament.category}</Text>
               </View>
             )}
             {!!(tournament.city || tournament.venue) && (
               <View style={[styles.metaChip, onCover && styles.metaChipOnCover]}>
-                <Icon name="map-marker" size={11} color={onCover ? '#fff' : DS.textVariant} />
-                <Text style={[styles.metaChipText, onCover && { color: '#fff' }]} numberOfLines={1}>
+                <Icon name="map-marker" size={11} color={onCover ? DS.white : DS.textVariant} />
+                <Text style={[styles.metaChipText, onCover && { color: DS.white }]} numberOfLines={1}>
                   {tournament.city || tournament.venue}
                 </Text>
               </View>
@@ -1675,7 +1708,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
       {/* Champion banner (once completed) */}
       {tournament.status === 'completed' && tournament.championId && (
         <View style={styles.championBanner}>
-          <Icon name="trophy" size={18} color="#fff" />
+          <Icon name="trophy" size={18} color={DS.white} />
           <Text style={styles.championText}>
             Champions: {(tournament.teams || []).find(t => t.team?.id === tournament.championId)?.team?.name || 'TBD'}
           </Text>
@@ -1683,11 +1716,11 @@ export default function TournamentDetailScreen({ route, navigation }) {
       )}
 
       {/* Tabs */}
-      <View style={styles.tabs} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
+      <View style={styles.tabs} accessibilityRole="tablist" onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
         {TABS.map(t => (
           <TouchableOpacity key={t} style={styles.tab} onPress={() => setActiveTab(t)}
-            accessibilityRole="button" accessibilityState={{ selected: activeTab === t }}>
-            <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]} numberOfLines={1}>{t}</Text>
+            accessibilityRole="tab" accessibilityState={{ selected: activeTab === t }}>
+            <Text style={[styles.tabText, activeTab === t && styles.tabTextActive]} numberOfLines={1}>{TAB_LABEL[t] || t}</Text>
           </TouchableOpacity>
         ))}
         {barW > 0 && (
@@ -1711,12 +1744,17 @@ export default function TournamentDetailScreen({ route, navigation }) {
       </GestureDetector>
 
       {showFab && (
-        <TouchableOpacity hitSlop={8} style={styles.fab} activeOpacity={0.85}
-          onPress={() => { setPickerMode(isOrganizer ? 'add' : 'join'); setShowParticipantPicker(true); }}
-          accessibilityRole="button"
-          accessibilityLabel={isOrganizer ? 'Add teams to this tournament' : 'Request to join this tournament'}>
-          <Icon name={isOrganizer ? 'plus' : 'account-plus-outline'} size={28} color={DS.white} />
-        </TouchableOpacity>
+        <View style={[styles.actionBar, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+          {owed ? (
+            <Button fullWidth icon="credit-card-outline" loading={payingTeam === owed.team?.id}
+              label={`Pay entry fee ${fmtMoney(Number(entry.entryFee), 'INR')}${myRequests.filter((r) => r.status === 'approved').length > 1 ? ` · ${owed.team?.name}` : ''}`}
+              onPress={() => payEntryFee(owed.team?.id)} />
+          ) : (
+            <Button fullWidth icon={isOrganizer ? 'plus' : 'account-plus-outline'}
+              label={isOrganizer ? (getSport(tournament?.sport)?.individual ? 'Add players' : 'Add teams') : 'Request to join'}
+              onPress={() => { setPickerMode(isOrganizer ? 'add' : 'join'); setShowParticipantPicker(true); }} />
+          )}
+        </View>
       )}
 
       {showParticipantPicker && (
@@ -1979,7 +2017,7 @@ const makeStyles = (DS) => StyleSheet.create({
   abandonLabel: { fontSize: 13.5, fontWeight: '800', color: DS.textPrimary },
   abandonHint: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
   metaChip: { flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: DS.surfaceHigh },
-  metaChipText: { fontSize: 10, fontWeight: '800', color: DS.textVariant, letterSpacing: 0.3 },
+  metaChipText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textVariant, letterSpacing: 0.3 },
   policyNote: { fontSize: 11, fontWeight: '700', color: DS.textMuted, maxWidth: 150, textAlign: 'right' },
   detailHead: { flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 10 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7, marginTop: 10 },
@@ -1993,44 +2031,44 @@ const makeStyles = (DS) => StyleSheet.create({
   // Grid and Compact styles
   grid2Col: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -6, marginTop: 4 },
   grid2ColCell: { width: '50%', paddingHorizontal: 6, paddingVertical: 6 },
-  gridLabel: { fontSize: 10, fontWeight: '700', color: DS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
+  gridLabel: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
   gridVal: { fontSize: 13, fontWeight: '700', color: DS.textPrimary, marginTop: 2 },
   pointsCompactRow: { flexDirection: 'row', justifyContent: 'space-between', backgroundColor: DS.surfaceHigh, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginTop: 4 },
   pointsCompactItem: { alignItems: 'center', flex: 1 },
-  pointsCompactLabel: { fontSize: 9, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.5 },
+  pointsCompactLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.5 },
   pointsCompactVal: { fontSize: 14, fontWeight: '800', color: DS.textPrimary, marginTop: 2 },
   divider: { height: 1, backgroundColor: DS.border, marginVertical: 12, opacity: 0.5 },
   prizesRow: { flexDirection: 'row', gap: 12 },
   prizeCell: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: DS.surfaceHigh, padding: 10, borderRadius: 12 },
-  prizeLabel: { fontSize: 9, fontWeight: '800', color: DS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
+  prizeLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, textTransform: 'uppercase', letterSpacing: 0.3 },
   prizeVal: { fontSize: 13, fontWeight: '800', color: DS.textPrimary, marginTop: 1 },
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 4 },
   eyebrowText: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 1.2 },
   headerTitle: { fontSize: 26, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.3 },
   statusChip: { alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   championBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: DS.success, marginHorizontal: 16, marginBottom: 8, paddingVertical: 10, borderRadius: 12 },
-  championText: { fontSize: 14, fontWeight: '800', color: '#fff', letterSpacing: 0.3 },
+  championText: { fontSize: type.callout.fontSize, fontWeight: '800', color: DS.white, letterSpacing: 0.3 },
   leaderTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginBottom: 8, marginLeft: 4 },
   // The index draws its own full-width bands, so it gets its own card
   // rather than sitting loose inside the tab's horizontal padding.
   boardsWrap: { marginHorizontal: -16, borderRadius: 0, overflow: 'hidden' },
   leaderTeam: { fontSize: 11, color: DS.textMuted, marginTop: 1 },
-  leaderSub: { fontSize: 10, color: DS.textMuted, marginTop: 2 },
+  leaderSub: { fontSize: type.micro.fontSize, color: DS.textMuted, marginTop: 2 },
   leaderMain: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, minWidth: 42, textAlign: 'right', fontVariant: ['tabular-nums'] },
   orangeLead: { borderLeftWidth: 3, borderLeftColor: '#ff8c1a' },
   purpleLead: { borderLeftWidth: 3, borderLeftColor: '#a855f7' },
   mvpCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DS.lime, borderRadius: 14, padding: 14, marginBottom: 12 },
-  mvpLabel: { fontSize: 10, fontWeight: '700', color: DS.onLime, opacity: 0.75, letterSpacing: 0.5, textTransform: 'uppercase' },
+  mvpLabel: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.onLime, opacity: 0.75, letterSpacing: 0.5, textTransform: 'uppercase' },
   mvpName: { fontSize: 18, fontWeight: '800', color: DS.onLime },
   mvpSub: { fontSize: 11, fontWeight: '600', color: DS.onLime, opacity: 0.8, marginTop: 1 },
   mvpStat: { fontSize: 18, fontWeight: '900', color: DS.onLime, fontVariant: ['tabular-nums'] },
   /* The other three series honours, three across under the hero card. */
   awardRow: { flexDirection: 'row', gap: 8, marginBottom: 20 },
   awardCard: { flex: 1, gap: 3, backgroundColor: DS.surface, borderRadius: 12, borderWidth: 1, borderColor: DS.border, paddingHorizontal: 10, paddingVertical: 10 },
-  awardLabel: { fontSize: 9, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4, textTransform: 'uppercase' },
+  awardLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4, textTransform: 'uppercase' },
   awardName: { fontSize: 13, fontWeight: '800', color: DS.textPrimary },
-  awardPts: { fontSize: 10, fontWeight: '700', color: DS.textMuted, fontVariant: ['tabular-nums'] },
-  statusText: { fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
+  awardPts: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, fontVariant: ['tabular-nums'] },
+  statusText: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 0.3 },
   tabs: { flexDirection: 'row', backgroundColor: DS.bg, borderBottomWidth: 1, borderBottomColor: DS.faint },
   tab: { flex: 1, paddingVertical: 12, alignItems: 'center' },
   // One line that slides, not a border per tab that blinks on and off.
@@ -2045,7 +2083,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // last row — the same "still bottom empty space" as the drawer footers. What
   // is left to clear is the FAB, and only when the FAB is drawn.
   tabContent: { padding: 16, gap: 12, paddingBottom: 24 },
-  tabContentFab: { paddingBottom: 92 },
+  tabContentFab: { paddingBottom: space.xl },
 
   // Overview
   infoGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
@@ -2073,7 +2111,7 @@ const makeStyles = (DS) => StyleSheet.create({
   mediaSub: { fontSize: 12, color: DS.textMuted, marginTop: 3, lineHeight: 17 },
   mediaLinkRow: { flexDirection: 'row', alignItems: 'center', gap: 2, marginTop: 8 },
   mediaLink: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
-  fab: { position: 'absolute', bottom: 24, right: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center', elevation: 8, shadowColor: DS.lime, shadowOpacity: 0.5, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
+  actionBar: { paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: DS.surfaceLow, borderTopWidth: 1, borderTopColor: DS.border },
 
   // Points Table
   ptRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 4 },
@@ -2092,9 +2130,9 @@ const makeStyles = (DS) => StyleSheet.create({
   ptRowQualified: { borderLeftWidth: 3, borderLeftColor: DS.lime },
   formRow: { flexDirection: 'row', gap: 3, marginTop: 3 },
   formDot: { width: 14, height: 14, borderRadius: 3, alignItems: 'center', justifyContent: 'center' },
-  formDotText: { fontSize: 8, fontWeight: '800', color: DS.bg },
+  formDotText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.bg },
   qualLegend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, marginLeft: 4 },
-  qualLegendText: { fontSize: 10, color: DS.textMuted },
+  qualLegendText: { fontSize: type.micro.fontSize, color: DS.textMuted },
 
   // Schedule
   segment: { flexDirection: 'row', backgroundColor: DS.surfaceLow, borderRadius: 10, padding: 3, marginBottom: 16 },
@@ -2107,7 +2145,7 @@ const makeStyles = (DS) => StyleSheet.create({
   brBox: { backgroundColor: DS.surfaceHigh, borderRadius: 10, overflow: 'hidden', borderWidth: 1, borderColor: DS.line },
   brSide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 8, gap: 6 },
   brSideTop: { borderBottomWidth: 1, borderBottomColor: DS.line },
-  brSideWin: { backgroundColor: '#1a2e1a' },
+  brSideWin: { backgroundColor: DS.tintAccentStrong },
   brName: { flex: 1, fontSize: 12, fontWeight: '600', color: DS.textPrimary },
   brNameWin: { color: DS.lime, fontWeight: '800' },
   brScore: { fontSize: 12, fontWeight: '700', color: DS.textMuted },
@@ -2127,7 +2165,7 @@ const makeStyles = (DS) => StyleSheet.create({
   fixtureScoreOvers: { fontSize: 11, fontWeight: '700', color: DS.textMuted, fontVariant: ['tabular-nums'] },
   winnerName: { color: DS.success },
   vsChip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 6, marginTop: 16, transform: [{ rotate: '-12deg' }] },
-  vsText: { fontSize: 10, fontWeight: '900', color: DS.white },
+  vsText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.white },
   venueRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
   venueText: { fontSize: 12, color: DS.textMuted },
   scoreCta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: 4 },
@@ -2176,7 +2214,7 @@ const makeStyles = (DS) => StyleSheet.create({
     minWidth: 16, height: 16, borderRadius: 8, paddingHorizontal: 4,
     backgroundColor: DS.live, alignItems: 'center', justifyContent: 'center', marginLeft: 2,
   },
-  unreadDotText: { fontSize: 9, fontWeight: '900', color: DS.white },
+  unreadDotText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.white },
   msgBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 10,
@@ -2188,7 +2226,7 @@ const makeStyles = (DS) => StyleSheet.create({
   rejectBtn: { paddingHorizontal: 10, paddingVertical: 7 },
   rejectBtnText: { fontSize: 12, fontWeight: '700', color: DS.coral },
   pendingPill: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 8 },
-  pendingPillText: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
+  pendingPillText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
   paidPill: { backgroundColor: DS.lime + '22' },
   paidPillText: { color: DS.lime },
   payBtn: {
