@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  TextInput, ActivityIndicator, RefreshControl, Animated, Pressable, Image
+  RefreshControl, Animated, Pressable, Image
 } from 'react-native';
-import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, Easing, withSequence, withRepeat, runOnJS, SlideInRight, SlideInLeft } from 'react-native-reanimated';
+import Reanimated, { useSharedValue, useAnimatedStyle, withTiming, Easing, withSequence, withRepeat, SlideInRight, SlideInLeft } from 'react-native-reanimated';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Svg, { Defs, LinearGradient, Stop, Rect, Pattern, Path } from 'react-native-svg';
@@ -18,12 +18,13 @@ import { makeControls } from '../theme/controls';
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
-import PressableScale from '../components/PressableScale';
 import { joinPolicy, effectiveStatus } from '../utils/tournamentPolicy';
 import FocusedImage from '../components/FocusedImage';
 
 import { fmtDate, fmtMoney } from '../utils/format';
 import EmptyState from '../components/EmptyState';
+import { Button, SearchBar, Skeleton, StatusPill } from '../components/ui';
+import { radius, space, type } from '../theme/tokens';
 const FILTERS = ['All', 'Open', 'Ongoing', 'Completed'];
 // Matches and Teams label their filters with an icon too — same control, same
 // anatomy, so the three screens read as one app.
@@ -55,9 +56,9 @@ const filterKey = (s) => (statusKey(s) === 'Full' ? 'Open' : statusKey(s));
 
 const makeStatusColors = (DS) => ({
   Open:      DS.lime,
-  Full:      '#fbbf24',   // amber — not open, not yet started
-  Ongoing:   '#fbbf24', // Gold
-  Active:    '#fbbf24', // Gold
+  Full:      DS.warn,   // not open, not yet started
+  Ongoing:   DS.warn,
+  Active:    DS.warn,
   Upcoming:  DS.textVariant,
   Completed: DS.textMuted,
 });
@@ -77,46 +78,6 @@ const AnimatedPulse = ({ children, style }) => {
   return <Animated.View style={[style, { transform: [{ scale: pulseAnim }] }]}>{children}</Animated.View>;
 };
 
-const SkeletonShimmer = ({ style, DS }) => {
-  const fadeAnim = useRef(new Animated.Value(0.3)).current;
-  useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(fadeAnim, { toValue: 1, duration: 1000, useNativeDriver: true }),
-        Animated.timing(fadeAnim, { toValue: 0.3, duration: 1000, useNativeDriver: true })
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [fadeAnim]);
-  return <Animated.View style={[style, { backgroundColor: DS.surfaceHighest, opacity: fadeAnim }]} />;
-};
-
-const TournamentSkeleton = ({ DS }) => {
-  const styles = useThemedStyles(makeStyles);
-  return (
-    <View style={styles.card}>
-      <SkeletonShimmer DS={DS} style={[styles.heroBanner, { backgroundColor: DS.surfaceHighest }]} />
-      <View style={styles.cardBody}>
-        <View style={styles.cardBodyLeft}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 16 }}>
-            <SkeletonShimmer DS={DS} style={{ width: 44, height: 44, borderRadius: 22 }} />
-            <View style={{ flex: 1, gap: 8 }}>
-              <SkeletonShimmer DS={DS} style={{ height: 16, width: '80%', borderRadius: 4 }} />
-              <SkeletonShimmer DS={DS} style={{ height: 12, width: '50%', borderRadius: 4 }} />
-            </View>
-          </View>
-          <View style={styles.cardStatsRow}>
-             <SkeletonShimmer DS={DS} style={{ height: 16, width: 80, borderRadius: 4 }} />
-             <SkeletonShimmer DS={DS} style={{ height: 16, width: 80, borderRadius: 4 }} />
-          </View>
-        </View>
-      </View>
-    </View>
-  );
-};
-
-/* ── Stats Pill ── */
 function StatPill({ value, label }) {
   const styles = useThemedStyles(makeStyles);
   return (
@@ -127,17 +88,19 @@ function StatPill({ value, label }) {
   );
 }
 
-const ALBUM_PALETTE = ['#1a365d', '#312e81', '#4c1d95', '#701a75', '#831843', '#064e3b', '#0f766e', '#0c4a6e', '#1e3a8a'];
-const getAlbumColor = (str) => {
-  let hash = 0;
-  for (let i = 0; i < (str || '').length; i++) hash = (str || '').charCodeAt(i) + ((hash << 5) - hash);
-  return ALBUM_PALETTE[Math.abs(hash) % ALBUM_PALETTE.length];
+// The pill a card's banner carries, through the shared StatusPill. A
+// tournament under way isn't a live MATCH, so it says ONGOING, not LIVE.
+const PILL = {
+  Open: { status: 'registering', label: 'OPEN' },
+  Full: { status: 'requested', label: 'FULL' },
+  Ongoing: { status: 'break', label: 'ONGOING' },
+  Completed: { status: 'completed', label: 'COMPLETED' },
 };
 
 const DynamicFAB = ({ tabClear, onPress, DS }) => {
   return (
     <AnimatedPulse style={{ position: 'absolute', bottom: 24 + tabClear, right: 24, zIndex: 999 }}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} 
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Create tournament" hitSlop={8} 
         style={{
           width: 56,
           height: 56,
@@ -154,7 +117,7 @@ const DynamicFAB = ({ tabClear, onPress, DS }) => {
         onPress={() => { ReactNativeHapticFeedback.trigger('impactLight'); onPress(); }}
         activeOpacity={0.9}
       >
-        <Icon name="plus" size={24} color="#fff" />
+        <Icon name="plus" size={24} color={DS.onLime} />
       </TouchableOpacity>
     </AnimatedPulse>
   );
@@ -185,24 +148,15 @@ const LiveRing = ({ DS }) => {
   );
 };
 
-const TodayTabCard = ({ children, style, onPress }) => {
+// The card's press: a small squeeze while it opens. It used to play a 0.4s
+// bounce and only THEN navigate, so every tap felt like it hadn't landed.
+const TodayTabCard = ({ children, style, onPress, accessibilityLabel }) => {
   const scale = useSharedValue(1);
-  const animatedStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: scale.value }]
-  }));
-
-  const handlePress = () => {
-    scale.value = withSequence(
-      withTiming(0.95, { duration: 100 }),
-      withTiming(1.05, { duration: 150 }),
-      withTiming(1, { duration: 150 }, (finished) => {
-        if (finished && onPress) runOnJS(onPress)();
-      })
-    );
-  };
-
+  const animatedStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
-    <Pressable onPress={handlePress}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel}
+      onPressIn={() => { scale.value = withTiming(0.98, { duration: 90 }); }}
+      onPressOut={() => { scale.value = withTiming(1, { duration: 140 }); }}>
       <Reanimated.View style={[style, animatedStyle]}>
         {children}
       </Reanimated.View>
@@ -227,12 +181,17 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
   const progress = (item.teams || 0) / (item.maxTeams || 16);
 
   const isGold = state === 'Ongoing';
-  const albumColor = getAlbumColor(item.name);
+  // OPEN only while it really takes entries. Not started but closed to entries
+  // (window shut, invite only) is UPCOMING — the card said OPEN above a footer
+  // reading "Registration closed".
+  const pill = state === 'Open' && !canJoin.open ? { status: 'upcoming', label: 'UPCOMING' } : PILL[state];
+  const teamsLine = item.maxTeams ? `${item.teams}/${item.maxTeams} ${indiv ? 'players' : 'teams'}` : `${item.teams} ${indiv ? 'players' : 'teams'}`;
 
   return (
     <TodayTabCard
       style={[styles.card, isGold && { borderColor: DS.lime, borderWidth: 2, shadowColor: DS.lime, shadowOpacity: 0.15, shadowRadius: 10, elevation: 4 }]}
-      onPress={onPress}>
+ onPress={onPress}
+      accessibilityLabel={[item.name, pill?.label.toLowerCase(), fmtDate(item.startDate, { fallback: item.startDate || '' }), item.location, teamsLine].filter(Boolean).join(', ')}>
       
       {/* Hero Banner */}
       <View style={styles.heroBanner}>
@@ -246,7 +205,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
           <Svg width="100%" height="100%" preserveAspectRatio="none">
             <Defs>
               <LinearGradient id="grad" x1="0" y1="0" x2="1" y2="1">
-                <Stop offset="0" stopColor={albumColor} stopOpacity="0.8" />
+                <Stop offset="0" stopColor={DS.limeDark} stopOpacity="0.8" />
                 <Stop offset="1" stopColor={DS.bg} stopOpacity="1" />
               </LinearGradient>
               <Pattern id="pattern" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -258,10 +217,9 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
           </Svg>
         )}
         <View style={[{ position: 'absolute', top: 12, right: 12 }]}>
-          <View style={[styles.statusBadge, { backgroundColor: 'rgba(255, 255, 255, 0.85)' }]}>
-            <Text style={[styles.statusBadgeText, { color: '#000000' }]}>
-              {state.toUpperCase()}
-            </Text>
+          {/* On a surface, so it reads over any photo. */}
+          <View style={styles.pillBacking}>
+            <StatusPill status={pill?.status || 'upcoming'} label={pill?.label} />
           </View>
         </View>
         {!!item.format && (
@@ -288,7 +246,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
           <View style={styles.cardMeta}>
             <View style={styles.metaItem}>
               <Icon name="calendar-range" size={13} color={DS.textMuted} />
-              <Text style={styles.metaText}>{item.startDate}</Text>
+              <Text style={styles.metaText}>{fmtDate(item.startDate, { fallback: item.startDate || '' })}</Text>
             </View>
             {!!item.location && (
               <View style={styles.metaItem}>
@@ -305,9 +263,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
             <View style={styles.cardStatItemContainer}>
               <View style={styles.cardStatItem}>
                 <Icon name={indiv ? "account-outline" : "account-group-outline"} size={14} color={DS.textMuted} />
-                <Text style={styles.cardStatText}>
-                  {item.maxTeams ? `${item.teams}/${item.maxTeams} ${indiv ? 'players' : 'teams'}` : `${item.teams} ${indiv ? 'players' : 'teams'}`}
-                </Text>
+                <Text style={styles.cardStatText}>{teamsLine}</Text>
               </View>
               {!!item.maxTeams && (
                 <View style={{ marginTop: 6, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: 2, overflow: 'hidden', width: '100%' }}>
@@ -332,12 +288,8 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
         <View style={styles.cardHeaderRight}>
           {state !== 'Open' && (
             <View style={styles.headerActions}>
-              <PressableScale style={styles.chipBtn} onPress={() => { ReactNativeHapticFeedback.trigger('impactLight'); onOpen('Schedule', { bracket: true }); }}>
-                <Text style={styles.chipBtnText}>BRACKET</Text>
-              </PressableScale>
-              <PressableScale style={styles.chipBtnBlack} onPress={() => { ReactNativeHapticFeedback.trigger('impactLight'); onOpen('Points Table'); }}>
-                <Text style={styles.chipBtnTextBlack}>STANDINGS</Text>
-              </PressableScale>
+              <Button label="Bracket" size="sm" variant="secondary" onPress={() => onOpen('Schedule', { bracket: true })} />
+              <Button label="Standings" size="sm" variant="secondary" onPress={() => onOpen('Points Table')} />
             </View>
           )}
         </View>
@@ -353,9 +305,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
             {canJoin.open ? (teamsLeft > 0 ? `${teamsLeft} slots left` : 'Full') : canJoin.reason}
           </Text>
           {canJoin.open && teamsLeft > 0 && (
-            <TouchableOpacity style={styles.joinBtn} onPress={() => { ReactNativeHapticFeedback.trigger('impactLight'); onJoin(item); }}>
-              <Text style={styles.joinBtnText}>{indiv ? 'JOIN AS PLAYER' : 'JOIN AS TEAM'}</Text>
-            </TouchableOpacity>
+            <Button label={indiv ? 'Join as player' : 'Join as team'} size="sm" onPress={() => onJoin(item)} />
           )}
         </View>
       )}
@@ -535,21 +485,8 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
         opacity: headerOpacity
       }}>
         {/* Search */}
-        <View style={[C.searchField, styles.searchRow]}>
-          <Icon name="magnify" size={18} color={DS.textMuted} />
-          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-            style={C.searchFieldInput}
-            placeholder="Find a tournament..."
-            placeholderTextColor={DS.faint}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-          />
-          {searchQuery.length > 0 && (
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setSearchQuery('')} hitSlop={{top: 10, bottom: 10, left: 10, right: 10}}>
-              <Icon name="close-circle" size={18} color={DS.faint} />
-            </TouchableOpacity>
-          )}
-        </View>
+        <SearchBar value={searchQuery} onChangeText={setSearchQuery} placeholder="Find a tournament"
+          style={styles.searchRow} />
 
         {/* Filters — the same bar as My Matches and My Teams. */}
         <View style={[C.filterBar, { flexDirection: 'row' }]}>
@@ -596,7 +533,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
         ListHeaderComponent={null}
         renderItem={({ item }) => {
-          if (loading) return <TournamentSkeleton DS={DS} />;
+          if (loading) return <Skeleton.List card rows={1} avatar={0} />;
           return (
             <TournamentCard
               item={item}
@@ -620,7 +557,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
               <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
                 <Icon name="trophy-variant-outline" size={56} color={DS.textMuted} />
               </View>
-              <Text style={[styles.emptyTitle, { fontSize: 20, color: DS.textPrimary, fontWeight: '800' }]}>
+              <Text style={[styles.emptyTitle, { fontSize: type.title3.fontSize, color: DS.textPrimary, fontWeight: '800' }]}>
                 {filter === 'All' ? 'No Tournaments Yet' : `No ${filter} Tournaments`}
               </Text>
               <Text style={[styles.emptySub, { textAlign: 'center', marginHorizontal: 40, marginTop: 10, lineHeight: 22 }]}>
@@ -631,12 +568,8 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
                     : `There are no ${filter.toLowerCase()} tournaments right now.`}
               </Text>
               {!searchQuery && (
-                <PressableScale 
-                  style={{ backgroundColor: DS.lime, paddingHorizontal: 24, paddingVertical: 14, borderRadius: 12, marginTop: 30 }}
-                  onPress={() => { ReactNativeHapticFeedback.trigger('impactLight'); navigation.navigate('CreateTournament'); }}
-                >
-                  <Text style={{ color: DS.bg, fontWeight: '800', fontSize: 14, letterSpacing: 0.5 }}>HOST A TOURNAMENT</Text>
-                </PressableScale>
+                <Button label="Host a tournament" icon="trophy-outline" style={{ marginTop: space['3xl'] }}
+                  onPress={() => navigation.navigate('CreateTournament')} />
               )}
             </View>
           ))
@@ -666,10 +599,10 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.bg,
   },
   brandName: {
-    fontSize: 13, fontWeight: '900', color: DS.lime, letterSpacing: 3,
+    fontSize: type.footnote.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: 3,
   },
   brandSub: {
-    fontSize: 10, fontWeight: '700', color: DS.textMuted, letterSpacing: 2, marginTop: 2,
+    fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 2, marginTop: 2,
   },
 
   /* Title row */
@@ -703,7 +636,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   bannerFormatText: {
     color: DS.textPrimary,
-    fontSize: 12,
+    fontSize: type.caption.fontSize,
     fontWeight: '800',
   },
 
@@ -726,13 +659,13 @@ const makeStyles = (DS) => StyleSheet.create({
     padding: 20
   },
   ctaTitle: {
-    fontSize: 18,
+    fontSize: type.headline.fontSize,
     fontWeight: '700',
     color: DS.textPrimary,
     marginBottom: 4
   },
   ctaSubtitle: {
-    fontSize: 13,
+    fontSize: type.footnote.fontSize,
     color: DS.textMuted,
     marginBottom: 16
   },
@@ -748,9 +681,9 @@ const makeStyles = (DS) => StyleSheet.create({
     shadowColor: DS.lime, shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }
   },
   ctaButtonText: {
-    fontSize: 13,
+    fontSize: type.footnote.fontSize,
     fontWeight: '800',
-    color: '#fff',
+    color: DS.white,
     letterSpacing: 0.5
   },
   fabWrap: { position: 'absolute', bottom: 24, right: 24, zIndex: 999 },
@@ -771,13 +704,13 @@ const makeStyles = (DS) => StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   pageTitle: {
-    fontSize: 24, fontWeight: '900', color: DS.textPrimary, letterSpacing: 1,
+    fontSize: type.title2.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 1,
   },
   createBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: DS.lime, borderRadius: 10,
   },
-  createBtnText: { fontSize: 12, fontWeight: '900', color: DS.white, letterSpacing: 0.5 },
+  createBtnText: { fontSize: type.caption.fontSize, fontWeight: '900', color: DS.white, letterSpacing: 0.5 },
 
   /* Stats row */
   statsRow: {
@@ -787,8 +720,8 @@ const makeStyles = (DS) => StyleSheet.create({
     flex: 1, backgroundColor: DS.surfaceLow, borderRadius: 12,
     paddingVertical: 14, alignItems: 'center',
   },
-  statValue: { fontSize: 22, fontWeight: '900', color: DS.lime },
-  statLabel: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 2, letterSpacing: 0.5 },
+  statValue: { fontSize: type.title2.fontSize, fontWeight: '900', color: DS.lime },
+  statLabel: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2, letterSpacing: 0.5 },
 
   /* Search */
   // The box itself is C.searchField; this is only where it sits.
@@ -811,28 +744,29 @@ const makeStyles = (DS) => StyleSheet.create({
   cardHeaderRight: { alignItems: 'flex-end', gap: 8 },
   headerActions: { alignItems: 'stretch', gap: 6 },
 
-  cardName: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, lineHeight: 22 },
+  cardName: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary, lineHeight: 22 },
   statusBadge: {
     borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4,
   },
-  statusBadgeText: { fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  pillBacking: { backgroundColor: DS.surface, borderRadius: radius.full, padding: 2 },
+  statusBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 1 },
 
   /* Card meta */
   cardMeta: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 12, paddingTop: 8, paddingBottom: 8,
   },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  metaText: { fontSize: 12, color: DS.textMuted },
+  metaText: { fontSize: type.caption.fontSize, color: DS.textMuted },
 
   /* Card stats */
   cardStatsRow: {
     flexDirection: 'row', flexWrap: 'wrap', gap: 12,
   },
   cardStatItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  cardStatText: { fontSize: 12, color: DS.textVariant },
+  cardStatText: { fontSize: type.caption.fontSize, color: DS.textVariant },
 
   cardDesc: {
-    fontSize: 13, color: DS.textMuted, lineHeight: 19, paddingTop: 8,
+    fontSize: type.footnote.fontSize, color: DS.textMuted, lineHeight: 19, paddingTop: 8,
   },
 
   /* Progress bar */
@@ -849,28 +783,28 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end',
     gap: 8, paddingHorizontal: 16, paddingBottom: 14,
   },
-  slotsLeft: { fontSize: 12, color: DS.textMuted, fontWeight: '600', flex: 1 },
+  slotsLeft: { fontSize: type.caption.fontSize, color: DS.textMuted, fontWeight: '600', flex: 1 },
   joinBtn: {
-    backgroundColor: DS.mode === 'dark' ? '#ffffff' : '#000000', borderRadius: 10,
+    backgroundColor: DS.textPrimary, borderRadius: 10,
     paddingHorizontal: 16, paddingVertical: 8,
   },
-  joinBtnText: { fontSize: 13, fontWeight: '900', color: DS.mode === 'dark' ? '#000000' : '#ffffff' },
+  joinBtnText: { fontSize: type.footnote.fontSize, fontWeight: '900', color: DS.bg },
   chipBtn: {
     backgroundColor: 'transparent', borderRadius: 8, alignItems: 'center',
     borderWidth: 1.5, borderColor: DS.faint,
     paddingHorizontal: 14, paddingVertical: 7,
   },
-  chipBtnText: { fontSize: 11, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.5 },
+  chipBtnText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.5 },
   chipBtnBlack: {
     backgroundColor: DS.textPrimary, borderRadius: 8, alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 7,
   },
-  chipBtnTextBlack: { fontSize: 11, fontWeight: '800', color: DS.bg, letterSpacing: 0.5 },
+  chipBtnTextBlack: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.bg, letterSpacing: 0.5 },
 
   /* Empty */
   empty: { alignItems: 'center', paddingTop: 60, gap: 8 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: DS.textVariant },
-  emptySub: { fontSize: 13, color: DS.textMuted },
+  emptyTitle: { fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textVariant },
+  emptySub: { fontSize: type.footnote.fontSize, color: DS.textMuted },
 });
 
 export default TournamentsScreen;

@@ -661,6 +661,27 @@ lines to 2,214.
   C / VC / Owner badges.
 - **Checked in the simulator:** Matches and Squad on D-Vigo-S XI, as its admin. Nothing was edited, and the camera
   buttons weren't tapped.
+
+**24 Nov 2026 — Tournaments list** (`screens/TournamentsScreen.js`, the Cricket tab → Tournaments):
+- **The banner badge is a `StatusPill`** on a surface backing, so it reads over any photo. It was a white pill with
+  black text in every theme.
+  - Labels: OPEN · FULL · ONGOING · COMPLETED.
+  - **UPCOMING** for a tournament that hasn't started but isn't taking entries. Cards used to say OPEN above a footer
+    reading "Registration closed".
+- **Taps open at once.** The card played a 0.4 s bounce and only then navigated. It now squeezes while it opens and
+  reads as one sentence: name, state, date, place, teams.
+- **Dates go through `fmtDate`** ("5 Sep 2026"); `startDate` was printed raw.
+- **Primitives and tokens:**
+  - `SearchBar` (its placeholder was `DS.faint`, nearly invisible);
+  - Bracket / Standings / Join / Host a tournament as `Button`s, in sentence case;
+  - loading as `Skeleton.List`;
+  - the "+" is labelled "Create tournament";
+  - Ongoing and Full use `DS.warn`, and fallback banners `DS.limeDark`, instead of a 9-colour palette;
+  - no raw font sizes (was 10) and nothing under 11pt. The 3 hex left are shadows.
+- **Still open:** the "Open" filter chip groups by status, so it still counts tournaments whose registration has
+  closed.
+- **Checked in the simulator:** the list, including two cards now reading UPCOMING. Also, by the way, the Cricket
+  tab's Matches list on the shared `MatchCard` (the My Matches follow-up), which renders correctly.
 ---
 
 ## 6. Screen by screen
