@@ -25,6 +25,7 @@ import { useCurrentUser } from '../utils/currentUser';
 
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 const initialsOf = (name) =>
   (name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
@@ -53,12 +54,14 @@ export default function FollowListScreen({ route, navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState(null);
 
+  const [loadError, setLoadError] = useState(false);
   const load = useCallback(async () => {
     // Both at once. Each is one short list, and fetching the other tab only on
     // tap makes the counts on the segment appear late — which is the moment the
     // row is least useful, since the count is why you would switch.
     if (isTeam) {
       const f = await legendsApi.getTeamFollowers(teamId);
+      setLoadError(!f.success);
       if (f.success) setFollowers(f.data);
       setFollowing({ count: 0, players: [], teams: [], linked: true });
       return;
@@ -67,6 +70,9 @@ export default function FollowListScreen({ route, navigation }) {
       legendsApi.getPlayerFollowers(playerId),
       legendsApi.getPlayerFollowing(playerId),
     ]);
+    // A failed fetch kept "loading" true for ever (it was "nothing arrived yet"),
+    // or showed "No followers yet". Rows already on screen stay.
+    setLoadError(!f.success || !g.success);
     if (f.success) setFollowers(f.data);
     if (g.success) setFollowing(g.data);
   }, [isTeam, teamId, playerId]);
@@ -112,7 +118,7 @@ export default function FollowListScreen({ route, navigation }) {
   const openPlayer = (id, nm) => id && navigation.navigate('PlayerProfile', { playerId: id, player: { id, name: nm } });
   const openTeam = (id) => id && navigation.navigate('TeamProfile', { teamId: id });
 
-  const loading = followers === null && following === null;
+  const loading = followers === null && following === null && !loadError;
 
   const followerRow = ({ item }) => {
     // Your own row never offers a Follow button — you cannot follow yourself —
@@ -227,7 +233,7 @@ export default function FollowListScreen({ route, navigation }) {
       </View>
 
       {loading ? (
-        <ActivityIndicator color={DS.lime} style={{ marginTop: 40 }} />
+        <Skeleton.List rows={8} />
       ) : (
         <FlatList
           data={isFollowers ? (followers?.followers || []) : followingRows}
@@ -241,7 +247,10 @@ export default function FollowListScreen({ route, navigation }) {
           ListFooterComponent={(isFollowers ? (followers?.followers || []) : followingRows).length >= 200
             ? <Text style={styles.truncated}>Showing the most recent 200.</Text>
             : null}
-          ListEmptyComponent={isFollowers
+          ListEmptyComponent={loadError
+            ? <EmptyState icon="cloud-off-outline" title="Couldn't load this list" subtitle="Check your connection and try again."
+                action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} />
+            : isFollowers
             ? empty('account-group-outline', 'No followers yet',
                 isTeam
                   ? `Nobody follows ${subjectName || 'this team'} yet. Following a team puts its matches in your circle.`

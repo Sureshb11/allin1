@@ -160,8 +160,15 @@ new columns, or the deployed API 500s until it lands.
   Signature screens (auth, SportPicker, Profile, live Scoring/Scorecard,
   TournamentDetail, Chat, Pavilion) keep their bespoke heroes on purpose.
 - Empty and loading states use `src/components/EmptyState.js`: `<EmptyState icon title subtitle action? compact? />`
-  (use `compact` inside cards) and `<LoadingState label? />` for full-screen loads. A screen that
-  hides the stack header keeps `<ScreenHeader/>` above its LoadingState so there's always a way back.
+  (use `compact` inside cards).
+  - **A list loads with placeholders shaped like its rows, not a spinner:** `<Skeleton.List rows? card? avatar? />`
+    from `components/ui`. Use `card` for card lists; `avatar={0}` drops the circle. Render it as the list's
+    `ListEmptyComponent` while loading, or as the screen body.
+  - `<LoadingState label? />` is for full-screen loads that aren't lists.
+  - A screen that hides the stack header keeps `<ScreenHeader/>` above its loading state, so there's always a way
+    back.
+  - A list has three states before rows: loading (`Skeleton.List`), failed (`cloud-off-outline` + Try again)
+    and empty. Never let "No … yet" show while it's still loading.
 - A failed load is not an empty list. `LegendsApi` list getters return `{ success: false, error, data: [] }`
   on failure (they used to say success with `[]`), so check `success` and show
   `<EmptyState icon="cloud-off-outline" title="Couldn't load …" action={{ label: 'Try again', … }} />`

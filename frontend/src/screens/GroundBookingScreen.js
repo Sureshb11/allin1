@@ -1,7 +1,7 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Alert, ActivityIndicator, RefreshControl } from
+  FlatList, Alert, RefreshControl } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -23,7 +23,8 @@ import legendsApi from '../services/LegendsApi';
 import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { showToast } from '../components/Toast';
 import { HeaderAction } from '../components/ScreenHeader';
-import EmptyState, { LoadingState } from '../components/EmptyState';
+import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 import { localISODate, fmtDate, fmtPrice, plural } from '../utils/format';
 const SLOT_ICONS = { Morning: 'weather-sunny', Afternoon: 'white-balance-sunny', Evening: 'weather-sunset' };
 
@@ -155,7 +156,7 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
   };
 
   if (loading) {
-    return <LoadingState label="Finding grounds…" />;
+    return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List card rows={4} avatar={0} /></View>;
   }
 
   return (

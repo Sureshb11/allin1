@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -10,6 +10,7 @@ import { useDockLock } from '../components/AutoHideTabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 // Rooms are grouped by where the conversation came from. ChatRoom.type carries
 // it: 'scout' for a Scout connection, 'team' for a squad room, 'tournament' for
 // a tournament entry. Anything else falls into Direct.
@@ -168,7 +169,7 @@ export default function ChatsScreen({ navigation }) {
     return (
       <View style={styles.container}>
         {header}
-        <View style={styles.center}><ActivityIndicator color={DS.lime} /></View>
+        <Skeleton.List rows={8} avatar={48} />
       </View>
     );
   }
@@ -211,7 +212,6 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
   },
   heroBadgeText: { fontSize: 12, fontWeight: '900', color: DS.onLime },
-  center: { flex: 1, backgroundColor: DS.bg, alignItems: 'center', justifyContent: 'center' },
   list: { paddingHorizontal: 14, paddingTop: 8 },
 
   groupHead: {

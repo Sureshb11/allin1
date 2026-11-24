@@ -169,6 +169,24 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
 - **Not changed:** tournament fixtures stay in round order, because the round is the point of that list.
 - **Data note:** there are 8 matches still marked live from July–August. They were started and never finished,
   and they now sit at the top of "All". To clear them, finish or abandon them; there is no auto-close.
+
+**Status, 24 Nov 2026 — Phase 1, slice 3: lists (first pass done).**
+- `Skeleton.List` (`components/ui/Skeleton.js`) is the loading state for lists: rows, or `card` rows, shaped like the
+  real ones, in place of a spinner.
+- **Now on placeholders:** Notifications, Followers / Following, Find Players, Coaching, Umpires, News, Chats,
+  Ground Booking, My bookings, the owner's bookings, Scorer board and Teams.
+- **Failed loads no longer read as empty lists:**
+  - Notifications said "You're all caught up!" while loading and after a failed load.
+  - Followers spun for ever when its load failed.
+  - Find Players, Coaching, Umpires, News, Teams and the posts list said "No … yet". Each now says "Couldn't
+    load …" with Try again.
+  - Find Players emptied its list when a pull-to-refresh failed; it now keeps what's on screen.
+- **Teams:** the empty states use EmptyState. "No teams yet. Create one above" pointed at nothing; it is now
+  "Create your side…" with a Create team button.
+- **Audit:** spinners in screens 47 → 42; screens on `components/ui` 3 → 15.
+- **Left for later passes:** pagination on the long lists (only Notifications pages today); pull-to-refresh on
+  Tournament detail; turning the remaining `.map()` lists in ScrollViews into FlatLists (Team profile, Statistics,
+  Looking for).
 ---
 
 ## 6. Screen by screen

@@ -11,7 +11,8 @@ import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import HexAvatar from '../components/HexAvatar';
-import EmptyState, { LoadingState } from '../components/EmptyState';
+import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
 import { useCurrentUser } from '../utils/currentUser';
@@ -54,7 +55,7 @@ export default function ScorerBoardScreen({ navigation }) {
 
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
-  if (loading) return <LoadingState label="Counting the scorebooks…" />;
+  if (loading) return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List rows={8} /></View>;
 
   if (error && !rows.length) {
     return <EmptyState icon="cloud-off-outline" title="Couldn’t load the scorer board" subtitle={error}

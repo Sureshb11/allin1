@@ -8,7 +8,8 @@ import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 
-import EmptyState, { LoadingState } from '../components/EmptyState';
+import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 const makeCategoryColors = (DS) => ({
   General:     DS.blue,
   Match:       DS.lime,
@@ -81,6 +82,7 @@ export default function NewsFeedScreen({ navigation }) {
   const [news, setNews]           = useState([]);
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading]     = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useLayoutEffect(() => {
     navigation.setOptions({
@@ -95,6 +97,7 @@ export default function NewsFeedScreen({ navigation }) {
   const loadNews = async () => {
     try {
       const res = await legendsApi.getCricketNews(getSelectedSport().sport?.id);
+      setLoadError(!res.success);   // keep stories already on screen
       if (res.success) {
         setNews((res.data || []).map(item => ({
           id:       item.id,
@@ -106,7 +109,7 @@ export default function NewsFeedScreen({ navigation }) {
           readTime: estimateReadTime(item.body || ''),
         })));
       }
-    } catch {}
+    } catch { setLoadError(true); }
     finally { setLoading(false); }
   };
 
@@ -115,7 +118,7 @@ export default function NewsFeedScreen({ navigation }) {
   const onRefresh = async () => { setRefreshing(true); await loadNews(); setRefreshing(false); };
 
   if (loading) {
-    return <LoadingState label="Loading news…" />;
+    return <View style={styles.container}><Skeleton.List card rows={4} avatar={0} /></View>;
   }
 
   return (
@@ -128,7 +131,9 @@ export default function NewsFeedScreen({ navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
         renderItem={({ item }) => <NewsCard item={item} />}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
+        ListEmptyComponent={loadError ?
+          <EmptyState icon="cloud-off-outline" title="Couldn't load the news" subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} /> :
           <EmptyState icon="newspaper-variant-outline" title="No news yet" subtitle="Check back soon for cricket updates" />
         }
       />

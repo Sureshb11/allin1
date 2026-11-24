@@ -24,6 +24,7 @@ import KeyboardSafe from '../components/KeyboardSafe';
 import ScreenHeader, { HeaderAction } from '../components/ScreenHeader';
 import { useFocusOrder } from '../utils/keyboard';
 import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 const LEVELS = ['All', 'Club', 'District', 'State', 'National'];
 
 const INITIAL_FORM = { name: '', level: 'Club', experience: '', location: '', bio: '', contactInfo: '' };
@@ -48,10 +49,12 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
     });
   }, [navigation]);
 
+  const [loadError, setLoadError] = useState(false);
   const load = async (level) => {
     const filters = {};
     if (level && level !== 'All') filters.level = level;
     const res = await legendsApi.getUmpires(filters);
+    setLoadError(!res.success);   // keep rows already on screen
     if (res.success) setUmpires(res.data);
   };
 
@@ -156,7 +159,7 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
       </ScrollView>
 
       {loading ?
-      <ActivityIndicator style={{ flex: 1 }} color={DS.lime} /> :
+      <Skeleton.List card rows={4} avatar={48} /> :
 
       <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={umpires}
@@ -164,7 +167,9 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
         renderItem={renderUmpire}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
-        ListEmptyComponent={
+        ListEmptyComponent={loadError ?
+        <EmptyState icon="cloud-off-outline" title="Couldn't load umpires" subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} /> :
         <EmptyState icon="whistle" title="No umpires found" subtitle="Register as an umpire to get listed" />
         } />
 

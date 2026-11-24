@@ -4,6 +4,8 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
 
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
+import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 import {
   View,
   Text,
@@ -151,6 +153,10 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
   };
   const teamSwipe = useFilterSwipe(TEAM_TABS, tab, handleSetTab, onFilterOverflow);
   const [categorized, setCategorized] = useState({ mine: [], opponents: [], followed: [] });
+  // Until the first answer the list shows placeholders, not "No teams yet";
+  // a failed load says so instead of reading as an empty list.
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [followedIds, setFollowedIds] = useState(new Set());
   // ── Create Team ──
   const cs = useCreateStyles();
@@ -278,6 +284,7 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
       if (indiv) {
         // Individual sports: Just fetch this user's player profile
         const res = await legendsApi.getPlayers({ sport, userId: getCurrentUser()?.id });
+        setLoadError(!res.success);
         if (res.success) {
           const players = (res.data || []).map(p => ({
             id: p.id,
@@ -298,6 +305,7 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
       } else {
         // Scope to the active sport — otherwise cricket teams show up in football.
         const catRes = await legendsApi.getTeamsCategorized(sport);
+        setLoadError(!catRes.success);   // keep teams already on screen
         if (catRes.success) {
           const c = catRes.data;
           setCategorized({
@@ -309,7 +317,9 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
         }
       }
     } catch (error) {
-      console.log('Error loading data:', error);
+      setLoadError(true);
+    } finally {
+      setLoaded(true);
     }
   };
 
@@ -631,16 +641,21 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
           </View>
         }
         ListEmptyComponent={
-          <View style={styles.emptyBox}>
-            <Icon name={indiv ? "account-outline" : "account-group-outline"} size={44} color={DS.surfaceHighest} />
-            <Text style={styles.emptyText}>
-              {tab === 'mine'
-                ? (indiv ? 'No profile found. Play a match to get ranked!' : 'No teams yet. Create one above.')
-                : tab === 'opponents'
-                ? `No opponents yet — play a match to see ${indiv ? 'players' : 'teams'} here.`
-                : `You’re not following any ${indiv ? 'players' : 'teams'} yet.`}
-            </Text>
-          </View>
+          !loaded ? <Skeleton.List card rows={3} avatar={48} style={{ paddingHorizontal: 0 }} /> :
+          loadError ?
+          <EmptyState compact icon="cloud-off-outline" title={`Couldn't load ${indiv ? 'players' : 'teams'}`}
+            subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} /> :
+          tab === 'mine' ?
+          <EmptyState compact icon={indiv ? 'account-outline' : 'account-group-outline'}
+            title={indiv ? 'No profile yet' : 'No teams yet'}
+            subtitle={indiv ? 'Play a match to get ranked.' : 'Create your side and add your squad.'}
+            action={indiv ? undefined : { label: 'Create team', icon: 'plus', onPress: openCreateTeam }} /> :
+          <EmptyState compact icon={tab === 'opponents' ? 'sword-cross' : 'heart-outline'}
+            title={tab === 'opponents' ? 'No opponents yet' : 'Not following anyone'}
+            subtitle={tab === 'opponents'
+              ? `Play a match to see ${indiv ? 'players' : 'teams'} here.`
+              : `${indiv ? 'Players' : 'Teams'} you follow show up here.`} />
         } />
         </Reanimated.View>
         </Reanimated.View>
@@ -941,8 +956,6 @@ const makeStyles = (DS) => StyleSheet.create({
 
   // Category tabs
   tabHint: { color: DS.textMuted, fontSize: 12.5, marginBottom: 12, lineHeight: 18 },
-  emptyBox: { alignItems: 'center', paddingVertical: 48, gap: 10 },
-  emptyText: { color: DS.textMuted, fontSize: 13.5, textAlign: 'center', paddingHorizontal: 30 },
 
   // Footer
   // Detail view

@@ -150,6 +150,8 @@ export default function UiKitScreen({ navigation }) {
             <Skeleton.Text lines={3} />
             <Skeleton height={120} radius={16} />
           </Pad>
+          <Skeleton.List rows={2} />
+          <Skeleton.List card rows={1} avatar={0} />
         </Section>
       </ScrollView>
 

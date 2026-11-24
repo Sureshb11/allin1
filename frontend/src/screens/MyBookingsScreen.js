@@ -9,14 +9,14 @@ import React, { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Linking, Alert } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import EmptyState, { LoadingState } from '../components/EmptyState';
+import EmptyState from '../components/EmptyState';
 import SegmentedControl from '../components/SegmentedControl';
 import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
 import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { fmtDate, fmtNumber, localISODate } from '../utils/format';
 import { useTabBarClearance } from '../components/AutoHideTabBar';
-import { AppText, Button, StatusPill } from '../components/ui';
+import { AppText, Button, StatusPill, Skeleton } from '../components/ui';
 import { radius, space } from '../theme/tokens';
 
 const FILTERS = [{ id: 'upcoming', label: 'Upcoming' }, { id: 'past', label: 'Past' }];
@@ -97,7 +97,7 @@ export default function MyBookingsScreen({ navigation }) {
 
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
-  if (loading) return <LoadingState label="Fetching your bookings…" />;
+  if (loading) return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List card rows={4} avatar={48} /></View>;
 
   if (error && !rows.length) {
     return <EmptyState icon="cloud-off-outline" title="Couldn’t load your bookings" subtitle={error}

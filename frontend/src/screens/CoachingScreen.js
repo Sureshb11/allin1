@@ -22,6 +22,7 @@ import legendsApi from '../services/LegendsApi';
 import KeyboardSafe from '../components/KeyboardSafe';
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 import { DateField } from '../components/FormKit';
 import { showToast } from '../components/Toast';
 
@@ -61,10 +62,12 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [bookNotes, setBookNotes] = useState('');
   const [bookingCoach, setBookingCoach] = useState(false);
 
+  const [loadError, setLoadError] = useState(false);
   const load = async (spec) => {
     const filters = {};
     if (spec && spec !== 'All') filters.speciality = spec;
     const res = await legendsApi.getCoaches(filters);
+    setLoadError(!res.success);   // keep rows already on screen
     if (res.success) setCoaches(res.data);
   };
 
@@ -162,7 +165,7 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
       </ScrollView>
 
       {loading ?
-      <ActivityIndicator style={{ flex: 1 }} color={DS.lime} /> :
+      <Skeleton.List card rows={4} avatar={48} /> :
 
       <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={coaches}
@@ -170,7 +173,9 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
         renderItem={renderCoach}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
-        ListEmptyComponent={
+        ListEmptyComponent={loadError ?
+        <EmptyState icon="cloud-off-outline" title="Couldn't load coaches" subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} /> :
         <EmptyState icon="human-male-board" title="No coaches found" />
         } />
 

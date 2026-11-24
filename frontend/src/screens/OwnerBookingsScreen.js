@@ -9,7 +9,8 @@ import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Lin
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import EmptyState, { LoadingState } from '../components/EmptyState';
+import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 import SegmentedControl from '../components/SegmentedControl';
 import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
@@ -106,7 +107,7 @@ export default function OwnerBookingsScreen({ navigation }) {
 
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
-  if (loading) return <LoadingState label="Fetching your bookings…" />;
+  if (loading) return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List card rows={4} avatar={48} /></View>;
 
   if (error && !data.bookings.length && !data.grounds.length) {
     return <EmptyState icon="cloud-off-outline" title="Couldn’t load your bookings" subtitle={error}

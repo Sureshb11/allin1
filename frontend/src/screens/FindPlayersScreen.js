@@ -6,7 +6,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // FindCricke
 import { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, TextInput, FlatList, TouchableOpacity,
-  StatusBar, ScrollView, ActivityIndicator, RefreshControl } from
+  StatusBar, ScrollView, RefreshControl } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -26,6 +26,7 @@ import { getSelectedSport } from '../utils/selectedSport';
 
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 // Per-sport title + role buckets (used for the filter chips).
 
 // role → { short label, accent colour }
@@ -103,6 +104,7 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
   const [filter, setFilter] = useState('All');
   const [players, setPlayers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const cfg = getFind(sport);
   const scoutConfig = getScout(sport);
@@ -114,8 +116,8 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
     setFilter('All');
     legendsApi.getPlayers({ sport }).then((res) => {
       if (!alive) return;
-      const list = (res?.data || []).map((p, i) => mapPlayer(p, i, sport)).filter(Boolean);
-      setPlayers(list);
+      setLoadError(!res?.success);
+      if (res?.success) setPlayers((res.data || []).map((p, i) => mapPlayer(p, i, sport)).filter(Boolean));
       setLoading(false);
     });
     return () => {alive = false;};
@@ -128,7 +130,9 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
     setRefreshing(true);
     try {
       const res = await legendsApi.getPlayers({ sport });
-      setPlayers((res?.data || []).map((p, i) => mapPlayer(p, i, sport)).filter(Boolean));
+      // A failed refresh used to empty the list; keep what's on screen.
+      setLoadError(!res?.success);
+      if (res?.success) setPlayers((res.data || []).map((p, i) => mapPlayer(p, i, sport)).filter(Boolean));
     } finally {
       setRefreshing(false);
     }
@@ -247,7 +251,7 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
 
       {/* list */}
       {loading ?
-      <ActivityIndicator style={{ marginTop: 40 }} color={DS.lime} /> :
+      <Skeleton.List rows={8} avatar={44} /> :
 
       <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         data={data}
@@ -256,7 +260,9 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
         renderItem={renderItem}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 24 }}
-        ListEmptyComponent={
+        ListEmptyComponent={loadError ?
+        <EmptyState icon="cloud-off-outline" title="Couldn't load players" subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} /> :
         <EmptyState icon="account-search-outline" title="No players found" subtitle="Try a different name or filter" />
         } />
 

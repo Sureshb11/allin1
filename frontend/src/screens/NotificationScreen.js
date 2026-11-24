@@ -20,6 +20,7 @@ import { HeaderAction } from '../components/ScreenHeader';
 
 import { showToast } from '../components/Toast';
 import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
 const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   // The dock stands down here: a full-screen list you open, read and leave — there
   // is nothing to navigate sideways to from it.
@@ -49,20 +50,25 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
   // notification older than the most recent 30 was simply unreachable.
   const [cursor, setCursor] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  // First load and a failed one are their own states: the empty list used to
+  // say "You're all caught up!" while it was still loading, or had failed.
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {loadNotifications();}, []);
 
   const loadNotifications = async () => {
     try {
       const response = await legendsApi.getNotifications();
+      setLoadError(!response.success);   // keep rows already on screen
       if (response.success) {
         setNotifications(response.data);
         setCursor(response.nextCursor);
         setServerUnread(response.unread ?? 0);
         setUnreadCount(response.unread ?? 0);
       }
-    } catch (error) {showToast('Failed to load notifications', 'error');} finally
-    {setRefreshing(false);}
+    } catch (error) {setLoadError(true);} finally
+    {setRefreshing(false);setLoading(false);}
   };
 
   // One page at a time as you reach the end. Guarded on `loadingMore` because
@@ -212,6 +218,10 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
+        loading ? <Skeleton.List rows={8} /> :
+        loadError ?
+        <EmptyState icon="cloud-off-outline" title="Couldn't load notifications" subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); loadNotifications(); } }} /> :
         <EmptyState icon="bell-off-outline" title="No notifications" subtitle="You're all caught up!" />
         } />
       

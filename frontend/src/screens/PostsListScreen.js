@@ -31,6 +31,7 @@ import CommentsSheet from '../components/CommentsSheet';
 import { mapPost } from '../components/FeedShared';
 
 import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
 export default function PostsListScreen({ route, navigation }) {
   // `mode` decides the source. Defaulting to 'saved' keeps the SavedPosts route
   // working without params, which is how Profile has always opened it.
@@ -50,6 +51,7 @@ export default function PostsListScreen({ route, navigation }) {
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [activePost, setActivePost] = useState(null);
 
@@ -57,6 +59,7 @@ export default function PostsListScreen({ route, navigation }) {
     const res = isSaved
       ? await legendsApi.getSavedPosts(sportId)
       : await legendsApi.getPlayerPosts(playerId, sportId);
+    setLoadError(!res.success);   // a failed load isn't "Nothing saved yet"; keep posts on screen
     if (res.success) setPosts((res.data || []).map(mapPost));
   }, [isSaved, playerId, sportId]);
 
@@ -152,7 +155,10 @@ export default function PostsListScreen({ route, navigation }) {
           />
         )}
         ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
-        ListEmptyComponent={!loading ? (
+        ListEmptyComponent={loading ? <FeedSkeleton DS={DS} /> : loadError ? (
+          <EmptyState icon="cloud-off-outline" title="Couldn't load posts" subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} />
+        ) : (
           <View style={styles.emptyCard}>
             <View style={styles.emptyIconBox}>
               <Icon name={isSaved ? 'bookmark-outline' : 'image-multiple-outline'} size={40} color={DS.textMuted} />
@@ -164,7 +170,7 @@ export default function PostsListScreen({ route, navigation }) {
                 : `${subjectName || 'This player'} hasn't posted in ${(sport?.name || 'cricket').toLowerCase()} yet.`}
             </Text>
           </View>
-        ) : <FeedSkeleton DS={DS} />}
+        )}
       />
 
       <CommentsSheet post={activePost} onClose={() => setActivePost(null)} onAdd={addComment} />
