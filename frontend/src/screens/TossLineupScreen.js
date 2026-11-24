@@ -1,59 +1,102 @@
-import React, { useState, useEffect, useMemo, useRef, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, TextInput, Animated, Easing } from 'react-native';
+import React, { useState, useEffect, useMemo, useRef, useLayoutEffect, useCallback } from 'react';
+import { View, StyleSheet, ScrollView, Animated, Easing, Pressable, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
-import { Spacing, Radius } from '../theme';
+import { useFocusEffect } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
+import { radius, space } from '../theme/tokens';
 import { haptic } from '../utils/haptics';
 import { sortSquad, roleRank, ROLE_RANK, roleLabel } from '../utils/squadOrder';
+import { fitTeamName } from '../utils/names';
+import useReducedMotion from '../utils/useReducedMotion';
 import legendsApi from '../services/LegendsApi';
-import { useTabBarClearance } from '../components/AutoHideTabBar';
-
 import { showToast } from '../components/Toast';
 import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
+import { AppText, Avatar, Button, SearchBar, Skeleton, Steps } from '../components/ui';
+
 // Max players a side can pick. Local/tennis-ball games often run more than a
-// standard XI, so we allow up to a 15-strong squad (matches the "/15" hero).
+// standard XI, so we allow up to a 15-strong squad.
 const MAX_XI = 15;
 
-/* ─── Kinetic Athlete Design Tokens ───────────────────────── */
-const makeK = (c) => ({
-  bg:           c.bg,
-  surfaceLow:   c.surfaceLow,
-  surfaceHigh:  c.surfaceHigh,
-  surfaceTop:   c.surfaceHighest,
-  lime:         c.lime,
-  limeDark:     c.limeDark,
-  onLime:       c.onLime,
-  blue:         c.blueDeep,
-  onBlue:       c.onBlue,
-  textPrimary:  c.textPrimary,
-  textVariant:  c.textVariant,
-  textMuted:    c.textMuted,
-  red:          c.live,
-  border:       c.surfaceHighest,
-  borderLight:  c.border,
-});
+/* ─── Choice — one of two big answers (toss winner, bat/bowl, on/off) ──
+   A chip stretched to share the row, with room for a long team name on two
+   lines rather than cutting it. Selected reads the same as a selected Chip. */
+function Choice({ label, icon, selected, onPress }) {
+  const DS = useTheme().colors;
+  const sun = DS.mode === 'sunlight';
+  const fg = selected ? (sun ? DS.textPrimary : DS.lime) : DS.textSecondary;
+  return (
+    <Pressable
+      onPress={() => { haptic.tick?.(); onPress(); }}
+      accessibilityRole="radio" accessibilityState={{ checked: !!selected }} accessibilityLabel={label}
+      style={({ pressed }) => [{
+        flex: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm,
+        paddingHorizontal: space.md, paddingVertical: space.sm, borderRadius: radius.md,
+        backgroundColor: selected ? (sun ? DS.surface : DS.tintAccentStrong) : DS.surfaceHigh,
+        borderWidth: selected ? (sun ? 2 : 1.5) : (sun ? 1.5 : 0),
+        borderColor: selected ? (sun ? DS.lime : DS.borderAccent) : DS.border,
+        opacity: pressed ? 0.8 : 1,
+      }]}>
+      {!!icon && <Icon name={icon} size={18} color={fg} />}
+      <AppText variant="subhead" weight={selected ? '800' : '600'} color={fg} numberOfLines={2}
+        style={{ textAlign: 'center', flexShrink: 1 }}>{label}</AppText>
+      {selected && <Icon name="check-circle" size={16} color={fg} />}
+    </Pressable>
+  );
+}
+
+/** A section's heading: an accent icon and a quiet label. */
+function SectionTitle({ icon, children }) {
+  const DS = useTheme().colors;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.sm }}>
+      <Icon name={icon} size={16} color={DS.lime} />
+      <AppText variant="micro" tone="muted" weight="800" upper>{children}</AppText>
+    </View>
+  );
+}
+
+/** C / WK on a picked player's row: a small pill, filled when it's theirs. */
+function JobPill({ label, on, onPress, accessibilityLabel }) {
+  const DS = useTheme().colors;
+  return (
+    <Pressable onPress={() => { haptic.tick?.(); onPress(); }} hitSlop={8}
+      accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={accessibilityLabel}
+      style={({ pressed }) => ({
+        minWidth: 40, height: 32, paddingHorizontal: space.sm, borderRadius: radius.full,
+        alignItems: 'center', justifyContent: 'center',
+        backgroundColor: on ? DS.lime : DS.surfaceHigh, opacity: pressed ? 0.75 : 1,
+      })}>
+      <AppText variant="micro" weight="800" color={on ? DS.onLime : DS.textMuted} maxFontSizeMultiplier={1.2}>{label}</AppText>
+    </Pressable>
+  );
+}
 
 /* ─── PlayerList ─────────────────────────────────────────────
-   Shows players for one team. Green tick = available today.
-   XI box = selected in playing eleven.
+   One team's squad. A tick = in the XI; C and WK sit on picked rows.
 ────────────────────────────────────────────────────────────── */
-function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailable, lead, setLead }) {
+function PlayerList({ teamId, teamName, xi, setXI, lead, setLead, refresh, onAddPlayers, onSearchFocus }) {
   const c = useTheme().colors;
-  const K = useMemo(() => makeK(c), [c]);
-  const s = useMemo(() => makeS(K), [K]);
+  const s = useMemo(() => makeS(c), [c]);
   const [players, setPlayers] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState('loading');   // loading | failed | ready
   const [searchQuery, setSearchQuery] = useState('');
+  const searchRef = useRef(null);
+  // Rows already on screen stay there when a refetch fails.
+  const shown = useRef(0);
+  shown.current = players.length;
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    const failed = () => setState(shown.current ? 'ready' : 'failed');
     legendsApi.getTeam(teamId).then(res => {
+      if (!res?.success) return failed();
       // Captain, vice, keepers, batters, all-rounders, bowlers — the order this
       // squad appears in everywhere else. It also means the auto-selected XI
       // below takes the top eleven of a sensible order rather than whatever the
       // database returned first.
-      const list = sortSquad(res.success && Array.isArray(res.data?.players)
-        ? res.data.players : []);
+      const list = sortSquad(Array.isArray(res.data?.players) ? res.data.players : []);
       setPlayers(list);
       // Auto-select the full squad (up to the max) ONLY the first time this team is
       // opened — i.e. when its XI is still empty. This component remounts on every
@@ -62,7 +105,7 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
       // deselected players reappeared in the saved squad, the scorecard, and the
       // live-scoring batter/bowler pickers.
       const picked = list.slice(0, MAX_XI);
-      setXI(prev => prev.length ? prev : picked.map(p => ({ id: p.id, name: p.name, role: p.role, jerseyNumber: p.jerseyNumber })));
+      setXI(prev => prev.length ? prev : picked.map(p => ({ id: p.id, name: p.name, role: p.role, jerseyNumber: p.jerseyNumber, battingStyle: p.battingStyle })));
       // Suggest, don't interrogate. The club already knows who captains it, and
       // a player whose role says "Wicket Keeper" is almost always the one
       // keeping — so the usual job here is to confirm two answers, not find
@@ -76,9 +119,13 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
           keeperId: picked.find((p) => roleRank(p.role) === ROLE_RANK.keeper)?.id || null,
         };
       });
-      setLoading(false);
-    });
+      setState('ready');
+    }).catch(failed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [teamId]);
+
+  // Again when the screen comes back from adding players (`refresh`).
+  useEffect(() => { load(); }, [load, refresh]);
 
   const toggleXI = (player) => {
     setXI(prev => {
@@ -94,7 +141,7 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
         }));
         return prev.filter(p => p.id !== player.id);
       }
-      if (prev.length >= MAX_XI) { showToast(`You can pick up to ${MAX_XI} players. Deselect one first.`, 'error', 3400, { title: 'Squad Full' }); return prev; }
+      if (prev.length >= MAX_XI) { showToast(`You can pick up to ${MAX_XI} players. Drop one first.`, 'error', 3400, { title: 'Squad full' }); return prev; }
       // battingStyle rides along for the wagon wheel: it is the only thing that
       // tells a left-hander's cover drive from a right-hander's pull, and without
       // it every batter is drawn as a right-hander.
@@ -112,123 +159,97 @@ function PlayerList({ teamId, teamName, color, xi, setXI, available, setAvailabl
     return next;
   });
 
-  if (loading) return (
-    <View style={s.loaderRow}>
-      <ActivityIndicator size="small" color={K.lime} />
-      <Text style={s.loaderText}>Loading players...</Text>
-    </View>
+  if (state === 'loading' && !players.length) return <Skeleton.List rows={5} />;
+
+  if (state === 'failed') return (
+    <EmptyState compact icon="cloud-off-outline" title="Couldn't load the squad"
+      subtitle="Check your connection and try again."
+      action={{ label: 'Try again', onPress: () => { setState('loading'); load(); } }} />
   );
 
   if (players.length === 0) return (
-    <View style={s.emptyBox}>
-      <Icon name="account-group-outline" size={32} color={K.textMuted} />
-      <Text style={s.emptyText}>No players added yet</Text>
-      <Text style={s.emptyHint}>Add players via Team Management</Text>
-    </View>
+    <EmptyState compact icon="account-group-outline" title="No players in this squad yet"
+      subtitle="Add them, then come back here to pick the XI."
+      action={{ label: 'Add players', onPress: onAddPlayers }} />
   );
 
-  const filteredPlayers = players.filter(p => (p.name || '').toLowerCase().includes(searchQuery.toLowerCase()));
+  const q = searchQuery.trim().toLowerCase();
+  const filteredPlayers = players.filter(p => (p.name || '').toLowerCase().includes(q));
   const nameOf = (id) => xi.find((p) => p.id === id)?.name || null;
 
   return (
     <View>
-      {/* Hero Banner */}
-      <View style={s.heroContainer}>
-        <View style={s.heroContent}>
-          <View style={{ flex: 1 }}>
-            <Text style={s.heroTeamName}>{teamName.toUpperCase()}</Text>
-            <Text style={s.heroSubtitle}>PRIMARY SQUAD</Text>
+      {/* The side, how many are picked, and where the two jobs sit — so both
+          answers are visible without scrolling the list for the badges. */}
+      <View style={s.hero}>
+        <View style={s.heroTop}>
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <AppText variant="headline" numberOfLines={2}>{teamName}</AppText>
+            <AppText variant="footnote" tone="muted">Tap a player to add or drop them</AppText>
           </View>
-          <View style={s.heroStats}>
-            <Text style={s.heroCount}>{xi.length}/{MAX_XI}</Text>
-            <Text style={s.heroCountLabel}>PLAYERS PICKED</Text>
+          <View style={{ alignItems: 'flex-end' }}>
+            <AppText variant="title2" tabular>
+              {xi.length}<AppText variant="subhead" tone="muted">/{MAX_XI}</AppText>
+            </AppText>
+            <AppText variant="micro" tone="muted" upper>picked</AppText>
           </View>
         </View>
-        {/* Says where the two jobs currently sit, so the scorer can see both
-            answers without scrolling the list to look for the badges. */}
         <View style={s.leadRow}>
-          <Text style={s.leadItem} numberOfLines={1}>
-            <Text style={s.leadKey}>C </Text>
-            {nameOf(lead.captainId) || <Text style={s.leadNone}>not set</Text>}
-          </Text>
-          <Text style={s.leadItem} numberOfLines={1}>
-            <Text style={s.leadKey}>WK </Text>
-            {nameOf(lead.keeperId) || <Text style={s.leadNone}>not set</Text>}
-          </Text>
+          {[['C', lead.captainId, 'Captain'], ['WK', lead.keeperId, 'Wicketkeeper']].map(([key, id, job]) => (
+            <View key={key} style={s.leadItem} accessible accessibilityLabel={`${job}: ${nameOf(id) || 'not set'}`}>
+              <AppText variant="micro" weight="800" tone="accent">{key}</AppText>
+              <AppText variant="footnote" weight="700" tone={nameOf(id) ? 'primary' : 'muted'} numberOfLines={1} style={{ flex: 1 }}>
+                {nameOf(id) || 'not set'}
+              </AppText>
+            </View>
+          ))}
         </View>
       </View>
 
-      {/* Search Bar */}
-      <View style={s.searchContainer}>
-        <Icon name="magnify" size={20} color={K.textMuted} style={s.searchIcon} />
-        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
-          style={s.searchInput}
-          placeholder="Find player..."
-          placeholderTextColor={K.textMuted}
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-        />
+      <View ref={searchRef} collapsable={false} style={{ marginBottom: space.md }}>
+        <SearchBar value={searchQuery} onChangeText={setSearchQuery} placeholder="Find a player"
+          onFocus={() => onSearchFocus?.(searchRef.current)} />
       </View>
 
-      {/* Player List */}
+      {!filteredPlayers.length && (
+        <AppText variant="footnote" tone="muted" style={s.noMatch}>No player matches "{searchQuery.trim()}"</AppText>
+      )}
+
       {filteredPlayers.map(p => {
         const inXI = xi.some(x => x.id === p.id);
-
-        const initial = (p.name || '?').charAt(0).toUpperCase();
         // The shirt number beside the role, so picking an XI shows the same
         // identifiers the scorecard will print — including the same fold, so a
-        // "Wicket Keeper" here is the "Wicketkeeper" the scorecard shows. No
-        // "PLAYER" fallback: that was the field's old default and names nobody.
-        const role = [p.jerseyNumber != null ? `#${p.jerseyNumber}` : null,
-                      roleLabel(p.role, 'cricket')?.toUpperCase()]
+        // "Wicket Keeper" here is the "Wicketkeeper" the scorecard shows.
+        const role = [p.jerseyNumber != null ? `#${p.jerseyNumber}` : null, roleLabel(p.role, 'cricket')]
           .filter(Boolean).join(' · ');
-
-        if (inXI) {
-          const isCap = lead.captainId === p.id;
-          const isWk  = lead.keeperId === p.id;
-          return (
-            <TouchableOpacity key={p.id} style={s.playerCardSelected} onPress={() => toggleXI(p)} activeOpacity={0.8}>
-              <View style={[s.pAvatar, { backgroundColor: color + '26' }]}>
-                <Text style={s.pAvatarText}>{initial}</Text>
-              </View>
-              <View style={s.pInfo}>
-                <Text style={s.pName} numberOfLines={1}>{p.name}</Text>
-                <Text style={s.pRole}>{role}</Text>
-              </View>
-              {/* Marked on the card itself rather than behind a picker: this is
-                  the one screen where both XIs are on display and the scorer
-                  already has a finger on the list. Nested touchables don't
-                  bubble in RN, so tapping C can't drop the player from the XI. */}
-              <TouchableOpacity style={s.jobToggle} onPress={() => assign('captainId', p.id)}
-                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                accessibilityRole="radio" accessibilityState={{ checked: isCap }}
-                accessibilityLabel={`${isCap ? 'Remove' : 'Make'} ${p.name} captain`}>
-                <Icon name={isCap ? "check-circle" : "circle-outline"} size={16} color={isCap ? K.lime : K.textMuted} />
-                <Text style={[s.jobToggleTxt, isCap && s.jobToggleTxtOn]}>C</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.jobToggle} onPress={() => assign('keeperId', p.id)}
-                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
-                accessibilityRole="radio" accessibilityState={{ checked: isWk }}
-                accessibilityLabel={`${isWk ? 'Remove' : 'Make'} ${p.name} wicketkeeper`}>
-                <Icon name={isWk ? "check-circle" : "circle-outline"} size={16} color={isWk ? K.lime : K.textMuted} />
-                <Text style={[s.jobToggleTxt, isWk && s.jobToggleTxtOn]}>WK</Text>
-              </TouchableOpacity>
-              <View style={s.pCheck}><Icon name="check" size={15} color={K.onLime} /></View>
-            </TouchableOpacity>
-          );
-        }
-
+        const isCap = lead.captainId === p.id;
+        const isWk  = lead.keeperId === p.id;
         return (
-          <TouchableOpacity key={p.id} style={s.playerCardUnselected} onPress={() => toggleXI(p)} activeOpacity={0.7}>
-            <View style={s.pAvatarDim}>
-              <Text style={s.pAvatarTextDim}>{initial}</Text>
-            </View>
-            <View style={s.pInfo}>
-              <Text style={s.pNameDim} numberOfLines={1}>{p.name}</Text>
-              <Text style={s.pRole}>{role}</Text>
-            </View>
-            <View style={s.pAdd}><Icon name="plus" size={17} color={K.textMuted} /></View>
-          </TouchableOpacity>
+          <View key={p.id} style={[s.row, inXI && s.rowOn]}>
+            {/* The pick itself. C and WK sit BESIDE it, not inside: a touchable
+                is one screen-reader element, so pills nested in the row were
+                unreachable with VoiceOver. */}
+            <Pressable style={({ pressed }) => [s.rowMain, pressed && { opacity: 0.75 }]} onPress={() => toggleXI(p)}
+              accessibilityRole="checkbox" accessibilityState={{ checked: inXI }}
+              accessibilityLabel={[p.name, role].filter(Boolean).join(', ')}>
+              <View style={[s.tick, inXI && s.tickOn]}>
+                {inXI && <Icon name="check" size={16} color={c.onLime} />}
+              </View>
+              <Avatar name={p.name} uri={p.avatarUrl || p.user?.avatarUrl} size={36} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <AppText variant="subhead" weight={inXI ? '800' : '600'} tone={inXI ? 'primary' : 'secondary'} numberOfLines={2}>{p.name}</AppText>
+                {!!role && <AppText variant="micro" tone="muted" numberOfLines={1}>{role}</AppText>}
+              </View>
+            </Pressable>
+            {inXI && (
+              <View style={s.jobs}>
+                <JobPill label="C" on={isCap} onPress={() => assign('captainId', p.id)}
+                  accessibilityLabel={`${isCap ? 'Remove' : 'Make'} ${p.name} captain`} />
+                <JobPill label="WK" on={isWk} onPress={() => assign('keeperId', p.id)}
+                  accessibilityLabel={`${isWk ? 'Remove' : 'Make'} ${p.name} wicketkeeper`} />
+              </View>
+            )}
+          </View>
         );
       })}
     </View>
@@ -281,11 +302,12 @@ function BatSvg({ face, accent }) {
    The bat spins end-over-end (rotateX) with a real toss arc (up-and-down
    translate + wobble) and lands on FLATS (team 1) or HILLS (team 2). Each
    face carries its own rotateX (back offset 180°) so backfaceVisibility
-   culls correctly on Android — a parent's rotation never hides a child. */
+   culls correctly on Android — a parent's rotation never hides a child.
+   Under Reduce Motion the bat lands straight away: same odds, no spin. */
 function BatFlip({ team1, team2, onResult, winner }) {
   const c = useTheme().colors;
-  const K = useMemo(() => makeK(c), [c]);
-  const s = useMemo(() => makeS(K), [K]);
+  const s = useMemo(() => makeS(c), [c]);
+  const reduced = useReducedMotion();
 
   const drive = useRef(new Animated.Value(0)).current;
   const restDeg = useRef(0);                 // absolute resting rotation, degrees
@@ -315,6 +337,13 @@ function BatFlip({ team1, team2, onResult, winner }) {
     const job = pending.current;
     if (!job) return;
     pending.current = null;
+    const land = () => {
+      restDeg.current = job.target;
+      setFlipping(false);
+      haptic.success();
+      onResult([team1, team2][job.winnerIdx]);
+    };
+    if (reduced) { drive.setValue(1); land(); return; }
     tick.current = setInterval(() => haptic.tick(), 120);
     Animated.timing(drive, {
       toValue: 1,
@@ -323,13 +352,10 @@ function BatFlip({ team1, team2, onResult, winner }) {
       useNativeDriver: true,
     }).start(({ finished }) => {
       clearInterval(tick.current);
-      if (!finished) return;
-      restDeg.current = job.target;
-      setFlipping(false);
-      haptic.success();
-      onResult([team1, team2][job.winnerIdx]);
+      if (finished) land();
     });
     return () => clearInterval(tick.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromTo]);
 
   useEffect(() => () => clearInterval(tick.current), []);
@@ -348,30 +374,23 @@ function BatFlip({ team1, team2, onResult, winner }) {
 
   return (
     <View style={s.coinWrap}>
-      <Animated.View style={[s.batStage, { transform: [{ translateY: lift }, { rotateZ: wobble }] }]}>
+      <Animated.View style={[s.batStage, { transform: [{ translateY: lift }, { rotateZ: wobble }] }]}
+        accessible accessibilityRole="image" accessibilityLabel={`Bat. Flats is ${team1}, hills is ${team2}`}>
         <Animated.View style={[s.batFace, { transform: [{ perspective: 1000 }, { rotateX: frontRotate }] }]}>
-          <BatSvg face="flats" accent={K.lime} />
+          <BatSvg face="flats" accent={c.lime} />
         </Animated.View>
         <Animated.View style={[s.batFace, { transform: [{ perspective: 1000 }, { rotateX: backRotate }] }]}>
-          <BatSvg face="hills" accent={K.blue} />
+          <BatSvg face="hills" accent={c.blueDeep} />
         </Animated.View>
       </Animated.View>
 
-      <Text style={s.coinResult} numberOfLines={1}>
-        {flipping ? 'Spinning the bat…' : winner ? `${winner} won · ${side}` : 'Flip the bat to decide'}
-      </Text>
+      <AppText variant="footnote" weight="700" tone="secondary" numberOfLines={2} style={s.center}
+        accessibilityLiveRegion="polite">
+        {flipping ? 'Spinning the bat…' : winner ? `${winner} won · ${side}` : `Flats: ${team1} · Hills: ${team2}`}
+      </AppText>
 
-      <TouchableOpacity
-        style={[s.flipBtn, flipping && s.flipBtnDisabled]}
-        onPress={flip}
-        disabled={flipping}
-        activeOpacity={0.85}
-      >
-        <Icon name="cricket" size={18} color={flipping ? K.textMuted : K.onLime} />
-        <Text style={[s.flipBtnText, flipping && { color: K.textMuted }]}>
-          {flipping ? 'FLIPPING…' : winner ? 'FLIP AGAIN' : 'FLIP THE BAT'}
-        </Text>
-      </TouchableOpacity>
+      <Button label={flipping ? 'Flipping…' : winner ? 'Flip again' : 'Flip the bat'} icon="cricket"
+        onPress={flip} disabled={flipping} />
     </View>
   );
 }
@@ -379,13 +398,12 @@ function BatFlip({ team1, team2, onResult, winner }) {
 /* ─── TossLineupScreen ─────────────────────────────────────── */
 export default function TossLineupScreen({ route, navigation }) {
   const c = useTheme().colors;
-  const K = useMemo(() => makeK(c), [c]);
-  const s = useMemo(() => makeS(K), [K]);
+  const s = useMemo(() => makeS(c), [c]);
+  const insets = useSafeAreaInsets();
   const { team1, team2, overs, venue, matchType, matchId, team1Id, team2Id, firstInningId, sport } = route.params || {};
 
   useLayoutEffect(() => {
-    // Hide the native header — the in-screen header already has a back button and
-    // title, so this reclaims that whole row and keeps the screen compact.
+    // The in-screen ScreenHeader has the back button and title.
     navigation.setOptions({ headerShown: false });
   }, [navigation]);
   const sportId = sport?.id || 'cricket';
@@ -395,8 +413,6 @@ export default function TossLineupScreen({ route, navigation }) {
   const [activeTeam, setActiveTeam] = useState(0); // 0 = team1, 1 = team2
   const [showFlip, setShowFlip]     = useState(false); // reveal the in-app bat flip (for users without a coin)
 
-  const paddingBottom = useTabBarClearance();
-
   const [team1XI, setTeam1XI]           = useState([]);
   const [team2XI, setTeam2XI]           = useState([]);
   // Who captains and who keeps, per side, for THIS match. Lives up here rather
@@ -405,8 +421,6 @@ export default function TossLineupScreen({ route, navigation }) {
   const NO_LEAD = { captainId: null, viceCaptainId: null, keeperId: null };
   const [team1Lead, setTeam1Lead]       = useState(NO_LEAD);
   const [team2Lead, setTeam2Lead]       = useState(NO_LEAD);
-  const [team1Avail, setTeam1Avail]     = useState({});
-  const [team2Avail, setTeam2Avail]     = useState({});
   const [loading, setLoading]           = useState(false);
   // Ball Intelligence — off unless someone asks for it. Scoring a match is the
   // job; capturing where every ball went is an extra the scorer opts into, per
@@ -415,15 +429,25 @@ export default function TossLineupScreen({ route, navigation }) {
 
   const canProceed = team1XI.length >= 1 && team2XI.length >= 1;
 
-  const autoPickTeam = (allAvail, setXI, teamId) => {
-    legendsApi.getTeam(teamId).then(res => {
-      const list = res.success && Array.isArray(res.data?.players) ? res.data.players : [];
-      const avail = list.filter(p => allAvail[p.id]);
-      // `role` carried through: the manual path has always kept it and this one
-      // dropped it, so an auto-picked XI showed PLAYER against every name.
-      setXI(avail.slice(0, MAX_XI).map(p => ({ id: p.id, name: p.name, role: p.role, jerseyNumber: p.jerseyNumber, battingStyle: p.battingStyle })));
-    });
-  };
+  // "Add players" on an empty squad opens the team; coming back reloads it, so
+  // the new players appear (and are picked) without leaving the toss.
+  const [refresh, setRefresh] = useState(0);
+  const leftForSquad = useRef(false);
+  useFocusEffect(useCallback(() => {
+    if (!leftForSquad.current) return;
+    leftForSquad.current = false;
+    setRefresh((n) => n + 1);
+  }, []));
+
+  // Searching scrolls the search bar to the top, so the matches sit above the
+  // keyboard instead of under it.
+  const scrollRef = useRef(null);
+  const revealSearch = (node) => setTimeout(() => {
+    const scroll = scrollRef.current;
+    const inner = scroll?.getInnerViewNode?.();
+    if (!node?.measureLayout || !inner) return;
+    node.measureLayout(inner, (x, y) => scroll.scrollTo({ y: Math.max(0, y - space.sm), animated: true }), () => {});
+  }, Platform.OS === 'ios' ? 250 : 120);
 
   const onProceed = async () => {
     if (!tossWinner) return showToast('Select who won the toss first.', 'info', 3400, { title: 'Toss' });
@@ -508,485 +532,231 @@ export default function TossLineupScreen({ route, navigation }) {
   const teamIds   = [team1Id, team2Id];
   const teamXIs   = [team1XI, team2XI];
   const setXIs    = [setTeam1XI, setTeam2XI];
-  const teamAvail = [team1Avail, team2Avail];
-  const setAvails = [setTeam1Avail, setTeam2Avail];
   const teamLeads = [team1Lead, team2Lead];
   const setLeads  = [setTeam1Lead, setTeam2Lead];
-  // Two teams distinguished by green accent vs. a neutral — not a second hue
-  // (single-accent system: green is the only brand colour).
-  const teamColor = [K.lime, K.textMuted];
+
+  const addPlayers = () => {
+    leftForSquad.current = true;
+    navigation.navigate('TeamProfile', { teamId: teamIds[activeTeam], initialTab: 'squad' });
+  };
+
+  const meta = [overs ? `${overs} overs` : null, matchType, venue || 'Venue not set'].filter(Boolean).join(' · ');
 
   return (
     <View style={s.root}>
-      {/* ── Header ────────────────────────────────────── */}
-      <ScreenHeader title="Toss & Squad" subtitle="Pick who won the toss and both XIs" />
+      <ScreenHeader title="Toss & XI" subtitle="Who won the toss, and both playing XIs" />
 
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingBottom }}
+        keyboardDismissMode="on-drag"
+        automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
+        contentContainerStyle={s.body}
       >
-        <View style={s.body}>
+        {/* Step 2 of starting a match — the same strip Start match showed. */}
+        {sportId === 'cricket' && <Steps current={1} style={s.steps} />}
 
-          {/* ── Match info banner ─────────────────────── */}
-          <View style={s.matchBanner}>
-            <Text style={s.matchTeams}>{team1} vs {team2}</Text>
-            <Text style={s.matchMeta}>{overs} overs  |  {matchType}  |  {venue || 'TBD'}</Text>
+        {/* ── The match ─────────────────────────────── */}
+        <View style={s.banner}>
+          <AppText variant="headline" numberOfLines={2}>{team1} vs {team2}</AppText>
+          <AppText variant="footnote" tone="muted" numberOfLines={2} style={{ marginTop: space.xxs }}>{meta}</AppText>
+        </View>
+
+        {/* ── Toss winner ───────────────────────────── */}
+        <View style={s.section}>
+          <SectionTitle icon="trophy-outline">Who won the toss?</SectionTitle>
+          {/* Primary path: tap the team that won the real-world toss */}
+          <View style={s.choiceRow} accessibilityRole="radiogroup">
+            {teams.map((t) => (
+              <Choice key={t} label={t} selected={tossWinner === t} onPress={() => setTossWinner(t)} />
+            ))}
           </View>
+          {/* Optional: in-app bat flip for anyone without a coin */}
+          {showFlip ? (
+            <BatFlip team1={team1} team2={team2} winner={tossWinner} onResult={setTossWinner} />
+          ) : (
+            <Button label="No coin? Flip the bat" variant="ghost" size="sm" icon="cricket"
+              onPress={() => setShowFlip(true)} style={{ alignSelf: 'center', marginTop: space.sm }} />
+          )}
+        </View>
 
-          {/* ── Toss Winner ────────────────────────────── */}
-          <View style={s.section}>
-            <View style={s.sectionHeader}>
-              <Icon name="trophy-outline" size={16} color={K.lime} />
-              <Text style={s.sectionTitle}>WHO WON THE TOSS?</Text>
-            </View>
-
-            {/* Primary path: tap the team that won the real-world toss */}
-            <View style={s.chipRow}>
-              {[team1, team2].map(t => (
-                <TouchableOpacity
-                  key={t}
-                  style={[s.chip, tossWinner === t && s.chipActive]}
-                  onPress={() => setTossWinner(t)}
-                >
-                  <Text style={[s.chipText, tossWinner === t && s.chipTextActive]} numberOfLines={1}>{t}</Text>
-                  {tossWinner === t && <Icon name="check-circle" size={15} color={K.bg} />}
-                </TouchableOpacity>
-              ))}
-            </View>
-
-            {/* Optional: in-app bat flip for anyone without a coin */}
-            {showFlip ? (
-              <BatFlip team1={team1} team2={team2} winner={tossWinner} onResult={setTossWinner} />
-            ) : (
-              <TouchableOpacity style={s.flipToggle} onPress={() => setShowFlip(true)} activeOpacity={0.7}>
-                <Icon name="cricket" size={15} color={K.textMuted} />
-                <Text style={s.flipToggleText}>No coin? Flip the bat</Text>
-              </TouchableOpacity>
-            )}
+        {/* ── Decision ──────────────────────────────── */}
+        <View style={s.section}>
+          <SectionTitle icon="swap-horizontal">Elected to</SectionTitle>
+          <View style={s.choiceRow} accessibilityRole="radiogroup">
+            {['Bat', 'Bowl'].map((d) => (
+              <Choice key={d} label={d} icon={d === 'Bat' ? 'cricket' : 'weather-windy'}
+                selected={decision === d} onPress={() => setDecision(d)} />
+            ))}
           </View>
-
-          {/* ── Decision ───────────────────────────────── */}
-          <View style={s.section}>
-            <View style={s.sectionHeader}>
-              <Icon name="swap-horizontal" size={16} color={K.lime} />
-              <Text style={s.sectionTitle}>ELECTED TO</Text>
+          {/* Summary — only once a winner has been recorded */}
+          {tossWinner && (
+            <View style={s.note}>
+              <Icon name="information-outline" size={16} color={c.lime} />
+              <AppText variant="footnote" tone="secondary" style={{ flex: 1 }}>
+                <AppText variant="footnote" weight="800">{tossWinner}</AppText>
+                {' '}won the toss and chose to{' '}
+                <AppText variant="footnote" weight="800" tone="accent">{decision.toLowerCase()}</AppText> first.
+              </AppText>
             </View>
-            <View style={s.chipRow}>
-              {['Bat', 'Bowl'].map(d => (
-                <TouchableOpacity
-                  key={d}
-                  style={[s.chip, decision === d && s.chipActive]}
-                  onPress={() => setDecision(d)}
-                >
-                  <Icon name={d === 'Bat' ? 'cricket' : 'weather-windy'} size={16}
-                    color={decision === d ? K.bg : K.textMuted} />
-                  <Text style={[s.chipText, decision === d && s.chipTextActive]}>{d.toUpperCase()}</Text>
-                  {decision === d && <Icon name="check-circle" size={15} color={K.bg} />}
-                </TouchableOpacity>
-              ))}
-            </View>
+          )}
+        </View>
 
-            {/* Summary pill — only once a winner has been recorded */}
-            {tossWinner && (
-              <View style={s.summaryPill}>
-                <Icon name="information-outline" size={14} color={K.lime} />
-                <Text style={s.summaryText}>
-                  <Text style={{ fontWeight: '800', color: K.textPrimary }}>{tossWinner}</Text>
-                  {' '}won the toss — elected to{' '}
-                  <Text style={{ fontWeight: '800', color: K.lime }}>{decision}</Text> first
-                </Text>
-              </View>
-            )}
+        {/* ── Ball Intelligence (optional) ──────────── */}
+        {/* Offered here because this is the last screen before the first ball,
+            and the decision has to be made once, for this match, by the person
+            who will actually be doing the tapping. */}
+        <View style={s.section}>
+          <SectionTitle icon="chart-scatter-plot">Ball intelligence</SectionTitle>
+          <AppText variant="footnote" tone="muted" style={{ marginBottom: space.md }}>
+            Track shot selection, the wagon wheel and deeper player insights while you score.
+          </AppText>
+          <View style={s.choiceRow} accessibilityRole="radiogroup">
+            <Choice label="Turn on" icon="check-circle-outline" selected={ballIntel} onPress={() => setBallIntel(true)} />
+            <Choice label="Skip" icon="close-circle-outline" selected={!ballIntel} onPress={() => setBallIntel(false)} />
           </View>
-
-          {/* ── Ball Intelligence (optional) ───────────── */}
-          {/* Offered here because this is the last screen before the first ball,
-              and the decision has to be made once, for this match, by the person
-              who will actually be doing the tapping. */}
-          <View style={s.section}>
-            <View style={s.sectionHeader}>
-              <Icon name="chart-scatter-plot" size={16} color={K.lime} />
-              <Text style={s.sectionTitle}>BALL INTELLIGENCE</Text>
-            </View>
-            <Text style={s.biBlurb}>
-              Track shot selection, wagon wheel and advanced player insights during live scoring.
-            </Text>
-            <View style={s.chipRow}>
-              {[
-                { on: true,  label: 'ENABLE',  icon: 'check-circle-outline' },
-                { on: false, label: 'SKIP',    icon: 'close-circle-outline' },
-              ].map((opt) => {
-                const active = ballIntel === opt.on;
-                return (
-                  <TouchableOpacity
-                    key={opt.label}
-                    style={[s.chip, active && s.chipActive]}
-                    onPress={() => setBallIntel(opt.on)}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Icon name={opt.icon} size={16} color={active ? K.bg : K.textMuted} />
-                    <Text style={[s.chipText, active && s.chipTextActive]}>{opt.label}</Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-            {/* Says what it will actually cost them, either way. A scorer deciding
-                this thirty seconds before the first ball deserves the honest
-                version, not marketing. */}
-            <View style={s.summaryPill}>
-              <Icon name={ballIntel ? 'information-outline' : 'flash-outline'} size={14} color={K.lime} />
-              <Text style={s.summaryText}>
-                {ballIntel
-                  ? 'After each ball you\'ll get a quick wagon wheel — one tap, and it\'s skippable on any delivery.'
-                  : 'Scoring stays exactly as it is — no extra taps. You can turn this on later from the scoring screen.'}
-              </Text>
-            </View>
+          {/* Says what it will actually cost them, either way. A scorer deciding
+              this thirty seconds before the first ball deserves the honest
+              version, not marketing. */}
+          <View style={s.note}>
+            <Icon name={ballIntel ? 'information-outline' : 'flash-outline'} size={16} color={c.lime} />
+            <AppText variant="footnote" tone="secondary" style={{ flex: 1 }}>
+              {ballIntel
+                ? 'After each ball you\'ll get a quick wagon wheel: one tap, and you can skip it on any delivery.'
+                : 'Scoring stays exactly as it is, with no extra taps. You can turn this on later from the scoring screen.'}
+            </AppText>
           </View>
+        </View>
 
-          {/* ── Playing XI ────────────────────────────── */}
-          <View style={s.section}>
-            {/* Team tab switcher */}
-            <View style={s.teamTabs}>
-              {teams.map((t, i) => {
-                const active = activeTeam === i;
-                return (
-                  <TouchableOpacity
-                    key={t}
-                    style={[s.teamTab, active && { borderBottomColor: teamColor[i] }]}
-                    onPress={() => setActiveTeam(i)}
-                  >
-                    <View style={[s.teamTabDot, { backgroundColor: active ? teamColor[i] : K.textMuted }]} />
-                    <View style={{ flex: 1 }}>
-                      <Text style={[s.teamTabName, active && { color: K.textPrimary }]} numberOfLines={1}>
-                        {t}
-                      </Text>
-                      <Text style={s.teamTabCount}>
-                        <Text style={{ color: K.lime, fontWeight: '800' }}>{teamXIs[i].length}</Text>
-                        <Text style={{ color: K.textMuted }}>/{MAX_XI} selected</Text>
-                      </Text>
-                    </View>
-                    {teamXIs[i].length >= MAX_XI && (
-                      <Icon name="check-circle" size={16} color={K.lime} />
-                    )}
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Player list for active team */}
+        {/* ── Playing XIs ───────────────────────────── */}
+        <View style={[s.section, s.sectionFlush]}>
+          <View style={s.teamTabs} accessibilityRole="tablist">
+            {teams.map((t, i) => {
+              const active = activeTeam === i;
+              return (
+                <Pressable key={t} style={[s.teamTab, active && s.teamTabOn]} onPress={() => setActiveTeam(i)}
+                  accessibilityRole="tab" accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${t}, ${teamXIs[i].length} of ${MAX_XI} picked`}>
+                  <AppText variant="subhead" weight="800" tone={active ? 'primary' : 'muted'} numberOfLines={2}>{t}</AppText>
+                  <AppText variant="caption" tone="muted" tabular>
+                    <AppText variant="caption" weight="800" tone="accent">{teamXIs[i].length}</AppText>/{MAX_XI} picked
+                  </AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+          <View style={{ padding: space.md }}>
             <PlayerList
               key={activeTeam}
               teamId={teamIds[activeTeam]}
               teamName={teams[activeTeam]}
-              color={teamColor[activeTeam]}
               xi={teamXIs[activeTeam]}
               setXI={setXIs[activeTeam]}
-              available={teamAvail[activeTeam]}
-              setAvailable={setAvails[activeTeam]}
               lead={teamLeads[activeTeam]}
               setLead={setLeads[activeTeam]}
+              refresh={refresh}
+              onAddPlayers={addPlayers}
+              onSearchFocus={revealSearch}
             />
-
-            {/* ── Bottom spacer for button ─────────────── */}
-            <View style={{ height: 80 }} />
           </View>
         </View>
       </ScrollView>
 
-      {/* ── Fixed bottom bar ──────────────────────────── */}
-      <View style={[s.bottomBar, { paddingBottom: Math.max(28, paddingBottom + 12) }]}>
-        <View style={s.selectionInfo}>
-          <Text style={s.selectionLabel}>CURRENT SELECTION</Text>
-          <View style={s.miniAvatarsRow}>
-            {teamXIs[activeTeam].slice(0, 3).map((p, idx) => (
-              <View key={p.id || idx} style={[s.miniAvatar, idx > 0 && { marginLeft: -8 }]}>
-                <Text style={s.miniAvatarText}>{(p.name || '?').charAt(0).toUpperCase()}</Text>
-              </View>
-            ))}
-            {teamXIs[activeTeam].length > 3 && (
-              <View style={[s.miniBadge, { marginLeft: -8 }]}>
-                <Text style={s.miniBadgeText}>+{teamXIs[activeTeam].length - 3}</Text>
-              </View>
-            )}
-          </View>
+      {/* ── Sticky bar: both counts, and the way on ───── */}
+      <View style={[s.bottomBar, { paddingBottom: Math.max(insets.bottom, space.md) }]}>
+        <View style={s.counts} accessible
+          accessibilityLabel={`${team1}: ${team1XI.length} picked. ${team2}: ${team2XI.length} picked.`}>
+          {teams.map((t, i) => (
+            <View key={t} style={s.countRow}>
+              <AppText variant="caption" tone="secondary" numberOfLines={1} style={{ flexShrink: 1 }}>{fitTeamName(t, 14)}</AppText>
+              <AppText variant="caption" weight="800" tabular tone={teamXIs[i].length ? 'accent' : 'muted'}>
+                {teamXIs[i].length}/{MAX_XI}
+              </AppText>
+            </View>
+          ))}
         </View>
-        <TouchableOpacity
-          style={[s.proceedBtn, !canProceed && s.proceedBtnDisabled]}
-          onPress={onProceed}
-          disabled={loading || !canProceed}
-          activeOpacity={0.8}
-        >
-          {loading ? <ActivityIndicator color="#000" /> : (
-            <Text style={[s.proceedBtnText, !canProceed && s.proceedBtnTextDisabled]}>
-              {canProceed ? 'CONFIRM SQUAD' : `SELECT XI (${team1XI.length}+${team2XI.length})`}
-            </Text>
-          )}
-        </TouchableOpacity>
+        <Button label={canProceed ? 'Confirm squads' : 'Pick both XIs'} icon="arrow-right" iconRight
+          loading={loading} disabled={!canProceed} onPress={onProceed} style={{ flex: 1.4 }} />
       </View>
     </View>
   );
 }
 
 /* ─── Styles ───────────────────────────────────────────────── */
-const makeS = (K) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: K.bg },
+const makeS = (c) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: c.bg },
+  body: { paddingHorizontal: space.lg, paddingBottom: space.xxl },
+  steps: { marginTop: space.xs, marginBottom: space.md },
+  center: { textAlign: 'center' },
 
-  /* Header */
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: K.surfaceLow,
-    paddingTop: 48, paddingBottom: 10, paddingHorizontal: Spacing.md,
-    borderBottomWidth: 1, borderBottomColor: K.border,
-  },
-  backBtn: {
-    width: 36, height: 36, borderRadius: 18,
-    backgroundColor: K.surfaceHigh,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  headerBrand: {
-    fontSize: 9, fontWeight: '800', letterSpacing: 2,
-    color: K.lime, marginBottom: 1,
-  },
-  headerTitle: {
-    fontSize: 16, fontWeight: '800', letterSpacing: 0.5,
-    color: K.textPrimary,
+  banner: {
+    backgroundColor: c.surfaceLow, borderRadius: radius.md, padding: space.md,
+    borderLeftWidth: 3, borderLeftColor: c.lime, marginBottom: space.md,
   },
 
-  /* Body */
-  body: { paddingHorizontal: Spacing.md, paddingTop: 10 },
-
-  /* Match banner */
-  matchBanner: {
-    backgroundColor: K.surfaceLow,
-    borderRadius: Radius.md, padding: 10,
-    borderLeftWidth: 3, borderLeftColor: K.lime,
-    marginBottom: 10,
-  },
-  matchTeams: {
-    fontSize: 15, fontWeight: '800', color: K.textPrimary,
-    letterSpacing: 0.3,
-  },
-  matchMeta: {
-    fontSize: 10, color: K.textMuted, marginTop: 3,
-    letterSpacing: 0.5, textTransform: 'uppercase',
-  },
-
-  /* Sections */
   section: {
-    backgroundColor: K.surfaceLow,
-    borderRadius: Radius.lg, overflow: 'hidden',
-    padding: 12, marginBottom: 10,
-    borderWidth: 1, borderColor: K.border,
+    backgroundColor: c.surfaceLow, borderRadius: radius.lg, padding: space.md, marginBottom: space.md,
+    borderWidth: 1, borderColor: c.border,
   },
-  sectionHeader: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    marginBottom: 8,
-  },
-  sectionTitle: {
-    fontSize: 11, fontWeight: '800', letterSpacing: 1.5,
-    color: K.textMuted,
+  sectionFlush: { padding: 0, overflow: 'hidden' },
+  choiceRow: { flexDirection: 'row', gap: space.md },
+  note: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: space.sm, marginTop: space.md,
+    backgroundColor: c.surfaceHigh, borderRadius: radius.sm, padding: space.md,
+    borderLeftWidth: 3, borderLeftColor: c.lime,
   },
 
   /* Bat flip toss */
-  coinWrap: { alignItems: 'center', gap: 12, paddingTop: 6, paddingBottom: 16 },
-  batStage: {
-    width: 230, height: 140, alignItems: 'center', justifyContent: 'center',
-  },
+  coinWrap: { alignItems: 'center', gap: space.md, paddingTop: space.sm, paddingBottom: space.lg },
+  batStage: { width: 230, height: 140, alignItems: 'center', justifyContent: 'center' },
   batFace: {
     position: 'absolute', top: 0, left: 0, width: 230, height: 140,
-    alignItems: 'center', justifyContent: 'center',
-    backfaceVisibility: 'hidden',
+    alignItems: 'center', justifyContent: 'center', backfaceVisibility: 'hidden',
   },
-  coinResult: {
-    fontSize: 13, fontWeight: '700', color: K.textVariant, textAlign: 'center',
-  },
-  flipBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: K.lime, borderRadius: Radius.md,
-    paddingHorizontal: 22, paddingVertical: 11, elevation: 2,
-  },
-  flipBtnDisabled: { backgroundColor: K.surfaceHigh, elevation: 0 },
-  flipBtnText: { fontSize: 13, fontWeight: '900', letterSpacing: 1, color: K.onLime },
-  flipToggle: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    marginTop: 12, paddingVertical: 6,
-  },
-  flipToggleText: {
-    fontSize: 12, fontWeight: '700', color: K.textMuted, letterSpacing: 0.3,
-    textDecorationLine: 'underline',
-  },
-
-  /* Chips */
-  chipRow: { flexDirection: 'row', gap: 10 },
-  chip: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    borderWidth: 1.5, borderColor: K.border, borderRadius: Radius.md,
-    paddingVertical: 11, paddingHorizontal: 10,
-    backgroundColor: K.surfaceHigh,
-  },
-  chipActive: {
-    backgroundColor: K.lime, borderColor: K.lime,
-  },
-  chipText: {
-    fontSize: 13, fontWeight: '700', color: K.textVariant,
-  },
-  chipTextActive: {
-    color: K.bg,
-  },
-
-  biBlurb: { fontSize: 12, color: K.textMuted, lineHeight: 17, marginBottom: 10 },
-
-  /* Summary */
-  summaryPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10,
-    backgroundColor: K.surfaceHigh, borderRadius: Radius.sm,
-    paddingHorizontal: 12, paddingVertical: 9,
-    borderLeftWidth: 3, borderLeftColor: K.lime,
-  },
-  summaryText: { flex: 1, fontSize: 12, color: K.textVariant, lineHeight: 18 },
 
   /* Team tabs */
-  teamTabs: {
-    flexDirection: 'row',
-    marginHorizontal: -Spacing.md, marginTop: -Spacing.md,
-    borderBottomWidth: 1, borderBottomColor: K.border,
-    marginBottom: 16,
-  },
+  teamTabs: { flexDirection: 'row', borderBottomWidth: 1, borderBottomColor: c.border },
   teamTab: {
-    flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8,
-    paddingHorizontal: Spacing.md, paddingVertical: 10,
+    flex: 1, minHeight: 56, justifyContent: 'center', gap: space.xxs,
+    paddingHorizontal: space.md, paddingVertical: space.sm,
     borderBottomWidth: 3, borderBottomColor: 'transparent',
   },
-  teamTabDot: { width: 10, height: 10, borderRadius: 5 },
-  teamTabName: {
-    fontSize: 13, fontWeight: '700', color: K.textMuted,
-  },
-  teamTabCount: { fontSize: 11, marginTop: 1 },
+  teamTabOn: { borderBottomColor: c.lime },
 
-  /* Active team display */
-  activeTeamName: {
-    fontSize: 22, fontWeight: '900', color: K.textPrimary,
-    letterSpacing: 0.5, textTransform: 'uppercase',
+  /* The side's header */
+  hero: { backgroundColor: c.surfaceHigh, borderRadius: radius.md, padding: space.md, marginBottom: space.md },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  leadRow: {
+    flexDirection: 'row', gap: space.lg, marginTop: space.md, paddingTop: space.sm,
+    borderTopWidth: 1, borderTopColor: c.border,
   },
-  primarySquadLabel: {
-    fontSize: 10, fontWeight: '700', letterSpacing: 1.5,
-    color: K.textMuted, marginTop: 2, marginBottom: 14,
-  },
-
-  /* Legend */
-  legendRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    marginBottom: 10, paddingBottom: 10,
-    borderBottomWidth: 1, borderBottomColor: K.border,
-  },
-  legendText: { fontSize: 11, color: K.textMuted },
-  legendDivider: { width: 1, height: 12, backgroundColor: K.border, marginHorizontal: 4 },
-  autoBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    borderWidth: 1.5, borderColor: K.lime + '55', borderRadius: Radius.full,
-    paddingHorizontal: 10, paddingVertical: 5,
-    backgroundColor: K.lime + '11',
-  },
-  autoBtnText: { fontSize: 11, fontWeight: '700', color: K.lime },
+  leadItem: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.xs + 2 },
+  noMatch: { textAlign: 'center', paddingVertical: space.lg },
 
   /* Player rows */
-
-  /* Squad Selection New Styles */
-  heroContainer: {
-    backgroundColor: K.surfaceLow, borderRadius: Radius.lg, padding: 12,
-    marginBottom: 10, overflow: 'hidden', position: 'relative'
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.md, marginBottom: space.sm,
+    backgroundColor: c.surfaceHigh, borderRadius: radius.md, borderWidth: 1, borderColor: c.border,
   },
-  heroContent: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heroTeamName: { fontSize: 18, fontWeight: '900', color: K.textPrimary, fontStyle: 'italic', letterSpacing: 0.5 },
-  heroSubtitle: { fontSize: 10, fontWeight: '800', color: K.lime, letterSpacing: 2, marginTop: 2 },
-  heroStats: { alignItems: 'flex-end' },
-  heroCount: { fontSize: 20, fontWeight: '900', color: K.textPrimary },
-  heroCountLabel: { fontSize: 9, fontWeight: '700', color: K.blue, letterSpacing: 1, marginTop: 1 },
-
-  searchContainer: {
-    flexDirection: 'row', alignItems: 'center', backgroundColor: K.surfaceHigh,
-    borderRadius: Radius.md, paddingHorizontal: 12, marginBottom: 10,
-    borderWidth: 1, borderColor: K.border
+  rowOn: { backgroundColor: c.tintAccent, borderColor: c.borderAccent },
+  rowMain: {
+    flex: 1, minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: space.md,
+    paddingVertical: space.sm, paddingLeft: space.md,
   },
-  searchIcon: { marginRight: 8 },
-  searchInput: { flex: 1, height: 40, color: K.textPrimary, fontSize: 14 },
-  filterBtn: {
-    width: 36, height: 36, borderRadius: Radius.sm, backgroundColor: K.surfaceTop,
-    borderWidth: 1, borderColor: K.border,
-    alignItems: 'center', justifyContent: 'center', marginLeft: 8
+  tick: {
+    width: 24, height: 24, borderRadius: radius.sm, borderWidth: 1.5, borderColor: c.textMuted,
+    alignItems: 'center', justifyContent: 'center',
   },
+  tickOn: { backgroundColor: c.lime, borderColor: c.lime },
+  jobs: { flexDirection: 'row', gap: space.sm },
 
-  // Player rows — light + dark text so names stay readable (the old solid-blue
-  // selected card washed the text out). Selected = lime-tinted with a check.
-  playerCardSelected: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: K.lime + '14', borderWidth: 1.5, borderColor: K.lime,
-    borderRadius: Radius.md, paddingVertical: 9, paddingHorizontal: 12, marginBottom: 8,
-  },
-  playerCardUnselected: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: K.surfaceHigh, borderWidth: 1, borderColor: K.border,
-    borderRadius: Radius.md, paddingVertical: 9, paddingHorizontal: 12, marginBottom: 8,
-  },
-  pAvatar: { width: 38, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  pAvatarText: { fontSize: 16, fontWeight: '900', color: K.textPrimary },
-  pAvatarDim: { width: 38, height: 38, borderRadius: 10, backgroundColor: K.surfaceTop, alignItems: 'center', justifyContent: 'center' },
-  pAvatarTextDim: { fontSize: 16, fontWeight: '900', color: K.textMuted },
-  pInfo: { flex: 1 },
-  pName: { fontSize: 14, fontWeight: '800', color: K.textPrimary },
-  pNameDim: { fontSize: 14, fontWeight: '700', color: K.textVariant },
-  pRole: { fontSize: 10, fontWeight: '600', color: K.textMuted, marginTop: 1, letterSpacing: 0.5 },
-  // Who leads / who keeps
-  leadRow: { flexDirection: 'row', gap: 14, marginTop: 10, paddingTop: 9, borderTopWidth: 1, borderTopColor: K.borderLight },
-  leadItem: { flex: 1, fontSize: 11.5, fontWeight: '700', color: K.textPrimary },
-  leadKey: { fontSize: 10, fontWeight: '900', color: K.lime, letterSpacing: 0.6 },
-  leadNone: { fontWeight: '600', color: K.textMuted },
-
-  jobToggle: {
-    flexDirection: 'row', alignItems: 'center', marginRight: 12,
-  },
-  jobToggleTxt: { fontSize: 11, fontWeight: '700', color: K.textMuted, marginLeft: 4 },
-  jobToggleTxtOn: { color: K.lime },
-
-  pCheck: { width: 26, height: 26, borderRadius: 13, backgroundColor: K.lime, alignItems: 'center', justifyContent: 'center' },
-  pAdd: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.5, borderColor: K.textMuted, alignItems: 'center', justifyContent: 'center' },
-
-  loaderRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 24, justifyContent: 'center' },
-  loaderText: { fontSize: 13, color: K.textMuted },
-  emptyBox: { alignItems: 'center', paddingVertical: 32, gap: 6 },
-  emptyText: { fontSize: 14, fontWeight: '600', color: K.textVariant },
-  emptyHint: { fontSize: 12, color: K.textMuted },
-
-  selectionInfo: { flex: 1 },
-  selectionLabel: { fontSize: 10, fontWeight: '800', color: K.lime, letterSpacing: 1, marginBottom: 6 },
-  miniAvatarsRow: { flexDirection: 'row', alignItems: 'center' },
-  miniAvatar: { width: 24, height: 24, borderRadius: 12, backgroundColor: K.blue, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: K.surfaceLow },
-  miniAvatarText: { fontSize: 10, fontWeight: '700', color: K.textPrimary },
-  miniBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: K.blue, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: K.surfaceLow },
-  miniBadgeText: { fontSize: 10, fontWeight: '700', color: K.textPrimary },
-
+  /* Sticky bar */
   bottomBar: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: K.surfaceLow,
-    paddingHorizontal: Spacing.md, paddingVertical: 12,
-    paddingBottom: 28,
-    borderTopWidth: 1, borderTopColor: K.border,
-    gap: 12,
+    flexDirection: 'row', alignItems: 'center', gap: space.md,
+    backgroundColor: c.surfaceLow, paddingHorizontal: space.lg, paddingTop: space.md,
+    borderTopWidth: 1, borderTopColor: c.border,
   },
-
-  proceedBtn: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: K.lime, borderRadius: Radius.md,
-    paddingVertical: 14, elevation: 2,
-  },
-  // Solid muted surface (not a whole-button opacity fade, which washed the
-  // label out to near-unreadable) so the "SELECT XI (n+n)" hint stays legible.
-  proceedBtnDisabled: { backgroundColor: K.surfaceHigh, elevation: 0, borderWidth: 1, borderColor: K.border },
-  proceedBtnText: {
-    fontSize: 14, fontWeight: '900', color: K.bg,
-    letterSpacing: 0.5,
-  },
-  proceedBtnTextDisabled: { color: K.textPrimary },
+  counts: { flex: 1, gap: space.xxs },
+  countRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
 });

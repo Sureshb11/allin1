@@ -330,6 +330,31 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   so no match was made.
 - **Still on the older create kit:** the drawer frame (`DrawerHeader`, `PrimaryButton`, `StickyFooter`). It's
   shared with Create Tournament, Ground and Post, so it moves for all four together.
+
+**24 Nov 2026 — Toss & XI** (`screens/TossLineupScreen.js`, step 2 of starting a match):
+- **The step strip** carries on from Start match, with Create ticked and Toss current.
+- **The toss, bat/bowl and ball-intelligence answers are wide choice buttons.** Selected looks like a selected
+  `Chip`. Long team names take two lines, and each button is a radio for VoiceOver.
+- **Squad rows:**
+  - Tick box, `Avatar`, the name on up to two lines, then shirt number and role.
+  - C and WK are pills beside the row, not inside it. Nested in the row's touchable, they couldn't be reached
+    with a screen reader.
+  - Picked rows are tinted with an accent border.
+- **The side's header** shows the team, "n/15 picked", and who's captain and keeper.
+- **Search:** `SearchBar` now. Focusing it scrolls it to the top, so matches sit above the keyboard. The scroll
+  view also adds the keyboard's height and dismisses it on drag.
+- **Loading** shows placeholder rows, not a spinner. A failed load says "Couldn't load the squad" with Try again;
+  it used to say "No players added yet". An empty squad offers **Add players**, which opens the team and reloads
+  the list on the way back.
+- **The sticky bar** shows both sides' counts (green once a side has players) beside **Confirm squads**. It was
+  three initials and "+12" for whichever tab was open.
+- **The bat flip** lands at once under Reduce Motion, and the result is announced. FLIP THE BAT is a `Button`.
+- **Fixed sizes:** no text under 11pt (there were 10 uses) and no raw font sizes. The only hex colours left are
+  the bat drawing's wood tones, which are art.
+- **Unchanged:** the toss submit, the XI and captain/keeper rules, auto-picking the first 15, and the hand-off to
+  scoring.
+- **Checked in the simulator:** on a real upcoming match, without confirming, so nothing was saved.
+- **Openers, step 3,** is inside Scoring. Its strip comes with the Scoring pass, after the file is split.
 ---
 
 ## 6. Screen by screen
