@@ -1,6 +1,6 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, TextInput, ScrollView, ActivityIndicator, Pressable, KeyboardAvoidingView, Platform, Animated } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { registerForPush } from '../services/push';
@@ -9,447 +9,180 @@ import BrandLogo from '../components/BrandLogo';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 
 import { showToast } from '../components/Toast';
+import { AppText, Button } from '../components/ui';
+import { radius, space } from '../theme/tokens';
+import OtpInput from '../components/OtpInput';
+const CODE_LENGTH = 4;
+const FIRST_WAIT = 60;   // seconds before the first resend
+const RESEND_WAIT = 120; // and after each resend
+
 const MobileVerificationScreen = ({ route, navigation }) => {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
-  const [otp, setOtp] = useState(['', '', '', '']);
-  const [timer, setTimer] = useState(60);
-  const [canResend, setCanResend] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [successAnim, setSuccessAnim] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const checkScale = useRef(new Animated.Value(0)).current;
-
-  const inputRefs = useRef([]);
   const { phoneNumber, countryCode } = route.params || {};
 
+  // ONE input holds the whole code; the four boxes only draw it. Four separate
+  // one-character fields can't take a pasted code or the keyboard's "From
+  // Messages" suggestion — iOS fills the focused field, which held one digit.
+  const [code, setCode] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const [timer, setTimer] = useState(FIRST_WAIT);
+  const inputRef = useRef(null);
+  const [shakeKey, setShakeKey] = useState(0);
+
+  // One countdown, driven by the value itself (it was two copies of the same
+  // setInterval, one per path).
   useEffect(() => {
-    const countdown = setInterval(() => {
-      setTimer((prev) => {
-        if (prev <= 1) {
-          setCanResend(true);
-          clearInterval(countdown);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    if (timer <= 0) return undefined;
+    const t = setTimeout(() => setTimer((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [timer]);
+  const canResend = timer === 0 && !loading;
 
-    return () => clearInterval(countdown);
-  }, []);
+  const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-  const focusInput = (index) => {
-    const idx = index !== undefined ? index : activeIndex;
-    const target = inputRefs.current[idx] || inputRefs.current[0];
-    if (target) {
-      target.blur();
-      setTimeout(() => target.focus(), 50);
-    }
+  const wrongCode = (msg) => {
+    setError(msg);
+    setCode('');
+    setShakeKey((k) => k + 1); // OtpInput shakes and buzzes
   };
 
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const handleOtpChange = (value, index) => {
-    const cleanValue = value.replace(/\D/g, '');
-    const newOtp = [...otp];
-    newOtp[index] = cleanValue;
-    setOtp(newOtp);
-
-    // Auto-advance to next input box
-    if (cleanValue && index < 3) {
-      inputRefs.current[index + 1]?.focus();
-      setActiveIndex(index + 1);
-    }
-  };
-
-  const handleKeyPress = (e, index) => {
-    if (e.nativeEvent.key === 'Backspace' && !otp[index] && index > 0) {
-      inputRefs.current[index - 1]?.focus();
-      setActiveIndex(index - 1);
-    }
-  };
-
-  const getOtpString = () => otp.join('');
-
-  const handleVerifyOtp = async () => {
-    haptic.tick();
-    const otpString = getOtpString();
-    if (otpString.length < 4) {
-      showToast('Please enter the complete 4-digit verification code', 'error');
-      return;
-    }
-
+  const verify = async (value = code) => {
+    if (loading || verified) return;
+    if (value.length < CODE_LENGTH) { setError(`Enter all ${CODE_LENGTH} digits`); return; }
     if (!phoneNumber) {
-      showToast('Missing phone number. Please go back and try again.', 'error');
+      showToast('Go back and enter your number again.', 'error', 4000, { title: 'Missing phone number' });
       return;
     }
     setLoading(true);
     try {
       const cleaned = String(phoneNumber).replace(/\s/g, '');
-      const res = await legendsApi.verifyOtp(cleaned, otpString, countryCode);
+      const res = await legendsApi.verifyOtp(cleaned, value, countryCode);
       if (res.success) {
         haptic.success();
-        setSuccessAnim(true);
-        Animated.spring(checkScale, { toValue: 1, friction: 5, tension: 100, useNativeDriver: true }).start();
+        setVerified(true);
         setTimeout(() => {
           registerForPush();
           navigation.replace('SportPicker');
-        }, 1200);
+        }, 700);
       } else {
-        showToast(res.error || 'Please check and enter the correct verification code', 'error', 3400, { title: 'Invalid OTP' });
+        // The API says "Invalid OTP"; say what it means.
+        wrongCode(!res.error || /invalid otp/i.test(res.error) ? 'That code didn’t match. Try again.' : res.error);
       }
     } catch {
-      showToast('Server unreachable. Check your internet connection.', 'error');
+      showToast('Check your connection and try again.', 'error', 4000, { title: 'Couldn’t reach the server' });
     } finally {
       setLoading(false);
     }
   };
 
-  const handleResendOtp = async () => {
+  const resend = async () => {
     if (!canResend) return;
-
     setLoading(true);
-    setCanResend(false);
-    setTimer(120);
-
-    const countdown = setInterval(() => {
-      setTimer((prev) => {
-        if (prev <= 1) {
-          setCanResend(true);
-          clearInterval(countdown);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-
+    setTimer(RESEND_WAIT);
+    setCode('');
+    setError('');
     const cleaned = String(phoneNumber || '').replace(/\s/g, '');
     const res = await legendsApi.sendOtp(cleaned, countryCode);
     setLoading(false);
-    showToast(res.success ? 'A new verification code has been sent to your phone' : (res.error || 'Could not resend the code'), res.success ? 'success' : 'error', 3400, { title: res.success ? 'OTP Resent' : 'Error' });
+    if (res.success) showToast('A new code is on its way.', 'success');
+    else { setTimer(0); showToast(res.error || 'Please try again.', 'error', 4000, { title: 'Couldn’t resend the code' }); }
+    inputRef.current?.focus();
   };
 
-  const displayPhone = phoneNumber ? `${countryCode || ''} ${phoneNumber}` : '+91 98765 43210';
+  const displayPhone = phoneNumber ? `${countryCode || ''} ${phoneNumber}`.trim() : 'your phone';
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      {/* Top Bar - Glassmorphism style */}
-      <View style={[styles.topBar, { justifyContent: 'space-between', backgroundColor: DS.bg + 'E6' }]}>
+      <View style={[styles.topBar, { justifyContent: 'space-between' }]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8}
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-        >
+          style={styles.backButton} onPress={() => navigation.goBack()} activeOpacity={0.7}>
           <Icon name="arrow-left" size={20} color={DS.textPrimary} />
         </TouchableOpacity>
         <BrandLogo scale={0.8} />
         <ThemeToggleButton />
       </View>
 
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.contentContainer}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-
-      {/* Main Content Card */}
-      <View style={styles.mainContent}>
-        <View style={styles.pillBadge}>
-          <Icon name="shield-check" size={14} color={DS.lime} />
-          <Text style={styles.pillBadgeTxt}>SECURITY VERIFICATION</Text>
-        </View>
-
-        <Text style={styles.title}>Verify Your Number</Text>
-        <Text style={styles.subtitle}>
-          Enter the 4-digit code sent to{'\n'}
-          <Text style={styles.phoneHighlight}>{displayPhone}</Text>
-        </Text>
-
-        {/* OTP Boxes Container */}
-        <Pressable
-          style={styles.otpRowContainer}
-          onPress={() => focusInput(activeIndex)}
-        >
-          <View style={styles.otpRow}>
-            {otp.map((digit, index) => (
-              <TouchableOpacity
-                key={index}
-                activeOpacity={0.9}
-                onPress={() => focusInput(index)}
-                style={{ flex: 1 }}
-              >
-                <TextInput
-                  ref={(ref) => inputRefs.current[index] = ref}
-                  style={[
-                    styles.otpBox,
-                    activeIndex === index && styles.otpBoxActive,
-                    digit !== '' && styles.otpBoxFilled
-                  ]}
-                  value={digit}
-                  onChangeText={(value) => handleOtpChange(value, index)}
-                  onKeyPress={(e) => handleKeyPress(e, index)}
-                  onFocus={() => setActiveIndex(index)}
-                  keyboardType="numeric"
-                  maxLength={1}
-                  textAlign="center"
-                  selectionColor={DS.lime}
-                />
-              </TouchableOpacity>
-            ))}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.contentContainer}
+        keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+        <View style={styles.mainContent}>
+          <View style={styles.pillBadge}>
+            <Icon name="shield-check" size={14} color={DS.lime} />
+            <AppText variant="micro" tone="accent" upper>Security verification</AppText>
           </View>
-        </Pressable>
 
-        {/* Auto-fill Test Code Chip */}
-        <TouchableOpacity
-          style={styles.testCodeChip}
-          activeOpacity={0.7}
-          onPress={() => {
-            setOtp(['1', '2', '3', '4']);
-            focusInput(3);
-          }}
-        >
-          <Icon name="lightning-bolt" size={14} color={DS.lime} />
-          <Text style={styles.testCodeTxt}>
-            Test Code: <Text style={styles.testCodeBold}>1234</Text> (Tap to fill)
-          </Text>
-        </TouchableOpacity>
+          <AppText variant="title1" align="center">Verify your number</AppText>
+          <AppText variant="callout" tone="muted" align="center" style={{ marginTop: space.sm, marginBottom: space.xxl }}>
+            Enter the {CODE_LENGTH}-digit code sent to{'\n'}
+            <AppText variant="callout" weight="700" tone="secondary">{displayPhone}</AppText>
+          </AppText>
 
-        {/* Timer */}
-        {timer > 0 ? (
-          <Text style={styles.timerText}>
-            Resend code in <Text style={styles.timerHighlight}>{formatTime(timer)}</Text>
-          </Text>
-        ) : null}
+          <OtpInput ref={inputRef} value={code} onChange={(d) => { setCode(d); if (error) setError(''); }}
+            onComplete={verify} error={error} shakeKey={shakeKey} done={verified} />
 
-        {/* Verify Button */}
-        {/* Resend Section */}
-        <View style={styles.resendSection}>
-          <Text style={styles.didntReceiveText}>Didn't receive the code?</Text>
-          <TouchableOpacity onPress={handleResendOtp} disabled={!canResend || loading}>
-            <Text style={[styles.resendCodeText, (!canResend || loading) && styles.resendCodeDisabled]}>
-              RESEND CODE
-            </Text>
+          {/* SMS isn't wired yet: the API accepts 1234 for every number. This
+              chip goes when a real provider sends codes. */}
+          <TouchableOpacity style={styles.testCodeChip} activeOpacity={0.7}
+            accessibilityRole="button" accessibilityLabel="Use the test code, 1 2 3 4"
+            onPress={() => { setCode('1234'); setError(''); verify('1234'); }}>
+            <Icon name="lightning-bolt" size={14} color={DS.lime} />
+            <AppText variant="caption" tone="secondary">
+              Test code <AppText variant="caption" weight="800" tone="accent">1234</AppText> · tap to use
+            </AppText>
           </TouchableOpacity>
-        </View>
 
-        <TouchableOpacity onPress={() => navigation.goBack()} style={{ marginTop: 12 }}>
-          <Text style={styles.changeNumberText}>Wrong number? Change it</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
-
-    <View style={{ paddingHorizontal: 20, paddingBottom: Platform.OS === 'ios' ? 30 : 20, paddingTop: 10, backgroundColor: DS.bg }}>
-      <TouchableOpacity
-        style={[styles.verifyButton, loading && styles.verifyButtonDisabled]}
-        onPress={handleVerifyOtp}
-        disabled={loading}
-        activeOpacity={0.8}
-      >
-        {loading ? (
-          <ActivityIndicator color={DS.bg} size="small" />
-        ) : successAnim ? (
-          <Animated.View style={{ transform: [{ scale: checkScale }] }}>
-            <Icon name="check-circle" size={32} color={DS.bg} />
-          </Animated.View>
-        ) : (
-          <View style={styles.btnRow}>
-            <Text style={styles.verifyButtonText}>VERIFY & JOIN</Text>
-            <Icon name="arrow-right" size={18} color={DS.onLime || '#ffffff'} />
+          <View style={styles.resendSection}>
+            {timer > 0 ? (
+              <AppText variant="footnote" tone="muted" tabular>
+                Didn’t get it? You can resend in <AppText variant="footnote" weight="700" tone="accent" tabular>{formatTime(timer)}</AppText>
+              </AppText>
+            ) : (
+              <Button label="Resend code" variant="ghost" size="sm" icon="refresh" onPress={resend} disabled={!canResend} />
+            )}
+            <Button label="Wrong number? Change it" variant="ghost" size="sm" onPress={() => navigation.goBack()} />
           </View>
-        )}
-      </TouchableOpacity>
-    </View>
+        </View>
+      </ScrollView>
 
+      <View style={styles.footer}>
+        <Button fullWidth label={verified ? 'Verified' : 'Verify & join'} icon={verified ? 'check-circle' : 'arrow-right'}
+          iconRight={!verified} loading={loading} disabled={verified} onPress={() => verify()} />
+      </View>
     </KeyboardAvoidingView>
   );
 };
 
 const makeStyles = (DS) => StyleSheet.create({
-  container: {
-    flex: 1,
+  container: { flex: 1, backgroundColor: DS.bg },
+  contentContainer: { flexGrow: 1, paddingTop: 100, paddingBottom: space['3xl'] }, // ui-guard: allow (clears the absolute top bar)
+  topBar: {
+    position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10, flexDirection: 'row', alignItems: 'center',
+    paddingTop: Platform.OS === 'ios' ? 54 : 34, paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.md,
     backgroundColor: DS.bg,
   },
-  contentContainer: {
-    flexGrow: 1,
-    paddingTop: 100, // accommodate absolute header
-    paddingBottom: 40,
-  },
-  topBar: {
-    position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: Platform.OS === 'ios' ? 54 : 34,
-    paddingHorizontal: 20,
-    paddingBottom: 16,
-    gap: 12,
-  },
   backButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    backgroundColor: DS.surfaceLow,
-    alignItems: 'center',
-    justifyContent: 'center',
+    width: 44, height: 44, borderRadius: radius.md, backgroundColor: DS.surfaceLow,
+    alignItems: 'center', justifyContent: 'center',
   },
   mainContent: {
-    marginHorizontal: 16,
-    marginTop: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 28,
-    backgroundColor: DS.surfaceLow,
-    borderRadius: 24,
-    alignItems: 'center',
+    marginHorizontal: space.lg, marginTop: space.sm, paddingHorizontal: space.xl, paddingVertical: space.xxl + 4,
+    backgroundColor: DS.surfaceLow, borderRadius: radius.xxl, alignItems: 'center',
   },
   pillBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: DS.lime + '18',
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    marginBottom: 16,
-  },
-  pillBadgeTxt: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: DS.lime,
-    letterSpacing: 1.5,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: DS.textPrimary,
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-  subtitle: {
-    fontSize: 14,
-    color: DS.textMuted,
-    textAlign: 'center',
-    lineHeight: 21,
-    marginBottom: 28,
-  },
-  phoneHighlight: {
-    color: DS.textVariant,
-    fontWeight: '700',
-  },
-  otpRowContainer: {
-    width: '100%',
-    marginVertical: 6,
-  },
-  otpRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 12,
-    width: '100%',
-  },
-  otpBox: {
-    height: 64,
-    borderRadius: 16,
-    backgroundColor: DS.surfaceHigh,
-    borderWidth: 2,
-    borderColor: DS.surfaceHighest || '#2a2f42',
-    fontSize: 26,
-    fontWeight: '900',
-    color: DS.textPrimary,
-    textAlign: 'center',
-  },
-  otpBoxActive: {
-    borderColor: DS.lime,
-    backgroundColor: DS.lime + '0a',
-  },
-  otpBoxFilled: {
-    borderColor: DS.blueSoft || '#3b82f6',
-    backgroundColor: (DS.blueSoft || '#3b82f6') + '0a',
+    flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, backgroundColor: DS.tintAccent,
+    borderRadius: radius.full, paddingHorizontal: space.md, paddingVertical: space.xs + 1, marginBottom: space.lg,
   },
   testCodeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    backgroundColor: DS.lime + '14',
-    borderRadius: 20,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    marginTop: 16,
-    marginBottom: 16,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.xs + 2,
+    backgroundColor: DS.tintAccent, borderRadius: radius.full, minHeight: 36,
+    paddingHorizontal: space.md + 2, marginTop: space.sm, marginBottom: space.lg,
   },
-  testCodeTxt: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: DS.textSecondary,
-  },
-  testCodeBold: {
-    color: DS.lime,
-    fontWeight: '800',
-  },
-  timerText: {
-    fontSize: 13,
-    color: DS.textMuted,
-    marginBottom: 24,
-  },
-  timerHighlight: {
-    color: DS.lime,
-    fontWeight: '700',
-  },
-  verifyButton: {
-    width: '100%',
-    height: 56,
-    borderRadius: 16,
-    backgroundColor: DS.lime,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 24,
-    shadowColor: DS.lime,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  verifyButtonDisabled: {
-    opacity: 0.5,
-  },
-  btnRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    zIndex: 2,
-    elevation: 2,
-  },
-  verifyButtonText: {
-    color: DS.onLime || '#ffffff',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 1.5,
-  },
-  resendSection: {
-    alignItems: 'center',
-    marginBottom: 12,
-  },
-  didntReceiveText: {
-    fontSize: 13,
-    color: DS.textMuted,
-    marginBottom: 6,
-  },
-  resendCodeText: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: DS.blueSoft || '#3b82f6',
-    letterSpacing: 1.5,
-  },
-  resendCodeDisabled: {
-    opacity: 0.4,
-  },
-  changeNumberText: {
-    fontSize: 14,
-    color: DS.textSecondary,
-    fontWeight: '600',
+  resendSection: { alignItems: 'center', gap: space.xs },
+  footer: {
+    paddingHorizontal: space.xl, paddingTop: space.sm + 2, paddingBottom: Platform.OS === 'ios' ? space['3xl'] - 2 : space.xl,
+    backgroundColor: DS.bg,
   },
 });
 

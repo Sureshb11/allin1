@@ -565,6 +565,27 @@ lines to 2,214.
 - **Checked in the simulator:** the dock no longer covers Next. One quiz was submitted on the live account; its
   result row was deleted afterwards. I didn't see the result screen myself: by the time I looked, it had been
   dismissed.
+
+**24 Nov 2026 — Verification code** (`components/OtpInput.js`, used by Login's code step and
+`MobileVerificationScreen`):
+- **Where the code is really typed:** Login's own inline step. `MobileVerificationScreen` is only reached from
+  `SignUpScreen`, and nothing opens SignUp. Both now share one `OtpInput`.
+- **`OtpInput`:**
+  - one real input under four drawn boxes, so a tap anywhere focuses it and paste works;
+  - autofill hints: iOS `oneTimeCode` (the code from Messages above the keyboard) and Android `sms-otp` (autofill);
+  - the last digit verifies, with no extra tap;
+  - a wrong code shakes the row (not under Reduce Motion), buzzes, clears the boxes and says "That code didn't
+    match" under them. It used to be a toast saying "Invalid OTP".
+- **Resend counts down:** 60 s after the first send, 120 s after a resend. Login's "Resend code" was tappable at once,
+  as often as you liked.
+- **The test-code chip stays.** The API still accepts 1234 for every number and sends no SMS
+  (`backend/src/routes/auth.js`). The chip verifies straight away. It goes when a real SMS provider is wired.
+- **Not done:** Android's SMS Retriever, which reads the code with no tap. It needs a native module and an SMS
+  text carrying the app's hash, so it waits for the provider.
+- **MobileVerificationScreen** is on tokens and primitives: 0 raw colours, sizes or spinners.
+- **Checked:** a signed-out second simulator (iPhone 17e) reached the code step. It was then signed in by someone using
+  the panel, which created a test account for +91 9000000001 in production; it still needs deleting. A wrong code
+  wasn't tried on screen.
 ---
 
 ## 6. Screen by screen

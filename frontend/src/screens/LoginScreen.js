@@ -4,7 +4,7 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput, Pressable,
+  View, Text, StyleSheet, TouchableOpacity, TextInput,
   KeyboardAvoidingView, Platform, StatusBar, ScrollView, Modal, Animated
 } from 'react-native';
 import { BottomSheetModal, BottomSheetBackdrop, BottomSheetScrollView } from '@gorhom/bottom-sheet';
@@ -16,6 +16,7 @@ import { haptic } from '../utils/haptics';
 import BrandLogo from '../components/BrandLogo';
 import GradientButton from '../components/GradientButton';
 import ThemeToggleButton from '../components/ThemeToggleButton';
+import OtpInput from '../components/OtpInput';
 
 // ISO badge instead of a flag emoji: the RN font patch forces Selawik on every
 // Text, and on iOS the regional-indicator flags rendered as two missing-glyph
@@ -98,7 +99,16 @@ export default function LoginScreen({ navigation }) {
   const [showNameStep, setShowNameStep] = useState(false);
   const [fullName, setFullName] = useState('');
   const [loading, setLoading] = useState(false);
-  const [isOtpFocused, setIsOtpFocused] = useState(false);
+  const [otpError, setOtpError] = useState('');
+  const [shakeKey, setShakeKey] = useState(0);
+  // Seconds until "Resend code" works: 60 after the first send, 120 after a
+  // resend. It used to be tappable at once, as often as you liked.
+  const [resendIn, setResendIn] = useState(0);
+  useEffect(() => {
+    if (resendIn <= 0) return undefined;
+    const t = setTimeout(() => setResendIn((x) => x - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
   const otpRef = useRef(null);
 
   const selectedCountry = COUNTRIES.find((c) => c.code === countryCode) || COUNTRIES[0];
@@ -124,6 +134,8 @@ export default function LoginScreen({ navigation }) {
     try {
       const result = await legendsApi.sendOtp(cleaned, countryCode);
       if (result.success) {
+        setResendIn(showOtpStep ? 120 : 60);
+        setOtp(''); setOtpError('');
         setShowOtpStep(true);
         showToast(`Code sent to ${countryCode} ${phoneNumber} · test 1234`, 'success', 3200);
         setTimeout(() => focusOtpInput(), 300);
@@ -137,15 +149,13 @@ export default function LoginScreen({ navigation }) {
     }
   };
 
-  const handleVerifyOtp = async () => {
-    if (otp.length < 4) {
-      showToast('Enter the 4-digit verification code', 'error');
-      return;
-    }
+  const handleVerifyOtp = async (value = otp) => {
+    if (loading) return;
+    if (value.length < 4) { setOtpError('Enter all 4 digits'); return; }
     setLoading(true);
     try {
       const cleaned = phoneNumber.replace(/\s/g, '');
-      const result = await legendsApi.verifyOtp(cleaned, otp, countryCode);
+      const result = await legendsApi.verifyOtp(cleaned, value, countryCode);
       if (result.success) {
         if (result.isNewUser) {
           setShowNameStep(true);
@@ -153,7 +163,11 @@ export default function LoginScreen({ navigation }) {
           navigation.replace('SportPicker');
         }
       } else {
-        showToast(result.error || 'The code you entered is invalid.', 'error');
+        // Under the boxes, with a shake, and cleared for the next try. The API
+        // says "Invalid OTP"; say what it means.
+        setOtpError(!result.error || /invalid otp/i.test(result.error) ? 'That code didn’t match. Try again.' : result.error);
+        setOtp('');
+        setShakeKey((k) => k + 1);
       }
     } catch {
       showToast('Server unreachable. Check your connection.', 'error');
@@ -298,60 +312,23 @@ export default function LoginScreen({ navigation }) {
             </>
           ) : showOtpStep ? (
             <>
-              <View style={s.labelRow}>
-                <Text style={s.label}>VERIFICATION CODE</Text>
-                <TouchableOpacity onPress={focusOtpInput}>
-                  <Text style={s.tapKeyboardTxt}>Tap to show keyboard</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* OTP Interactive Box */}
-              <View style={s.otpContainer}>
-                <Pressable style={s.otpRow} onPress={focusOtpInput}>
-                  {[0, 1, 2, 3].map((i) => (
-                    <TouchableOpacity
-                      key={i}
-                      activeOpacity={0.8}
-                      onPress={focusOtpInput}
-                      style={[
-                        s.otpCell,
-                        (otp.length === i || (i === 3 && otp.length === 4)) && isOtpFocused && s.otpCellActive,
-                        otp[i] !== undefined && otp[i] !== '' && s.otpCellFilled
-                      ]}
-                    >
-                      <Text style={s.otpDigit}>{otp[i] || ''}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </Pressable>
-
-                {/* Hidden TextInput overlay covering full row */}
-                <TextInput
-                  ref={otpRef}
-                  style={s.hiddenInputOverlay}
-                  value={otp}
-                  onChangeText={(v) => setOtp(v.replace(/\D/g, '').slice(0, 4))}
-                  keyboardType="number-pad"
-                  maxLength={4}
-                  autoFocus
-                  caretHidden
-                  onFocus={() => setIsOtpFocused(true)}
-                  onBlur={() => setIsOtpFocused(false)}
-                />
-              </View>
+              <Text style={[s.label, { marginBottom: 12 }]}>VERIFICATION CODE</Text>
+              {/* Tap anywhere on the boxes for the keyboard; the last digit
+                  verifies. iOS offers the code from Messages above the keys. */}
+              <OtpInput ref={otpRef} value={otp} error={otpError} shakeKey={shakeKey}
+                onChange={(d) => { setOtp(d); if (otpError) setOtpError(''); }}
+                onComplete={handleVerifyOtp} />
 
               {/* Quick Auto-fill Chip */}
               <TouchableOpacity
                 style={s.testCodeChip}
                 activeOpacity={0.7}
-                onPress={() => {
-                  setOtp('1234');
-                  focusOtpInput();
-                  showToast('Filled test code 1234', 'info');
-                }}
+                accessibilityRole="button" accessibilityLabel="Use the test code, 1 2 3 4"
+                onPress={() => { setOtp('1234'); setOtpError(''); handleVerifyOtp('1234'); }}
               >
                 <Icon name="lightning-bolt" size={14} color={DS.lime} />
                 <Text style={s.testCodeTxt}>
-                  Test Code: <Text style={s.testCodeBold}>1234</Text> (Tap to auto-fill)
+                  Test code <Text style={s.testCodeBold}>1234</Text> · tap to use
                 </Text>
               </TouchableOpacity>
 
@@ -359,7 +336,7 @@ export default function LoginScreen({ navigation }) {
                 label="Verify & Join"
                 icon="arrow-right"
                 iconRight
-                onPress={handleVerifyOtp}
+                onPress={() => handleVerifyOtp()}
                 loading={loading}
                 disabled={otp.length < 4}
                 height={56}
@@ -368,11 +345,15 @@ export default function LoginScreen({ navigation }) {
               />
 
               <View style={s.altRow}>
-                <TouchableOpacity onPress={() => { setShowOtpStep(false); setOtp(''); }}>
+                <TouchableOpacity accessibilityRole="button" hitSlop={8}
+                  onPress={() => { setShowOtpStep(false); setOtp(''); setOtpError(''); }}>
                   <Text style={s.linkMuted}>← Change number</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={handleSendOtp} disabled={loading}>
-                  <Text style={s.linkAccent}>Resend code</Text>
+                <TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={handleSendOtp}
+                  disabled={loading || resendIn > 0} accessibilityState={{ disabled: loading || resendIn > 0 }}>
+                  <Text style={[s.linkAccent, resendIn > 0 && { color: DS.textMuted }]}>
+                    {resendIn > 0 ? `Resend in ${Math.floor(resendIn / 60)}:${String(resendIn % 60).padStart(2, '0')}` : 'Resend code'}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </>
@@ -497,7 +478,6 @@ const makeS = (DS) => StyleSheet.create({
   },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
   label: { fontSize: 12, fontWeight: '800', color: DS.textSecondary, letterSpacing: 1.8 },
-  tapKeyboardTxt: { fontSize: 12, fontWeight: '700', color: DS.lime },
 
   phoneRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   country: {
@@ -550,20 +530,6 @@ const makeS = (DS) => StyleSheet.create({
   dropName: { flex: 1, fontSize: 15, color: DS.textPrimary, fontWeight: '600' },
   dropCode: { fontSize: 14, color: DS.textMuted, fontWeight: '600' },
 
-  otpContainer: { position: 'relative', marginVertical: 8, height: 68 },
-  otpRow: { flexDirection: 'row', gap: 12, flex: 1 },
-  otpCell: {
-    flex: 1, height: 66, borderRadius: 20, backgroundColor: DS.surfaceHigh,
-    borderWidth: 2, borderColor: DS.surfaceHighest || '#2a2f42',
-    alignItems: 'center', justifyContent: 'center'
-  },
-  otpCellActive: { borderColor: DS.lime, backgroundColor: DS.lime + '0a' },
-  otpCellFilled: { borderColor: DS.blueSoft || '#3b82f6', backgroundColor: (DS.blueSoft || '#3b82f6') + '0a' },
-  otpDigit: { fontSize: 28, fontWeight: '900', color: DS.textPrimary },
-  hiddenInputOverlay: {
-    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
-    opacity: 0.01, zIndex: 10
-  },
 
   testCodeChip: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
