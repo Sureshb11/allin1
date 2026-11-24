@@ -22,6 +22,7 @@ import RNShare from 'react-native-share';
 import { matchLink } from '../utils/shareLinks';
 import { streamKind, STREAM_ICON, STREAM_NAME } from '../utils/streamLinks';
 import LiveVideoModal from '../components/LiveVideoModal';
+import ScreenHeader from '../components/ScreenHeader';
 import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
 import { onForegroundMessage } from '../services/push';
@@ -35,11 +36,12 @@ import { cricketColors } from "../theme/cricketColors";
 import LiveBall from "../components/CricketBall/LiveBall";
 import EventSound from "../components/CricketBall/EventSound";
 import Skeleton from "../components/ui/Skeleton";
-import { fitTeamName, shortPersonName } from "../utils/names";   // theme colours itself; `colors` below is ignored
+import { fitTeamName, shortPersonName, teamCode } from "../utils/names";   // theme colours itself; `colors` below is ignored
 import SegmentedControl from "../components/SegmentedControl";
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDateTime } from '../utils/format';
+import { type } from '../theme/tokens';
 // Latest COMPLETED over of the current (last) innings — used to pop an
 // auto-dismissing banner the moment a live watcher's poll picks up a newly
 // finished over.
@@ -947,7 +949,7 @@ function TableHeader({ cols }) {const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.tableHeader}>
       {cols.map((c, i) =>
-      <Text key={i} style={[styles.cell, i === 0 ? styles.nameCol : styles.numCol, styles.headerCell]}>{c}</Text>
+      <Text key={i} numberOfLines={1} style={[styles.cell, i === 0 ? styles.nameCol : styles.numCol, styles.headerCell]}>{c}</Text>
       )}
     </View>);
 
@@ -1074,7 +1076,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
             </View>
           </View>
 
-          <TableHeader cols={['BOWLER', 'O', 'M', 'R', 'W', 'ECON']} />
+          <TableHeader cols={['BOWLER', 'O', 'M', 'R', 'W', 'Econ']} />
           {bowlers.map((b, i) =>
           <TouchableOpacity
             key={i}
@@ -1851,7 +1853,7 @@ function PlayerRow({ name, role, avatarUrl, jerseyNumber, isCaptain, isViceCapta
               is a good reason for nobody to have set one on any of 288
               players. Only drawn when there is one. */}
           {jerseyNumber != null && <Text style={styles.squadJersey}>{jerseyNumber}</Text>}
-          <Text style={styles.squadName} numberOfLines={1}>{name}</Text>
+          <Text style={styles.squadName} numberOfLines={2}>{name}</Text>
           {/* The same notation the team's own squad list uses, so the two
               agree. Without it the ordering is a rule nobody can see: the
               captain is listed first and nothing says why. */}
@@ -2005,6 +2007,12 @@ export default function ScorecardScreen({ route, navigation }) {
   // its own cut-down copy — would have dropped you on commentary.
   const { matchId, initialTab } = route.params || {};
   const [match, setMatch] = useState(null);
+  // The LIVE page's scroll position drives the header: the big score card
+  // scrolls away with the page, and a one-line score fades into the header as
+  // it goes. On every other tab the one-line score is simply there.
+  const liveY = useRef(new Animated.Value(0)).current;
+  const onLiveScroll = useRef(Animated.event([{ nativeEvent: { contentOffset: { y: liveY } } }], { useNativeDriver: true })).current;
+  const [liveCardH, setLiveCardH] = useState(170);
   const checkedAtRef = useRef(null);   // last successful check (full or cheap poll), for "updated Xs ago"
   const matchRef = useRef(null);   // latest match, so the live poll can read status without a state churn
   const liveSigRef = useRef('');   // last live-summary fingerprint; see the poll below
@@ -2384,11 +2392,24 @@ export default function ScorecardScreen({ route, navigation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTab, isLive]);
 
+  // Header crossfade (see the title in the render). On LIVE it follows the
+  // page's scroll past the score card; elsewhere the score shows outright.
+  const onLiveTab = activeTab === 'live';
+  const headerScoreOpacity = onLiveTab
+    ? liveY.interpolate({ inputRange: [liveCardH * 0.5, liveCardH], outputRange: [0, 1], extrapolate: 'clamp' })
+    : 1;
+  const headerTitleOpacity = onLiveTab
+    ? liveY.interpolate({ inputRange: [liveCardH * 0.5, liveCardH], outputRange: [1, 0], extrapolate: 'clamp' })
+    : 0;
+
   if (loading) {
     // Skeleton of the score header + a few commentary rows — reads as "the
     // scorecard is coming" instead of a lone spinner on a blank screen.
     const sk = [DS.surfaceHigh, DS.surfaceHighest];
+    // A header above the placeholder, so there's a way back while it loads.
     return (
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+      <ScreenHeader title="Scorecard" />
       <View style={styles.scLoad}>
         <Skeleton width={210} height={20} radius={6} colors={sk} style={{ marginBottom: 26 }} />
         <View style={styles.scLoadTeams}>
@@ -2405,14 +2426,18 @@ export default function ScorecardScreen({ route, navigation }) {
             <Skeleton width={i % 2 ? 210 : 160} height={12} radius={4} colors={sk} />
           </View>
         ))}
+      </View>
       </View>);
   }
 
   if (!match) {
     return (
-      <View style={styles.centered}>
-        <Icon name="alert-circle-outline" size={48} color={DS.coral} />
-        <Text style={styles.errorText}>Scorecard not available</Text>
+      <View style={{ flex: 1, backgroundColor: DS.bg }}>
+        <ScreenHeader title="Scorecard" />
+        <View style={styles.centered}>
+          <Icon name="alert-circle-outline" size={48} color={DS.coral} />
+          <Text style={styles.errorText}>Scorecard not available</Text>
+        </View>
       </View>);
 
   }
@@ -2429,7 +2454,22 @@ export default function ScorecardScreen({ route, navigation }) {
               <Icon name="arrow-left" size={22} color={DS.textPrimary} />
             </TouchableOpacity>
           }
-          <Text style={styles.matchHeaderTitle} numberOfLines={1}>{t1Short} <Text style={styles.matchHeaderVs}>v</Text> {t2Short}</Text>
+          {/* "Team v Team" while the LIVE card shows the scores; the scores
+              themselves, on one line, once it has scrolled away — and on every
+              other tab, which had no score on screen at all. One element for
+              VoiceOver, whichever is showing. */}
+          <View style={styles.headerTitleWrap} accessible accessibilityRole="header"
+            accessibilityLabel={`${t1} ${match.score1 || (isLive && battingT2 ? 'yet to bat' : 'no score')}, ${t2} ${match.score2 || (isLive && battingT1 ? 'yet to bat' : 'no score')}`}>
+            <Animated.Text style={[styles.matchHeaderTitle, { opacity: headerTitleOpacity }]} numberOfLines={1}>
+              {t1Short} <Text style={styles.matchHeaderVs}>v</Text> {t2Short}
+            </Animated.Text>
+            <Animated.Text style={[styles.matchHeaderTitle, styles.headerCompact, { opacity: headerScoreOpacity }]}
+              numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1}>
+              <Text style={isLive && battingT2 ? styles.matchHeaderVs : null}>{teamCode(match.team1 || t1)} {match.score1 || '—'}</Text>
+              <Text style={styles.matchHeaderVs}>{'  ·  '}</Text>
+              <Text style={isLive && battingT1 ? styles.matchHeaderVs : null}>{teamCode(match.team2 || t2)} {match.score2 || '—'}</Text>
+            </Animated.Text>
+          </View>
           {/* The match's stream. Our own (phone → Cloudflare Stream) plays in-app;
               a YouTube / Facebook link opens their app — they publish no stream
               a native player may embed. */}
@@ -2484,82 +2524,6 @@ export default function ScorecardScreen({ route, navigation }) {
           </View>
         }
 
-        {/* LIVE tab — one compact card: both team scores + chase + win probability. */}
-        {activeTab === 'live' &&
-          <View style={styles.liveTopCard}>
-            <View style={styles.liveScoreRow}>
-              <View style={styles.scoreTeam}>
-                <HexAvatar size={34} color={DS.lime}><Text style={styles.scoreAvatarText}>{t1[0]}</Text></HexAvatar>
-                <View style={[{ flex: 1 }, isLive && battingT2 && styles.scoreDim]}>
-                  <View style={styles.scoreNameRow}>
-                    {isLive && battingT1 && <View style={styles.battingDot} />}
-                    <Text style={[styles.scoreTeamName, isLive && battingT1 && styles.scoreTeamBatting]} numberOfLines={1}>{t1}</Text>
-                  </View>
-                  {match.score1
-                    ? <Text style={styles.scoreValue} numberOfLines={1}>{match.score1}</Text>
-                    : <Text style={[styles.scoreValue, isLive && styles.scoreYet]} numberOfLines={1}>{isLive && battingT2 ? 'Yet to bat' : '—'}</Text>}
-                </View>
-              </View>
-              <View style={styles.scoreVs}><Text style={styles.scoreVsText}>VS</Text></View>
-              <View style={[styles.scoreTeam, styles.scoreTeamRight]}>
-                <View style={[{ flex: 1 }, isLive && battingT1 && styles.scoreDim]}>
-                  <View style={[styles.scoreNameRow, { justifyContent: 'flex-end' }]}>
-                    <Text style={[styles.scoreTeamName, { textAlign: 'right' }, isLive && battingT2 && styles.scoreTeamBatting]} numberOfLines={1}>{t2}</Text>
-                    {isLive && battingT2 && <View style={styles.battingDot} />}
-                  </View>
-                  {match.score2
-                    ? <Text style={[styles.scoreValue, styles.scoreValueRight]} numberOfLines={1}>{match.score2}</Text>
-                    : <Text style={[styles.scoreValue, styles.scoreValueRight, isLive && styles.scoreYet]} numberOfLines={1}>{isLive && battingT1 ? 'Yet to bat' : '—'}</Text>}
-                </View>
-                <HexAvatar size={34} color={DS.blue}><Text style={styles.scoreAvatarText}>{t2[0]}</Text></HexAvatar>
-              </View>
-            </View>
-
-            {liveStatus &&
-              <View style={styles.liveStatusRow}>
-                <Text style={styles.liveStatusText} numberOfLines={1}>
-                  <Text style={styles.liveStatusStrong}>{liveStatus.team}</Text> batting · {liveStatus.overs} ov · CRR <Text style={styles.liveStatusStrong}>{liveStatus.crr}</Text>
-                </Text>
-                {liveLastBall && (
-                  <View style={[styles.lastBallPill,
-                    liveLastBall.isWicket && { backgroundColor: CK.wicket },
-                    !liveLastBall.isWicket && isSix(liveLastBall) && { backgroundColor: CK.six },
-                    !liveLastBall.isWicket && !isSix(liveLastBall) && isBoundary(liveLastBall) && { backgroundColor: CK.four }]}>
-                    <Text style={[styles.lastBallText, (liveLastBall.isWicket || isBoundary(liveLastBall)) && { color: DS.bg }]}>
-                      {ballLabel(liveLastBall)}
-                    </Text>
-                  </View>
-                )}
-              </View>
-            }
-
-            {chase && chase.need > 0 && !match.result &&
-              <View style={styles.liveChaseWrap}>
-                <Text style={styles.liveChaseHeadline} numberOfLines={1}>
-                  {chase.teamName} need <Text style={styles.chaseNeed}>{chase.need}</Text> off <Text style={styles.chaseNeed}>{chase.ballsLeft}</Text> ball{chase.ballsLeft !== 1 ? 's' : ''}
-                </Text>
-                <View style={styles.winBarSplit}>
-                  <View style={{ width: `${t1Win}%`, backgroundColor: DS.lime }} />
-                  <View style={{ width: `${t2Win}%`, backgroundColor: DS.blue }} />
-                </View>
-                <View style={styles.winLabelRow}>
-                  <Text style={[styles.winPct, { color: DS.lime }]}>{t1Win}%</Text>
-                  <Text style={styles.liveRates} numberOfLines={1}>
-                    CRR <Text style={styles.chaseRateNum}>{chase.crr.toFixed(2)}</Text>   RRR <Text style={styles.chaseRateNum}>{chase.rrr === Infinity ? '—' : chase.rrr.toFixed(2)}</Text>   {chase.wktsLeft} wkt{chase.wktsLeft !== 1 ? 's' : ''}
-                  </Text>
-                  <Text style={[styles.winPct, { color: DS.blue }]}>{t2Win}%</Text>
-                </View>
-              </View>
-            }
-
-            {match.result &&
-              <View style={styles.liveResultPill}>
-                <Icon name={match.status === 'completed' ? 'trophy-variant' : 'trophy'} size={15} color={DS.lime} />
-                <Text style={styles.liveResultText} numberOfLines={2}>{match.result}</Text>
-              </View>
-            }
-          </View>
-        }
 
         {/* Swipeable tab content — one page per tab, in sync with the tab bar above:
             a tap scrolls the pager (see the useEffect on `activeTab`), and a swipe
@@ -2603,7 +2567,8 @@ export default function ScorecardScreen({ route, navigation }) {
             // shows content instantly; a far tap fills in when it becomes active.
             const near = Math.abs(ti - activeIndex) <= 1;
             return (
-            <ScrollView key={t.key} style={{ width: SCREEN_WIDTH }} showsVerticalScrollIndicator={false}
+            <Animated.ScrollView key={t.key} style={{ width: SCREEN_WIDTH }} showsVerticalScrollIndicator={false}
+              onScroll={t.key === 'live' ? onLiveScroll : undefined} scrollEventThrottle={16}
               // Clearance only while the LiveBall is down there — it is drawn
               // for a live match and nothing else, so a finished scorecard
               // would otherwise end in ~90pt of space kept clear for something
@@ -2613,6 +2578,84 @@ export default function ScorecardScreen({ route, navigation }) {
               contentContainerStyle={{ paddingTop: 12, paddingBottom: (isLive ? Math.max(tabClear, 128) : 0) + 12 }}
               refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}>
               {near && <>
+              {/* LIVE: both team scores + chase + win probability. It scrolls with
+                  the page now; the header picks the score up as it leaves. */}
+              {t.key === 'live' && (
+                <View style={styles.liveTopCard}
+                  onLayout={(e) => { const { y, height } = e.nativeEvent.layout; setLiveCardH(y + height); }}>
+                <View style={styles.liveScoreRow}>
+                  <View style={styles.scoreTeam}>
+                    <HexAvatar size={34} color={DS.lime}><Text style={styles.scoreAvatarText}>{t1[0]}</Text></HexAvatar>
+                    <View style={[{ flex: 1 }, isLive && battingT2 && styles.scoreDim]}>
+                      <View style={styles.scoreNameRow}>
+                        {isLive && battingT1 && <View style={styles.battingDot} />}
+                        <Text style={[styles.scoreTeamName, isLive && battingT1 && styles.scoreTeamBatting]} numberOfLines={1}>{t1}</Text>
+                      </View>
+                      {match.score1
+                        ? <Text style={styles.scoreValue} numberOfLines={1}>{match.score1}</Text>
+                        : <Text style={[styles.scoreValue, isLive && styles.scoreYet]} numberOfLines={1}>{isLive && battingT2 ? 'Yet to bat' : '—'}</Text>}
+                    </View>
+                  </View>
+                  <View style={styles.scoreVs}><Text style={styles.scoreVsText}>VS</Text></View>
+                  <View style={[styles.scoreTeam, styles.scoreTeamRight]}>
+                    <View style={[{ flex: 1 }, isLive && battingT1 && styles.scoreDim]}>
+                      <View style={[styles.scoreNameRow, { justifyContent: 'flex-end' }]}>
+                        <Text style={[styles.scoreTeamName, { textAlign: 'right' }, isLive && battingT2 && styles.scoreTeamBatting]} numberOfLines={1}>{t2}</Text>
+                        {isLive && battingT2 && <View style={styles.battingDot} />}
+                      </View>
+                      {match.score2
+                        ? <Text style={[styles.scoreValue, styles.scoreValueRight]} numberOfLines={1}>{match.score2}</Text>
+                        : <Text style={[styles.scoreValue, styles.scoreValueRight, isLive && styles.scoreYet]} numberOfLines={1}>{isLive && battingT1 ? 'Yet to bat' : '—'}</Text>}
+                    </View>
+                    <HexAvatar size={34} color={DS.blue}><Text style={styles.scoreAvatarText}>{t2[0]}</Text></HexAvatar>
+                  </View>
+                </View>
+
+                {liveStatus &&
+                  <View style={styles.liveStatusRow}>
+                    <Text style={styles.liveStatusText} numberOfLines={1}>
+                      <Text style={styles.liveStatusStrong}>{liveStatus.team}</Text> batting · {liveStatus.overs} ov · CRR <Text style={styles.liveStatusStrong}>{liveStatus.crr}</Text>
+                    </Text>
+                    {liveLastBall && (
+                      <View style={[styles.lastBallPill,
+                        liveLastBall.isWicket && { backgroundColor: CK.wicket },
+                        !liveLastBall.isWicket && isSix(liveLastBall) && { backgroundColor: CK.six },
+                        !liveLastBall.isWicket && !isSix(liveLastBall) && isBoundary(liveLastBall) && { backgroundColor: CK.four }]}>
+                        <Text style={[styles.lastBallText, (liveLastBall.isWicket || isBoundary(liveLastBall)) && { color: DS.bg }]}>
+                          {ballLabel(liveLastBall)}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                }
+
+                {chase && chase.need > 0 && !match.result &&
+                  <View style={styles.liveChaseWrap}>
+                    <Text style={styles.liveChaseHeadline} numberOfLines={1}>
+                      {chase.teamName} need <Text style={styles.chaseNeed}>{chase.need}</Text> off <Text style={styles.chaseNeed}>{chase.ballsLeft}</Text> ball{chase.ballsLeft !== 1 ? 's' : ''}
+                    </Text>
+                    <View style={styles.winBarSplit}>
+                      <View style={{ width: `${t1Win}%`, backgroundColor: DS.lime }} />
+                      <View style={{ width: `${t2Win}%`, backgroundColor: DS.blue }} />
+                    </View>
+                    <View style={styles.winLabelRow}>
+                      <Text style={[styles.winPct, { color: DS.lime }]}>{t1Win}%</Text>
+                      <Text style={styles.liveRates} numberOfLines={1}>
+                        CRR <Text style={styles.chaseRateNum}>{chase.crr.toFixed(2)}</Text>   RRR <Text style={styles.chaseRateNum}>{chase.rrr === Infinity ? '—' : chase.rrr.toFixed(2)}</Text>   {chase.wktsLeft} wkt{chase.wktsLeft !== 1 ? 's' : ''}
+                      </Text>
+                      <Text style={[styles.winPct, { color: DS.blue }]}>{t2Win}%</Text>
+                    </View>
+                  </View>
+                }
+
+                {match.result &&
+                  <View style={styles.liveResultPill}>
+                    <Icon name={match.status === 'completed' ? 'trophy-variant' : 'trophy'} size={15} color={DS.lime} />
+                    <Text style={styles.liveResultText} numberOfLines={2}>{match.result}</Text>
+                  </View>
+                }
+              </View>
+              )}
               <View style={styles.body}>
                 {t.key === 'info' && <InfoTab match={match} />}
 
@@ -2631,7 +2674,7 @@ export default function ScorecardScreen({ route, navigation }) {
                           <Text style={[C.segText, active && C.segTextOn, { fontSize: 12, fontWeight: '900' }]} numberOfLines={1}>
                             {(inn.battingTeam?.name || `Innings ${i + 1}`).toUpperCase()}
                           </Text>
-                          <Text style={[C.segText, active && C.segTextOn, { fontSize: 10 }]}>{inn?.inningNumber > 100 ? inningsName(inn, i) : `${inningsName(inn, i)} inns`}</Text>
+                          <Text style={[C.segText, active && C.segTextOn, { fontSize: type.micro.fontSize }]}>{inn?.inningNumber > 100 ? inningsName(inn, i) : `${inningsName(inn, i)} inns`}</Text>
                         </TouchableOpacity>
                       );
                     })}
@@ -2678,7 +2721,7 @@ export default function ScorecardScreen({ route, navigation }) {
 
               <View style={{ height: 32 }} />
               </>}
-            </ScrollView>
+            </Animated.ScrollView>
           );
           })}
         </ScrollView>
@@ -2717,7 +2760,7 @@ export default function ScorecardScreen({ route, navigation }) {
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.bg },
-  scLoad: { flex: 1, backgroundColor: DS.bg, paddingTop: 64, paddingHorizontal: 16 },
+  scLoad: { flex: 1, backgroundColor: DS.bg, paddingTop: 16, paddingHorizontal: 16 },
   scLoadTeams: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 28 },
   scLoadTeam: { alignItems: 'center', gap: 8 },
   scLoadChips: { flexDirection: 'row', gap: 8, marginBottom: 26 },
@@ -2734,7 +2777,9 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10,
     paddingBottom: 12, paddingHorizontal: 16,
   },
-  matchHeaderTitle: { flex: 1, fontSize: 15, fontWeight: '800', color: DS.textPrimary },
+  matchHeaderTitle: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
+  headerTitleWrap: { flex: 1, justifyContent: 'center', minHeight: 22 },
+  headerCompact: { position: 'absolute', left: 0, right: 0 },
   matchHeaderVs: { color: DS.textMuted, fontWeight: '700' },
   backBtn: { padding: 4 },
   liveBadge: {
@@ -2743,12 +2788,12 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingHorizontal: 9, paddingVertical: 4,
   },
   liveBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
-  liveBadgeText: { fontSize: 10, fontWeight: '900', color: DS.live, letterSpacing: 0.6 },
+  liveBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.live, letterSpacing: 0.6 },
   watchBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#E11D48',
     borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
   },
-  watchBtnText: { fontSize: 10, fontWeight: '900', color: DS.white, letterSpacing: 0.6 },
+  watchBtnText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.white, letterSpacing: 0.6 },
 
   // Match-center tab bar — icon + name on every tab.
   matchTabBar: { backgroundColor: DS.surface },
@@ -2767,9 +2812,9 @@ const makeStyles = (DS) => StyleSheet.create({
   // Score summary
   scoreTeam: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   scoreTeamRight: { justifyContent: 'flex-end' },
-  scoreAvatarText: { fontSize: 14, fontWeight: '900', color: '#ffffff' },
+  scoreAvatarText: { fontSize: type.callout.fontSize, fontWeight: '900', color: DS.white },
   scoreTeamName: { fontSize: 11, color: DS.textMuted, fontWeight: '700' },
-  scoreValue: { fontSize: 19, fontWeight: '900', color: DS.lime, letterSpacing: -0.3 },
+  scoreValue: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: -0.3, fontVariant: ['tabular-nums'] },
   scoreNameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   scoreTeamBatting: { color: DS.textPrimary },
   scoreDim: { opacity: 0.55 },
@@ -2778,13 +2823,13 @@ const makeStyles = (DS) => StyleSheet.create({
   scoreYet: { fontSize: 14, fontWeight: '800', color: DS.textMuted, letterSpacing: 0, marginTop: 3 },
   battingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: DS.live },
   liveStatusRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10 },
-  liveStatusText: { flex: 1, fontSize: 12, color: DS.textMuted, fontWeight: '600' },
+  liveStatusText: { flex: 1, fontSize: type.caption.fontSize, color: DS.textMuted, fontWeight: '600', fontVariant: ['tabular-nums'] },
   liveStatusStrong: { color: DS.textPrimary, fontWeight: '900' },
   lastBallPill: { minWidth: 26, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 7, backgroundColor: DS.surfaceHigh, alignItems: 'center' },
   lastBallText: { fontSize: 11, fontWeight: '900', color: DS.textPrimary },
   scoreValueRight: { textAlign: 'right', color: DS.blue },
   scoreVs: { paddingHorizontal: 8 },
-  scoreVsText: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
+  scoreVsText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
   chaseRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 12 },
   tossSummaryLine: { fontSize: 11.5, fontWeight: '600', color: DS.textMuted, textAlign: 'center' },
 
@@ -2830,8 +2875,9 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   tableRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 7, paddingHorizontal: 10 },
   tableRowAlt: { backgroundColor: DS.surfaceHighest },
-  headerCell: { fontSize: 9.5, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4 },
-  cell: { fontSize: 12, color: DS.textVariant },
+  // 11pt, so no tracking: "ECON" has to fit the 32pt stat column on one line.
+  headerCell: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0 },
+  cell: { fontSize: type.caption.fontSize, color: DS.textVariant, fontVariant: ['tabular-nums'] },
   // Name column takes ALL remaining width; the stat columns are fixed-narrow
   // (they only ever hold 1–4 chars) so full player names fit without truncation.
   nameCol: { flex: 1, minWidth: 0 },
@@ -2842,8 +2888,8 @@ const makeStyles = (DS) => StyleSheet.create({
   batterNameRow: { flexDirection: 'row', alignItems: 'center' },
   strikerStar: { color: DS.lime, fontWeight: '900' },
   bowlerName: { fontSize: 12.5, fontWeight: '700', color: DS.textPrimary },
-  howOut: { fontSize: 9.5, color: DS.coral, marginTop: 1 },
-  notOut: { fontSize: 9.5, color: DS.lime, marginTop: 1 },
+  howOut: { fontSize: type.micro.fontSize, color: DS.coral, marginTop: 1 },
+  notOut: { fontSize: type.micro.fontSize, color: DS.lime, marginTop: 1 },
   highlight: { color: DS.lime, fontWeight: '800' },
   yetToBatRow: { flexDirection: 'row', flexWrap: 'wrap', paddingHorizontal: 12, paddingTop: 8 },
   yetToBatLabel: { fontSize: 11, fontWeight: '700', color: DS.textMuted },
@@ -2858,7 +2904,7 @@ const makeStyles = (DS) => StyleSheet.create({
   totalDetail: { fontSize: 12, color: DS.textMuted, flex: 1 },
   totalVal: { fontSize: 16, fontWeight: '900', color: DS.lime },
   fowBox: { paddingHorizontal: 12, paddingTop: 10 },
-  fowTitle: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, marginBottom: 4 },
+  fowTitle: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, marginBottom: 4 },
   fowText: { fontSize: 11, color: DS.coral, lineHeight: 18 },
 
   // Powerplay + Partnerships (SCORECARD tab)
@@ -2868,7 +2914,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   subHeaderText: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.6 },
   subHeaderCols: { flexDirection: 'row', gap: 18 },
-  ppColLabel: { fontSize: 10, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4, minWidth: 44, textAlign: 'right' },
+  ppColLabel: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4, minWidth: 44, textAlign: 'right' },
   ppRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 },
   ppLabel: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
   ppOvers: { fontSize: 12.5, color: DS.textVariant, minWidth: 44, textAlign: 'right' },
@@ -2908,7 +2954,7 @@ const makeStyles = (DS) => StyleSheet.create({
   liveChaseWrap: { gap: 6, borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10 },
   liveChaseHeadline: { fontSize: 13, fontWeight: '700', color: DS.textPrimary, textAlign: 'center' },
   winBarSplit: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: DS.surfaceHighest },
-  winPct: { fontSize: 12, fontWeight: '900' },
+  winPct: { fontSize: type.caption.fontSize, fontWeight: '900', fontVariant: ['tabular-nums'] },
   liveRates: { flex: 1, fontSize: 11, color: DS.textMuted, fontWeight: '600', textAlign: 'center' },
   liveResultPill: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 12 },
   liveResultText: { fontSize: 13, fontWeight: '800', color: DS.textPrimary, flexShrink: 1, textAlign: 'center' },
@@ -2934,7 +2980,7 @@ const makeStyles = (DS) => StyleSheet.create({
   breakSub: { fontSize: 12, color: DS.textVariant, marginTop: 2 },
   miniTable: { borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10 },
   miniHead: { flexDirection: 'row', alignItems: 'center', paddingBottom: 4 },
-  miniHeadText: { fontSize: 10.5, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4 },
+  miniHeadText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4 },
   miniRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 5 },
   miniName: { flex: 1, paddingRight: 6 },
   miniNameText: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
@@ -2945,14 +2991,14 @@ const makeStyles = (DS) => StyleSheet.create({
   liveFacts: { borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10, gap: 4 },
   liveFact: { fontSize: 12, color: DS.textMuted, fontWeight: '600', lineHeight: 17 },
   projCard: { backgroundColor: DS.surface, borderRadius: 14, padding: 14, gap: 10 },
-  sectionLabel: { fontSize: 10.5, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
+  sectionLabel: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
   projRow: { flexDirection: 'row', gap: 8 },
   projCell: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: 10, backgroundColor: DS.surfaceHigh },
   projScore: { fontSize: 18, fontWeight: '900', color: DS.textPrimary },
-  projRate: { fontSize: 10.5, fontWeight: '700', color: DS.textMuted, marginTop: 2 },
+  projRate: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, marginTop: 2 },
   recentOver: { paddingHorizontal: 10, paddingVertical: 8, borderRadius: 10, backgroundColor: DS.surfaceHigh, gap: 4, minWidth: 96 },
   recentOverNo: { fontSize: 11, fontWeight: '900', color: DS.textPrimary },
-  recentOverRuns: { fontSize: 10.5, fontWeight: '700', color: DS.textMuted },
+  recentOverRuns: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted },
 
   // LIVE tab: end-of-over summaries
   // End-of-over summary block, threaded inline into the ball-by-ball feed — a
@@ -3002,49 +3048,49 @@ const makeStyles = (DS) => StyleSheet.create({
   squadsGrid: { flexDirection: 'row', gap: 14 },
   squadCol: { flex: 1, backgroundColor: DS.surface, borderRadius: 14, padding: 12, gap: 2 },
   squadTeamName: { fontSize: 13, fontWeight: '900', color: DS.textPrimary, marginBottom: 6 },
-  squadSectionLabel: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8, marginBottom: 4 },
+  squadSectionLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8, marginBottom: 4 },
   squadRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   squadName: { flexShrink: 1, fontSize: 12, fontWeight: '700', color: DS.textPrimary },
   squadNameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  squadJersey: { fontSize: 10, fontWeight: '900', color: DS.textMuted, minWidth: 14 },
+  squadJersey: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textMuted, minWidth: 14 },
   capBadge: { width: 17, height: 17, borderRadius: 9, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
-  capTxt: { fontSize: 9.5, fontWeight: '900', color: DS.bg },
+  capTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg },
   viceBadge: { paddingHorizontal: 5, height: 17, borderRadius: 9, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
-  viceTxt: { fontSize: 9, fontWeight: '900', color: DS.lime },
-  squadRole: { fontSize: 10, color: DS.textMuted, marginTop: 1 },
+  viceTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.lime },
+  squadRole: { fontSize: type.micro.fontSize, color: DS.textMuted, marginTop: 1 },
 
   // HIGHLIGHTS tab
   highlightRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: DS.line },
   highlightIconWrap: { width: 30, height: 30, borderRadius: 15, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
   highlightText: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
-  highlightMeta: { fontSize: 10, color: DS.textMuted, marginTop: 2, fontWeight: '600' },
+  highlightMeta: { fontSize: type.micro.fontSize, color: DS.textMuted, marginTop: 2, fontWeight: '600' },
 
   // SUMMARY tab (completed matches): match summary + Player of the Match hero + awards + MVP
   // SUMMARY tab — light/thin Inter aesthetic: big display text in Light (300),
   // body in Regular (400), small labels/initials just legible (600).
   summaryMatchCard: { backgroundColor: DS.surface, borderRadius: 16, padding: 14, gap: 10 },
   summaryTeamLine: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  summaryTeamInit: { fontSize: 13, fontWeight: '600', color: '#ffffff' },
+  summaryTeamInit: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.white },
   summaryTeamNm: { flex: 1, fontSize: 14, fontWeight: '400', color: DS.textPrimary },
   summaryTeamSc: { fontSize: 18, fontWeight: '300', color: DS.lime, fontVariant: ['tabular-nums'] },
   summaryResultBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10 },
   summaryResultTxt: { fontSize: 13, fontWeight: '400', color: DS.textPrimary, flexShrink: 1, textAlign: 'center' },
   summaryHero: { backgroundColor: DS.lime + '18', borderRadius: 16, borderWidth: 1, borderColor: DS.lime + '40', padding: 14, gap: 10 },
   summaryHeroBadge: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: DS.lime, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 },
-  summaryHeroBadgeTxt: { fontSize: 10, fontWeight: '600', color: DS.onLime, letterSpacing: 0.6 },
+  summaryHeroBadgeTxt: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.onLime, letterSpacing: 0.6 },
   summaryHeroRow: { flexDirection: 'row', alignItems: 'center' },
-  summaryHeroInit: { fontSize: 18, fontWeight: '600', color: '#ffffff' },
+  summaryHeroInit: { fontSize: type.headline.fontSize, fontWeight: '600', color: DS.white },
   summaryHeroName: { fontSize: 19, fontWeight: '300', color: DS.textPrimary },
   summaryHeroTeam: { fontSize: 12, fontWeight: '400', color: DS.textMuted, marginTop: 1 },
   summaryHeroStat: { fontSize: 12, fontWeight: '400', color: DS.textVariant, marginTop: 3 },
   summaryMvpPill: { alignItems: 'center', backgroundColor: DS.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 },
   summaryMvpVal: { fontSize: 19, fontWeight: '300', color: DS.lime },
-  summaryMvpLbl: { fontSize: 9, fontWeight: '600', color: DS.textMuted, letterSpacing: 0.5 },
+  summaryMvpLbl: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, letterSpacing: 0.5 },
 
   summaryAwardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DS.surface, borderRadius: 14, borderWidth: 1, borderColor: DS.line, padding: 12 },
-  summaryAwardInit: { fontSize: 14, fontWeight: '600', color: '#ffffff' },
+  summaryAwardInit: { fontSize: type.callout.fontSize, fontWeight: '600', color: DS.white },
   summaryAwardLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  summaryAwardLabel: { fontSize: 10, fontWeight: '600', color: DS.textMuted, letterSpacing: 0.5 },
+  summaryAwardLabel: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, letterSpacing: 0.5 },
   summaryAwardName: { fontSize: 14, fontWeight: '400', color: DS.textPrimary, marginTop: 1 },
   summaryAwardTeam: { fontSize: 12, fontWeight: '400', color: DS.textMuted },
   summaryAwardStat: { fontSize: 11.5, fontWeight: '400', color: DS.textVariant, marginTop: 2 },
@@ -3059,7 +3105,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // Points split under the name — tabular figures so the numbers still line up
   // down the list without paying for fixed columns.
   mvpSplit: { fontSize: 11, fontWeight: '400', color: DS.textVariant, marginTop: 2, fontVariant: ['tabular-nums'] },
-  mvpSplitLbl: { fontSize: 9, fontWeight: '700', letterSpacing: 0.5 },
+  mvpSplitLbl: { fontSize: type.micro.fontSize, fontWeight: '700', letterSpacing: 0.5 },
   mvpSplitSep: { color: DS.line },
 
   // Run-rate worm graph (SCORECARD tab)

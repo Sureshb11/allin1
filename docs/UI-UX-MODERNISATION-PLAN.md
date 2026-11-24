@@ -412,6 +412,33 @@ lines to 2,214.
   to the new batter.
 - **Seen on the way (Start match):** with the keyboard up, the first tap on Create only dismisses it. That's a
   follow-up for the create-kit drawer.
+
+**24 Nov 2026 — Scorecard** (`screens/ScorecardScreen.js`, the spectator's match centre):
+- **The score header collapses to a compact sticky bar.**
+  - On LIVE, the big score card now scrolls with the page instead of sitting above it. As it leaves, the header
+    crossfades from "Team v Team" to the scores on one line, e.g. "DVSX 203/5 (9.2) · ADC —", with the side not
+    batting dimmed.
+  - Every other tab shows that line from the start. The Scorecard, Squads and Overs tabs had no score on screen
+    at all.
+  - It runs on the native driver from the LIVE page's scroll. Moving the card rather than resizing it avoids the
+    jitter of a block shrinking above a scroll view.
+  - VoiceOver reads the header as one element with both scores.
+- **An 11pt floor:** all 22 styles under 11pt, plus one inline size, use the type scale's `micro`.
+  - That covers the dismissals ("c Anand b Bharani"), table headers, the LIVE and WATCH tags, squad roles and
+    the C/VC badges, the summary award labels and the section labels.
+  - The bowling table's "ECON" header no longer fit its 32pt column at 11pt, so it reads "Econ", like the LIVE
+    tab's mini table, with no letter spacing.
+- **Tabular figures** on the scores, table cells, win percentages and the live status line, so the columns line up.
+- **Names never cut mid-word:** squad names take two lines ("Harikumar Balachandar" was "Harikumar Ba…").
+- **A way back while loading:** the placeholder and "Scorecard not available" states now have a `ScreenHeader`.
+  They had no back button.
+- **Colours:** the white initials on team and award avatars use `DS.white`. The remaining hex values are the
+  celebration overlay's art, the WhatsApp and Watch brand colours, and shadows.
+- **Already in place:** every icon-only control has a label.
+- **Not done yet:** the LIVE / REPLAY video as a card under the header. Today it's the WATCH pill in the header,
+  which opens the player.
+- **Checked in the simulator** on a live match (spectator view, read-only): LIVE scroll and the header crossfade,
+  the Scorecard and Squads tabs.
 ---
 
 ## 6. Screen by screen
