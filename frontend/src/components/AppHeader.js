@@ -12,6 +12,12 @@ import HexAvatar from './HexAvatar';
 import ExploreMenu from './ExploreMenu';
 import { Text } from 'react-native';
 
+// Unread badges: wide enough for their digits, and not scaled with the text
+// size — a 17pt pill holding "51" at 1.2× read "5…". The bell's and the chat
+// button's accessibility labels already say the full count.
+const badgeLabel = (n) => (n > 99 ? '99+' : String(n));
+const badgeWidth = (n) => ({ minWidth: [17, 17, 23, 29][badgeLabel(n).length] || 29 });
+
 export default function AppHeader({ transparent = false }) {
   const navigation = useNavigation();
   const { colors: DS, isDark } = useTheme();
@@ -81,8 +87,8 @@ export default function AppHeader({ transparent = false }) {
           {/* Conversations waiting, not messages: twenty in one room is still
               one room to open. Same badge as the bell beside it. */}
           {unreadChats > 0 && (
-            <View style={[styles.badge, { backgroundColor: DS.live || '#EF4444', borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
-              <Text style={styles.badgeTxt} numberOfLines={1}>{unreadChats > 99 ? '99+' : unreadChats}</Text>
+            <View style={[styles.badge, badgeWidth(unreadChats), { backgroundColor: DS.live || '#EF4444', borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
+              <Text style={styles.badgeTxt} allowFontScaling={false}>{badgeLabel(unreadChats)}</Text>
             </View>
           )}
         </TouchableOpacity>
@@ -95,8 +101,8 @@ export default function AppHeader({ transparent = false }) {
           accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}>
           <Icon name="bell-outline" size={24} color={DS.textPrimary} />
           {unread > 0 && (
-            <View style={[styles.badge, { backgroundColor: DS.live || '#EF4444', borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
-              <Text style={styles.badgeTxt} numberOfLines={1}>{unread > 99 ? '99+' : unread}</Text>
+            <View style={[styles.badge, badgeWidth(unread), { backgroundColor: DS.live || '#EF4444', borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
+              <Text style={styles.badgeTxt} allowFontScaling={false}>{badgeLabel(unread)}</Text>
             </View>
           )}
         </TouchableOpacity>

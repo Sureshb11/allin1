@@ -267,7 +267,7 @@ export default function GoLiveScreen({ navigation, route }) {
 
       {/* top bar */}
       <View style={[styles.top, { paddingTop: insets.top + 6 }]} pointerEvents="box-none">
-        <TouchableOpacity style={styles.round} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
+        <TouchableOpacity hitSlop={8} style={styles.round} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
           <Icon name="arrow-left" size={22} color="#fff" />
         </TouchableOpacity>
         {onAir ? (
@@ -290,13 +290,13 @@ export default function GoLiveScreen({ navigation, route }) {
           )}
           <Text style={styles.bitrate}>{bitrate ? `${(bitrate / 1000000).toFixed(1)} Mbps` : ' '}</Text>
           <View style={styles.controlRow}>
-            <TouchableOpacity style={styles.ctl} onPress={toggleMute} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
+            <TouchableOpacity hitSlop={8} style={styles.ctl} onPress={toggleMute} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
               <Icon name={muted ? 'microphone-off' : 'microphone'} size={24} color={muted ? RED : '#fff'} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.endBtn} onPress={() => confirmEnd()} accessibilityRole="button" accessibilityLabel="End stream">
               <View style={styles.endSquare} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.ctl} onPress={() => LiveStreamer.switchCamera()} accessibilityRole="button" accessibilityLabel="Switch camera">
+            <TouchableOpacity hitSlop={8} style={styles.ctl} onPress={() => LiveStreamer.switchCamera()} accessibilityRole="button" accessibilityLabel="Switch camera">
               <Icon name="camera-flip-outline" size={24} color="#fff" />
             </TouchableOpacity>
           </View>
@@ -365,7 +365,7 @@ export default function GoLiveScreen({ navigation, route }) {
                   // Not "password": iOS would offer to save the key to the user's
                   // passwords. oneTimeCode keeps the masking without that prompt.
                   textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : 'none'} autoComplete="off" importantForAutofill="no" />
-                <TouchableOpacity style={styles.eye} onPress={() => setShowKey((v) => !v)} accessibilityRole="button" accessibilityLabel={showKey ? 'Hide key' : 'Show key'}>
+                <TouchableOpacity hitSlop={8} style={styles.eye} onPress={() => setShowKey((v) => !v)} accessibilityRole="button" accessibilityLabel={showKey ? 'Hide key' : 'Show key'}>
                   <Icon name={showKey ? 'eye-off-outline' : 'eye-outline'} size={20} color="#dfe2f3" />
                 </TouchableOpacity>
               </View>

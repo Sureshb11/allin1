@@ -54,7 +54,7 @@ export default function LiveVideoModal({ visible, matchId, title, onClose }) {
       <StatusBar barStyle="light-content" />
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.head}>
-          <TouchableOpacity onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close video">
+          <TouchableOpacity hitSlop={8} onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close video">
             <Icon name="close" size={22} color="#fff" />
           </TouchableOpacity>
           <Text style={styles.title} numberOfLines={1}>{title || 'Match video'}</Text>

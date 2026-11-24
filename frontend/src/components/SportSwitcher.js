@@ -63,7 +63,8 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
     <View>
       {variant === 'iconButton'
         ? (
-          <TouchableOpacity style={s.actionItem} activeOpacity={0.85} onPress={openArenaPicker}>
+          <TouchableOpacity hitSlop={8} style={s.actionItem} activeOpacity={0.85} onPress={openArenaPicker}
+            accessibilityRole="button" accessibilityLabel={`Switch sport, now ${current.name || 'cricket'}`}>
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={current.icon} size={24} color={C.lime} />
               <View style={{ position: 'absolute', bottom: -6, right: -10, backgroundColor: C.surface, borderRadius: 8, padding: 2, borderWidth: 1.5, borderColor: C.bg }}>

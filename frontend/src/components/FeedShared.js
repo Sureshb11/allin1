@@ -518,7 +518,11 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
       </View>
 
       {/* media with double-tap heart overlay */}
-      <TouchableOpacity activeOpacity={1} onPress={handleDoubleTap}>
+      {/* A touchable is one screen-reader element by default; around a poll it
+          hid the answer buttons inside it. Only photos/video read as one item. */}
+      <TouchableOpacity activeOpacity={1} onPress={handleDoubleTap}
+        accessible={post.kind !== 'poll'}
+        accessibilityLabel={post.kind === 'poll' ? undefined : (post.kind === 'video' ? 'Post video' : 'Post photo')}>
         {post.kind === 'poll' ? <FeedPoll post={post} /> : <PostMedia kind={post.kind} media={post.media} />}
         <Animated.View pointerEvents="none" style={{
           position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
@@ -540,7 +544,8 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
               with the comment icon alone wrapped in an extra row View, so the
               three sat on slightly different baselines and the bubble read as
               a different weight to the heart beside it. */}
-          <TouchableOpacity onPress={handleLike} hitSlop={8} style={p.actionBtn} activeOpacity={0.7}>
+          <TouchableOpacity onPress={handleLike} hitSlop={8} style={p.actionBtn} activeOpacity={0.7}
+            accessibilityRole="button" accessibilityLabel={post.liked ? 'Unlike' : 'Like'} accessibilityState={{ selected: !!post.liked }}>
             <Animated.View style={{ transform: [{ scale: popRef }] }}>
               <Icon name={post.liked ? 'heart' : 'heart-outline'} size={ACTION_ICON} color={post.liked ? DS.live : DS.textPrimary} />
             </Animated.View>
@@ -710,7 +715,8 @@ function CommentRow({ item, DS, cm }) {
         <Text style={cm.commentTxt}>{item.text}</Text>
         {likes > 0 && <Text style={{ color: DS.textMuted, fontSize: 11, marginTop: 3, fontWeight: '600' }}>{likes} {likes === 1 ? 'like' : 'likes'}</Text>}
       </View>
-      <TouchableOpacity hitSlop={12} onPress={toggleLike} activeOpacity={0.7}>
+      <TouchableOpacity hitSlop={12} onPress={toggleLike} activeOpacity={0.7}
+        accessibilityRole="button" accessibilityLabel={liked ? 'Unlike comment' : 'Like comment'} accessibilityState={{ selected: !!liked }}>
         <Animated.View style={{ transform: [{ scale: scaleRef }] }}>
           <Icon name={liked ? 'heart' : 'heart-outline'} size={18} color={liked ? DS.live : DS.textMuted} />
         </Animated.View>
@@ -1324,12 +1330,12 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
 
               <View style={s.composeToolbar}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14 }}>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add photo" style={s.composePhotoBtn}
+                  <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel="Add photo" style={s.composePhotoBtn}
                     onPress={() => { setPollMode(false); addComposePhoto(); }} disabled={uploadingPhoto || posting}>
                     {uploadingPhoto ? <ActivityIndicator size="small" color={DS.lime} />
                       : <Icon name="image-outline" size={24} color={DS.lime} />}
                   </TouchableOpacity>
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel={pollMode ? 'Remove poll' : 'Add poll'}
+                  <TouchableOpacity hitSlop={8} accessibilityRole="button" accessibilityLabel={pollMode ? 'Remove poll' : 'Add poll'}
                     accessibilityState={{ selected: pollMode }} style={[s.composePhotoBtn, pollMode && s.composeToolOn]}
                     onPress={() => { setComposeImage(null); setPollMode((v) => !v); }} disabled={posting}>
                     <Icon name="poll" size={24} color={pollMode ? DS.onLime : DS.lime} />

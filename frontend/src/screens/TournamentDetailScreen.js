@@ -1711,7 +1711,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
       </GestureDetector>
 
       {showFab && (
-        <TouchableOpacity style={styles.fab} activeOpacity={0.85}
+        <TouchableOpacity hitSlop={8} style={styles.fab} activeOpacity={0.85}
           onPress={() => { setPickerMode(isOrganizer ? 'add' : 'join'); setShowParticipantPicker(true); }}
           accessibilityRole="button"
           accessibilityLabel={isOrganizer ? 'Add teams to this tournament' : 'Request to join this tournament'}>

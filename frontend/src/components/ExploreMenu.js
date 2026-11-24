@@ -90,8 +90,11 @@ export default function ExploreMenu({ visible, onClose }) {
                         <Icon name={it.icon} size={22} color={color} />
                       </View>
                       <View style={{ flex: 1 }}>
-                        <Text style={s.tileLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{it.label}</Text>
-                        <Text style={s.tileSub} numberOfLines={1}>{it.sub}</Text>
+                        {/* Two lines each: at large text sizes one line cut them mid-word
+                            ("Ground Book…", "Slots you boo…"). */}
+                        {/* Capped a little below the app's 1.2×: "Marketplace" is one word, and at 1.2× it broke as "Marketplac / e". */}
+                        <Text style={s.tileLabel} numberOfLines={2} maxFontSizeMultiplier={1.1}>{it.label}</Text>
+                        <Text style={s.tileSub} numberOfLines={2}>{it.sub}</Text>
                       </View>
                     </Pressable>
                   );

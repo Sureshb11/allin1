@@ -77,7 +77,7 @@ export default function StatsFilterSheet({
           </View>
         ) : (
           <View style={s.head}>
-            <TouchableOpacity onPress={() => setPage('main')} style={s.backBtn}
+            <TouchableOpacity hitSlop={8} onPress={() => setPage('main')} style={s.backBtn}
               accessibilityRole="button" accessibilityLabel="Back to filters">
               <Icon name="chevron-left" size={24} color={DS.textPrimary} />
             </TouchableOpacity>

@@ -121,7 +121,7 @@ export default function TeamStatLeaderboardScreen() {
           It is also 44pt of hard-coded top padding meant to sit under a status
           bar, which doubled the inset SafeAreaView had already added. */}
       <View style={s.topBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={s.iconBtn}
+        <TouchableOpacity hitSlop={8} onPress={() => navigation.goBack()} style={s.iconBtn}
           accessibilityRole="button" accessibilityLabel="Go back">
           <Icon name="arrow-left" size={22} color={DS.textPrimary} />
         </TouchableOpacity>
@@ -140,7 +140,7 @@ export default function TeamStatLeaderboardScreen() {
             : !!category && <Text style={s.topBarSub} numberOfLines={1}>{category}</Text>}
         </View>
 
-        <TouchableOpacity onPress={shareBoard} style={s.iconBtn}
+        <TouchableOpacity hitSlop={8} onPress={shareBoard} style={s.iconBtn}
           accessibilityRole="button" accessibilityLabel="Share this leaderboard">
           <Icon name="share-variant" size={21} color={DS.textPrimary} />
         </TouchableOpacity>

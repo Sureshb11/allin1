@@ -352,11 +352,12 @@ export function ImageField({ label, hint, uri, onPick, onClear, aspect = 1, busy
       <TouchableOpacity
         activeOpacity={0.85}
         onPress={onPick}
+        accessibilityRole="button" accessibilityLabel={uri ? `Change ${label || 'image'}` : `Add ${label || 'image'}`}
         style={[s.imageTile, uri && { borderStyle: 'solid', borderColor: DS.lime, padding: 0 }]}>
         {uri ? (
           <>
             <Image source={{ uri }} style={s.imageFill} resizeMode="cover" />
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={s.imageClear} onPress={onClear} hitSlop={8}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove ${label || 'image'}`} style={s.imageClear} onPress={onClear} hitSlop={8}>
               <Icon name="close" size={13} color={DS.onLime} />
             </TouchableOpacity>
           </>

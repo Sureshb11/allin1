@@ -315,7 +315,7 @@ export default function LiveBall({ event, menuItems = [], size = 56, score = nul
                 opacity: menuA,
                 transform: [{ translateX: tx }, { translateY: ty }, { scale: sc }],
               }]}>
-              <TouchableOpacity style={styles.menuBtn} activeOpacity={0.85}
+              <TouchableOpacity hitSlop={8} style={styles.menuBtn} activeOpacity={0.85}
                 accessibilityRole="button" accessibilityLabel={it.label}
                 onPress={() => { toggle(false); it.onPress?.(); }}>
                 <Icon name={it.icon} size={21} color="#eaf6ff" />

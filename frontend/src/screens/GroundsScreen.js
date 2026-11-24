@@ -236,7 +236,8 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
           )}
           <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '40%', backgroundColor: 'rgba(0,0,0,0.4)' }} />
           
-          <TouchableOpacity style={styles.favButton} onPress={handleHeartPress} activeOpacity={0.8}>
+          <TouchableOpacity style={styles.favButton} onPress={handleHeartPress} activeOpacity={0.8} hitSlop={8}
+            accessibilityRole="button" accessibilityLabel={isFav ? 'Remove from favourites' : 'Add to favourites'} accessibilityState={{ selected: !!isFav }}>
             <View style={styles.favBlur}>
               <Animated.View style={{ transform: [{ scale: heartScale }] }}>
                 <Icon name={isFav ? "heart" : "heart-outline"} size={16} color={isFav ? DS.coral : '#FFF'} />

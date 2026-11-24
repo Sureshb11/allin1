@@ -2418,7 +2418,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   hunting through a settings screen. Pausing stops the prompt; it
                   does NOT stop scoring and does not discard what was captured. */}
               {biEnabled && (
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={8}
                   style={[styles.pillIcon, biPaused ? styles.syncPillSaving : styles.syncPillOk]}
                   onPress={() => { haptic.tick(); setBiPaused((p) => !p); }}
                   activeOpacity={0.75}
@@ -2433,7 +2433,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
                   undoing a perfectly good ball to rescore it. Shown only when
                   there is actually a delivery to correct. */}
               {biEnabled && !!lastShot && !pendingShot && (
-                <TouchableOpacity
+                <TouchableOpacity hitSlop={8}
                   style={[styles.pillIcon, styles.syncPillSaving]}
                   onPress={() => { haptic.tick(); setPendingShot(lastShot); }}
                   activeOpacity={0.75}

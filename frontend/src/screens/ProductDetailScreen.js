@@ -143,7 +143,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity style={styles.shareBtn} onPress={share} accessibilityRole="button" accessibilityLabel="Share listing">
+        <TouchableOpacity hitSlop={8} style={styles.shareBtn} onPress={share} accessibilityRole="button" accessibilityLabel="Share listing">
           <Icon name="share-variant-outline" size={20} color={DS.textPrimary} />
         </TouchableOpacity>
         {mine ? (

@@ -605,7 +605,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
 
         <View style={styles.identityActions}>
           {canChat && (
-            <TouchableOpacity style={styles.chatBtn} onPress={openTeamChat} disabled={openingChat}
+            <TouchableOpacity hitSlop={8} style={styles.chatBtn} onPress={openTeamChat} disabled={openingChat}
               accessibilityRole="button" accessibilityLabel="Team chat">
               {openingChat ? <ActivityIndicator size="small" color={DS.lime} /> : <Icon name="chat-outline" size={18} color={DS.lime} />}
             </TouchableOpacity>
@@ -913,7 +913,7 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
             placeholderTextColor={DS.textMuted} value={newName} onChangeText={setNewName}
             autoCapitalize="words" autoCorrect={false} returnKeyType="next" onSubmitEditing={addByName} blurOnSubmit={false}
             maxLength={60} accessibilityLabel="Player name" />
-          <TouchableOpacity style={styles.addBtn} onPress={addByName} disabled={addingByName}
+          <TouchableOpacity hitSlop={8} style={styles.addBtn} onPress={addByName} disabled={addingByName}
             accessibilityRole="button" accessibilityLabel="Add player">
             {addingByName ? <ActivityIndicator size="small" color={DS.bg} /> : <Icon name="plus" size={22} color={DS.bg} />}
           </TouchableOpacity>
@@ -925,7 +925,8 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
             placeholderTextColor={DS.textMuted} value={searchPhone}
             onChangeText={(t) => { setSearchPhone(t); setFoundUser(null); }}
             keyboardType="phone-pad" returnKeyType="search" onSubmitEditing={searchUser} />
-          <TouchableOpacity style={[styles.addBtn, { width: 'auto', paddingHorizontal: 14 }]} onPress={searchUser} disabled={searching}>
+          <TouchableOpacity hitSlop={8} style={[styles.addBtn, { width: 'auto', paddingHorizontal: 14 }]} onPress={searchUser} disabled={searching}
+            accessibilityRole="button" accessibilityLabel="Search for this player" accessibilityState={{ busy: !!searching, disabled: !!searching }}>
             {searching ? <ActivityIndicator size="small" color={DS.bg} /> : <Icon name="magnify" size={20} color={DS.bg} />}
           </TouchableOpacity>
         </View>

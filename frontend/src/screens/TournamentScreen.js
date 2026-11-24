@@ -987,7 +987,7 @@ export default function TournamentScreen({ navigation, route }) {
           // ninety points out of a header that also carries a 40pt icon and a
           // close button — which is why the title read "Create Tourna…". The
           // action is unchanged and the label moves to the screen reader.
-          <TouchableOpacity onPress={() => saveDraft(false)} disabled={busy === 'draft'}
+          <TouchableOpacity hitSlop={8} onPress={() => saveDraft(false)} disabled={busy === 'draft'}
             style={styles.draftBtn}
             accessibilityRole="button" accessibilityLabel="Save as draft">
             {busy === 'draft'

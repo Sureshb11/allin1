@@ -294,7 +294,7 @@ export default function BallIntelligenceSheet({
               </View>
               {/* Back, not just Skip: a scorer who realises they hit the wrong
                   wedge should not have to close and rescore to fix it. */}
-              <TouchableOpacity onPress={() => setStep('zone')} style={s.skip}
+              <TouchableOpacity hitSlop={8} onPress={() => setStep('zone')} style={s.skip}
                 accessibilityRole="button" accessibilityLabel="Back to the wagon wheel">
                 <Icon name="chevron-left" size={16} color={c.textPrimary} />
               </TouchableOpacity>

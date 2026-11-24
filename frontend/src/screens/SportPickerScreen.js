@@ -209,6 +209,7 @@ const Disc = React.memo(function Disc({ cell, scale, opacity, focused, attract, 
         haptic.impact();
         onSelect(cell);
       }}
+        accessibilityRole="button" accessibilityLabel={cell.name} accessibilityState={{ selected: !!focused }}
         style={{ flex: 1 }}>
       {focused &&
       <Animated.View

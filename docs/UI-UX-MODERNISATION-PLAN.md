@@ -270,6 +270,24 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   Side-by-side crops of the seam, the soft edge and the glow showed no visible difference. The dock was checked in
   the simulator. To redo it: `pngquant --quality=75-95 --speed 1 --strip`.
 - **Left:** avatars and logos. Small and already sized, they move to `Avatar` screen by screen.
+
+**Status, 24 Nov 2026 — Phase 1, slice 9: accessibility (first pass done; Phase 1 complete).**
+- **Icon-only buttons without a label: 8 → 0.** Fixed: post Like and comment Like (with their liked state), the
+  ground favourite, the sport switcher, the Arena picker discs, image-picker tiles ("Add / Change / Remove logo"),
+  and the squad search button.
+- **Post media:** the post's double-tap area no longer swallows a poll. Polls are no longer one screen-reader item,
+  so their answers can be reached.
+- **Hit margins:** `hitSlop={8}` on 23 small icon buttons (back arrows, mute, camera flip, share, edit, save, …).
+  The large ones were left alone so they don't steal taps from their neighbours.
+- **`ui:guard`** now fails any new icon-only touchable without a label. **`ux:audit`** reports the count.
+- **Largest text size** (iOS accessibility XXXL), checked on the feed, Explore and the UI kit:
+  - The unread badge cut "51" to "5…", even at normal size. Badges now size to their digits and don't scale.
+  - Explore tiles cut their titles and subtitles mid-word. Both now wrap to two lines, and titles are capped at
+    1.1× so "Marketplace" stays one word.
+- **Emoji show as "?" boxes in this iOS 26.3 simulator,** even with the font forced to Apple Color Emoji, so it
+  isn't the app's font. The stored text is correct (U+1F642). It needs checking on a real phone.
+- **Not done:** a VoiceOver / TalkBack pass on the scoring screen's reading order. It needs a person with the
+  screen reader on.
 ---
 
 ## 6. Screen by screen

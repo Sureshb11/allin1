@@ -76,6 +76,33 @@ line('screens with an EmptyState', `${sum('emptyState')}/${n}`, 'every list scre
 line('screens with pull-to-refresh', `${sum('refresh')}/${n}`, 'every list screen');
 line('raw inputs without keyboard handling', kbGaps.length, '0');
 line('accessibility labels / tappables', `${sum('a11yLabels')}/${sum('tappables')}`, 'every icon-only control');
+// Icon-only touchables (an Icon, no text) with no accessibilityLabel — the ones
+// a screen reader announces as just "button". Same check ui:guard runs on new lines.
+const iconOnlyUnlabelled = (() => {
+  const fs2 = require('fs'), path2 = require('path');
+  const files = [];
+  (function walk(d) { for (const f of fs2.readdirSync(d)) { const q = path2.join(d, f); if (fs2.statSync(q).isDirectory()) walk(q); else if (q.endsWith('.js') && !/components\/ui\//.test(q)) files.push(q); } })(path2.join(__dirname, '..', 'src'));
+  const tagEnd = (src, i) => { let depth = 0, qt = null; for (let j = i; j < src.length; j++) { const c = src[j]; if (qt) { if (c === qt && src[j - 1] !== '\\') qt = null; continue; } if (c === '"' || c === "'" || c === '`') { qt = c; continue; } if (c === '{') depth++; else if (c === '}') depth--; else if (c === '>' && depth === 0) return j; } return -1; };
+  let n = 0;
+  for (const f of files) {
+    const src = fs2.readFileSync(f, 'utf8');
+    for (const tag of ['TouchableOpacity', 'Pressable', 'TouchableWithoutFeedback', 'TouchableHighlight', 'AnimatedPressable']) {
+      const re = new RegExp(`<${tag}\\b`, 'g'); let m;
+      while ((m = re.exec(src))) {
+        const end = tagEnd(src, m.index); if (end < 0) continue;
+        const attrs = src.slice(m.index, end + 1); if (attrs.endsWith('/>')) continue;
+        const close = src.indexOf(`</${tag}>`, end); if (close < 0) continue;
+        const body = src.slice(end + 1, close);
+        if (/accessibilityLabel|aria-label|accessible=\{false\}/.test(attrs)) continue;
+        if (!/<(Icon|AnimatedIcon|SportIcon)\b/.test(body)) continue;
+        if (/<(Text|AppText|Animated\.Text|CountingText|TextInput)\b/.test(body)) continue;
+        n++;
+      }
+    }
+  }
+  return n;
+})();
+line('icon-only buttons without a label', iconOnlyUnlabelled, '0');
 line('text-scaling caps (maxFontSizeMultiplier)', count(/maxFontSizeMultiplier/g, all), 'dense screens');
 if (kbGaps.length) console.log(`\n  keyboard gaps: ${kbGaps.join(', ')}`);
 

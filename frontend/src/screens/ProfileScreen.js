@@ -207,7 +207,7 @@ export default function ProfileScreen({ navigation }) {
         
         {/* ── Premium Player Card Hero ── */}
         <View style={styles.hero}>
-          <TouchableOpacity activeOpacity={0.9} onPress={() => uploadPhoto('cover')} disabled={!!uploading} style={styles.coverWrap}
+          <TouchableOpacity hitSlop={8} activeOpacity={0.9} onPress={() => uploadPhoto('cover')} disabled={!!uploading} style={styles.coverWrap}
             accessibilityRole="button" accessibilityLabel="Change cover photo">
             {profile.coverUrl ? (
               <Image source={{ uri: profile.coverUrl }} style={styles.coverPhoto} resizeMode="cover" />
@@ -559,7 +559,7 @@ const Bar = ({ pulse, DS, r, ...p }) => (
 );
 
 const ActionIcon = ({ icon, color, onPress, label, styles }) => (
-  <TouchableOpacity style={styles.actionItem} activeOpacity={0.7} onPress={onPress}
+  <TouchableOpacity hitSlop={8} style={styles.actionItem} activeOpacity={0.7} onPress={onPress}
     accessibilityRole="button" accessibilityLabel={label}>
     <View style={styles.actionIconWrap}>
       <Icon name={icon} size={24} color={color} />

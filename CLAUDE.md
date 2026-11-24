@@ -173,6 +173,15 @@ new columns, or the deployed API 500s until it lands.
   on failure (they used to say success with `[]`), so check `success` and show
   `<EmptyState icon="cloud-off-outline" title="Couldn't load …" action={{ label: 'Try again', … }} />`
   rather than the "No … yet" copy. Keep rows already on screen when a refetch fails.
+- **Accessibility.**
+  - Every icon-only button has an `accessibilityLabel`, plus `accessibilityState` for toggles (liked, favourite).
+    `ui:guard` fails a new one without; `ux:audit` counts what's left (0 as of 24 Nov 2026).
+  - Small icon buttons get `hitSlop={8}` (or use `IconButton`, which sizes itself to 44pt).
+  - A touchable is one screen-reader element, so don't wrap interactive children in one (a poll inside the post's
+    double-tap area hid its answers); set `accessible={false}` when you must.
+  - Text scales to at most 1.2× (`index.js`). Check new layouts at the largest Dynamic Type:
+    `xcrun simctl ui <udid> content_size accessibility-extra-extra-extra-large`, and `large` to reset.
+  - Fixed markers (unread badges) set `allowFontScaling={false}` and size to their content.
 - **Remote images use `<AppImage>`** (`components/ui`). It holds its size before the image arrives, shows a
   placeholder until it loads, fades the image in, and shows an icon if it fails.
   - Give it a fixed `ratio`, `autoRatio={[min, max]}` (the photo's own shape, clamped), or a sized `style`.
