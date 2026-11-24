@@ -1694,7 +1694,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         navigation.replace('Scorecard', { matchId: matchData.id });
         return;
       }
-      Alert.alert('Could not save', err.message || 'Please try again');
+      showToast(err.message || 'Please try again', 'error', 4000, { title: 'Could not save' });
       return;
     }
     setOutBatters((prev) => [...prev, leaving.id]);
@@ -1863,9 +1863,9 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   const openTransferScorer = async () => {
     if (!matchData?.id) return;
     const res = await legendsApi.getScorerInfo(matchData.id);
-    if (!res.success) { Alert.alert('Transfer scorer', res.error || 'Could not load'); return; }
+    if (!res.success) { showToast(res.error || 'Could not load the squad', 'error'); return; }
     if (!res.candidates.length) {
-      Alert.alert('Transfer scorer', 'No other registered players in this match. Add players (linked to their app accounts) first.');
+      showToast('Add players linked to their app accounts to this match first.', 'info', 4000, { title: 'No one to transfer to' });
       return;
     }
     setTransferCandidates(res.candidates);
@@ -1879,11 +1879,10 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
         setTransferPrompt(false);
         const r = await legendsApi.transferScorer(matchData.id, cand.userId);
         if (r.success) {
-          Alert.alert('Scorer transferred', `${cand.name} can now score this match from their My Matches.`, [
-            { text: 'OK', onPress: () => navigation.goBack() },
-          ]);
+          showToast(`${cand.name} can now score this match from their My Matches.`, 'success', 3200, { title: 'Scorer transferred' });
+          navigation.goBack();
         } else {
-          Alert.alert('Transfer failed', r.error || 'Please try again');
+          showToast(r.error || 'Please try again', 'error', 4000, { title: 'Transfer failed' });
         }
       } },
     ]);
@@ -2141,11 +2140,8 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
           setInningsBreak(null);
           // The book is theirs now — every scoring write from this device would
           // be rejected by assertScorer, so don't pretend otherwise.
-          Alert.alert(
-            'Scoring handed over',
-            `${name} is now scoring this match. They'll pick the openers for the second innings.`,
-            [{ text: 'OK', onPress: () => navigation.goBack() }],
-          );
+          showToast(`${name} is now scoring this match. They'll pick the openers for the second innings.`, 'success', 3600, { title: 'Scoring handed over' });
+          navigation.goBack();
         }}
       />
       {renderRainSheet()}

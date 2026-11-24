@@ -36,7 +36,7 @@ export function useTransferScorer(onTransferred) {
       return;
     }
     if (!res.candidates.length) {
-      Alert.alert('No one to transfer to', 'Only players linked to an app account can score. Add them to this match’s squad first.');
+      showToast('Only players linked to an app account can score. Add them to this match’s squad first.', 'info', 4000, { title: 'No one to transfer to' });
       return;
     }
     setCandidates(res.candidates);

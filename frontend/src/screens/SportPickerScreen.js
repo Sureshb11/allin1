@@ -10,9 +10,10 @@
 // (→ straight into MainApp with the chosen sport).
 
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { showToast } from '../components/Toast';
 import {
   View, Text, StyleSheet, TouchableOpacity, StatusBar,
-  Dimensions, PanResponder, Animated, Easing, Vibration, Platform, Image, Alert } from
+  Dimensions, PanResponder, Animated, Easing, Vibration, Platform, Image } from
 'react-native';
 import Svg, { Path, Line, Circle, Rect, Defs, RadialGradient, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -552,11 +553,9 @@ export default function SportPickerScreen({ navigation }) {
   // Unfinished sport: say so plainly rather than dropping the user into a
   // half-built flow. Sports go live one at a time via LIVE_SPORTS in src/sports.
   const showComingSoon = useCallback((cell) => {
-    Alert.alert(
-      `${cell.name} is warming up`,
-      `${cell.name} is in the final warm-up — we're putting the last touches on its scoring, stats and teams before it steps onto the field. Cricket's already match-ready, so grab a bat and go. 🏏`,
-      [{ text: "Can't wait" }],
-    );
+    // A note, not a dialog to dismiss: nothing here needs an answer.
+    showToast(`We're finishing its scoring, stats and teams. Cricket is match-ready now.`, 'info', 3600,
+      { title: `${cell.name} is warming up`, icon: 'timer-sand' });
   }, []);
 
   const onGridLayout = useCallback((e) => {

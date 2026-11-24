@@ -221,6 +221,25 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
 - **Not yet checked:** Tournament detail. It's a signature screen, so it gets its own pass. `StatsFilterSheet`
   (Team stats, Team leaderboard) is a staged sheet with dropdown pages, kept for now. Moving it onto `FilterSheet`
   is a follow-up.
+
+**Status, 24 Nov 2026 — Phase 1, slice 6: feedback (done).**
+- Success toasts fire the system "success" haptic. They used a tap tick before.
+- **Toasts can carry an action button** (`action: { label, onPress }`; the toast stays up 5s), and every toast is
+  announced to screen readers.
+- **Fixed in passing:** a tap action that raised a new toast (Undo, a notification's onPress) had that new toast
+  wiped by the old one's fade-out.
+- **Undo:** unsaving a post from the Saved list now offers Undo. It saves the post again and puts it back where it
+  was.
+- **Pop-ups that only announced something or reported an error became toasts:**
+  - scoring: couldn't save, couldn't load the squad, no one to transfer to, transfer failed, scorer transferred,
+    scoring handed over;
+  - the innings break: couldn't resume the first innings;
+  - the sport picker: "warming up";
+  - other sports' scoring: "Match complete".
+- **Kept as alerts:** every real choice (delete, cancel, decline, leave, transfer, end match, discard), and
+  "Could not start the second innings", which stops the match.
+- **UI kit → Feedback** previews success, error and undo toasts.
+- **Next candidates for undo:** unfollow, dismissing a notification. Each needs a reverse call.
 ---
 
 ## 6. Screen by screen

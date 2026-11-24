@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { space, type, TYPE_ROLES } from '../theme/tokens';
 import ScreenHeader from '../components/ScreenHeader';
+import { showToast } from '../components/Toast';
 import {
   AppText, Button, IconButton, Card, ListRow, Avatar, Chip, StatusPill, Skeleton, SearchBar, TextField, Tabs, Sheet,
 } from '../components/ui';
@@ -67,6 +68,15 @@ export default function UiKitScreen({ navigation }) {
             <Button label="Disabled" disabled />
           </Pad>
           <Pad><Button label="Go live" size="lg" icon="broadcast" fullWidth /></Pad>
+        </Section>
+
+        <Section title="Feedback">
+          <Pad row>
+            <Button label="Saved" size="sm" variant="secondary" onPress={() => showToast('Profile updated.', 'success')} />
+            <Button label="Error" size="sm" variant="secondary" onPress={() => showToast('Check your connection and try again.', 'error', 3200, { title: 'Couldn’t save' })} />
+            <Button label="With undo" size="sm" variant="secondary"
+              onPress={() => showToast('Removed from saved', 'info', 2600, { action: { label: 'Undo', onPress: () => showToast('Back in saved', 'success') } })} />
+          </Pad>
         </Section>
 
         <Section title="Icon buttons">

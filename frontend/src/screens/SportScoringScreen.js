@@ -543,11 +543,11 @@ export default function SportScoringScreen({ route, navigation }) {
     }
     setMatchOver(true);
     if (!silent) {
-      Alert.alert(
-        'Match Complete',
+      showToast(
         winnerName ? `${winnerName} win${winner.reason ? ` (${winner.reason})` : ''}!` : `Final: ${match?.team1} ${score1} — ${match?.team2} ${score2}`,
-        [{ text: 'OK', onPress: () => navigation.navigate('Home') }],
+        'success', 3600, { title: 'Match complete', icon: 'trophy' },
       );
+      navigation.navigate('Home');
     }
   }, [match, score1, score2, winnerName, winner, navigation]);
 

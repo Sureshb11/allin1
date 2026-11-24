@@ -89,8 +89,19 @@ export default function PostsListScreen({ route, navigation }) {
   const toggleSave = useCallback(async (post) => {
     const res = await legendsApi.toggleSavePost(post.id);
     if (!res.success) return;
-    if (isSaved && !res.saved) setPosts((prev) => prev.filter((p) => p.id !== post.id));
-    else setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, saved: res.saved } : p)));
+    if (isSaved && !res.saved) {
+      let at = -1;
+      setPosts((prev) => { at = prev.findIndex((p) => p.id === post.id); return prev.filter((p) => p.id !== post.id); });
+      // Cheap to reverse, so offer to: save it again and put it back where it was.
+      showToast('Removed from saved', 'info', 2600, {
+        haptic: false,
+        action: { label: 'Undo', onPress: async () => {
+          const again = await legendsApi.toggleSavePost(post.id);
+          if (!again.success || !again.saved) { showToast(again.error || 'Couldn’t save it again', 'error'); return; }
+          setPosts((prev) => { const next = [...prev]; next.splice(Math.max(0, Math.min(at, next.length)), 0, { ...post, saved: true }); return next; });
+        } },
+      });
+    } else setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, saved: res.saved } : p)));
   }, [isSaved]);
 
   // Same rule as the feed: gone immediately, restored to its own position if

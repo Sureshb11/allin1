@@ -173,6 +173,14 @@ new columns, or the deployed API 500s until it lands.
   on failure (they used to say success with `[]`), so check `success` and show
   `<EmptyState icon="cloud-off-outline" title="Couldn't load …" action={{ label: 'Try again', … }} />`
   rather than the "No … yet" copy. Keep rows already on screen when a refetch fails.
+- **Feedback.**
+  - A finished action gets a toast. `showToast(msg, 'success')` fires the success haptic itself; errors fire the
+    warning haptic.
+  - A native `Alert` is only for a real choice: a destructive or committing step (delete, cancel, transfer, end
+    match). A notice or an error with one OK button is a toast: `showToast(msg, 'error', 4000, { title })`.
+  - Where a step is cheap to reverse, offer `{ action: { label: 'Undo', onPress } }`. The toast stays up 5s, and
+    toasts are announced to VoiceOver / TalkBack.
+  - The one kept exception: ScoringScreen's "Could not start the second innings", which stops the match.
 - Server errors reach users through `LegendsApi.request`, which turns zod's JSON issue list into
   "Title is required" (`readableError`) and fetch failures into plain sentences — toast `res.error` as-is.
 - Icon names must exist in the bundled MaterialCommunityIcons (v10.3.0); a missing name draws "?".

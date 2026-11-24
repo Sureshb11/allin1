@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Image, Alert } from 'react-native';
+import { showToast } from './Toast';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Image } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { makeControls, controlColors } from '../theme/controls';
@@ -199,7 +200,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
             const r = await onResumeFirst();
             setUndoing(false);
             if (!r?.ok) {
-              Alert.alert("Can't resume the first innings", r?.error || 'Please try again.');
+              showToast(r?.error || 'Please try again.', 'error', 4000, { title: "Can't resume the first innings" });
             }
           }}>
           {undoing

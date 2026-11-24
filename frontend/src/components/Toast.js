@@ -6,7 +6,7 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // Toast — 
 //   showToast('OTP sent · code 1234', 'success');
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, StyleSheet, Animated, Easing, TouchableOpacity, PanResponder, View } from 'react-native';
+import { AccessibilityInfo, Text, StyleSheet, Animated, Easing, TouchableOpacity, PanResponder, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../utils/haptics';
 
@@ -22,15 +22,21 @@ const kindOf = (C, type) => ({
 // Tiny module-level pub/sub so any module can fire a toast without a provider tree.
 let listener = null;
 let seq = 0;
-// options: { title, icon, onPress, haptic: false } — every success/error toast
+// options: { title, icon, onPress, action: { label, onPress }, haptic: false }
+//   `action` draws a button on the right — "Undo" after a step that's cheap to
+//   reverse — and keeps the toast up longer (5s) so there's time to reach it.
+// Every toast is also announced to VoiceOver / TalkBack.
+// Legacy note on options: — every success/error toast
 // carries a matching tap so the outcome is felt as well as seen; pass
 // haptic:false where the caller already fired its own.
 export function showToast(message, type = 'info', duration = 2600, options = {}) {
   if (options.haptic !== false) {
     if (type === 'error') haptic.warn();
-    else if (type === 'success') haptic.tick();
+    else if (type === 'success') haptic.success();   // the system's "done" feel, not a tap tick
   }
-  listener?.({ id: ++seq, message, type, duration, ...options });
+  const d = options.action && duration === 2600 ? 5000 : duration;
+  AccessibilityInfo.announceForAccessibility?.([options.title, message].filter(Boolean).join('. '));
+  listener?.({ id: ++seq, message, type, duration: d, ...options });
 }
 
 // An incoming push, shown while the app is open. Android only draws a tray
@@ -50,9 +56,14 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
   const pan = useRef(new Animated.ValueXY()).current;
   const timer = useRef(null);
 
+  // Clears only the toast it was hiding. A tap action (Undo, a notification's
+  // onPress) can raise a new toast while this one fades; clearing blindly on
+  // completion wiped the new one before it was seen.
+  const shownId = useRef(null);
   const hide = () => {
+    const id = shownId.current;
     Animated.timing(a, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: false }).
-    start(() => setToast(null));
+    start(({ finished }) => { if (finished && shownId.current === id) setToast(null); });
   };
 
   const panResponder = useRef(
@@ -76,6 +87,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
   useEffect(() => {
     listener = (t) => {
       clearTimeout(timer.current);
+      shownId.current = t.id;
       setToast(t);
       a.setValue(0);
       pan.setValue({ x: 0, y: 0 });
@@ -99,7 +111,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
     <Animated.View pointerEvents="box-none" style={[s.wrap, style]} {...panResponder.panHandlers}>
       <TouchableOpacity
         activeOpacity={0.9}
-        onPress={() => { toast.onPress?.(); hide(); }}
+        onPress={() => { const go = toast.onPress; hide(); go?.(); }}
         style={[s.card, { borderColor: k.color + '33' }]}>
         <View style={[StyleSheet.absoluteFill, { backgroundColor: k.color + '1A', borderRadius: 20 }]} />
         <Icon name={toast.icon || k.icon} size={20} color={k.color} />
@@ -107,7 +119,14 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
           {!!toast.title && <Text style={s.title} numberOfLines={1}>{toast.title}</Text>}
           <Text style={s.msg} numberOfLines={3}>{toast.message}</Text>
         </View>
-        {!!toast.onPress && <Icon name="chevron-right" size={18} color={k.color} />}
+        {!!toast.action && (
+          <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={toast.action.label}
+            onPress={() => { const act = toast.action.onPress; hide(); act?.(); }}
+            style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: C.lime + '26' }}>
+            <Text style={[s.title, { color: C.lime, marginBottom: 0 }]}>{toast.action.label}</Text>
+          </TouchableOpacity>
+        )}
+        {!!toast.onPress && !toast.action && <Icon name="chevron-right" size={18} color={k.color} />}
       </TouchableOpacity>
     </Animated.View>);
 
