@@ -547,6 +547,24 @@ lines to 2,214.
 - **Checked in the simulator:** a finished tournament (Overview, Points with form guides) and an ongoing one with a
   cover and logo, showing the organiser's "Add teams" bar (not tapped). The pull-to-refresh spinner wasn't caught
   on screen.
+
+**24 Nov 2026 — Placeholders** (`PlaceholderScreen` and its eight routes):
+- **Quiz result is a real screen** (`screens/QuizResultScreen.js`), built from what `POST /quizzes/submit` already
+  returns:
+  - correct answers out of the total, in a ring;
+  - a line that fits the score;
+  - rank today and points earned;
+  - Share and Done.
+
+  There's no streak: the API doesn't keep one. The quiz now `replace`s itself with the result, so Back doesn't reopen
+  a scored quiz, and a failed submit says so instead of doing nothing.
+- **The Badges "Filters" button is gone.** It opened a placeholder, and the badge leaderboard has nothing to filter by.
+- **The six routes nothing opened are deleted:** MatchDetail, TeamDetail, HelpFAQs, ContactUs, ServicesProfile and
+  VideoStreaming. So is `PlaceholderScreen.js` (a copy is in `backups/`).
+- **The dock covered the quiz's Next / Submit.** Quiz and Quiz result are now in GlassDock's `FULLSCREEN` list.
+- **Checked in the simulator:** the dock no longer covers Next. One quiz was submitted on the live account; its
+  result row was deleted afterwards. I didn't see the result screen myself: by the time I looked, it had been
+  dismissed.
 ---
 
 ## 6. Screen by screen

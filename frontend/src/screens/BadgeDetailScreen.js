@@ -3,7 +3,6 @@ import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity } fr
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
-import { HeaderAction } from '../components/ScreenHeader';
 
 
 
@@ -34,7 +33,8 @@ const BadgeDetailScreen = ({ navigation }) => {const DS = useTheme().colors;cons
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Badges & Achievements',
-      headerRight: () => <HeaderAction icon="tune" accessibilityLabel="Filters" onPress={() => navigation.navigate('BadgeLeaderboardFilter')} />,
+      // No Filters button: it opened a placeholder, and the leaderboard has
+      // nothing to filter by.
     });
   }, [navigation]);
 

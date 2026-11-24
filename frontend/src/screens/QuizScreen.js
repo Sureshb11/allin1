@@ -75,7 +75,10 @@ const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const handleSubmitQuiz = async () => {
     try {
       const res = await legendsApi.submitQuiz(quiz.id, answers);
-      if (res.success) navigation.navigate('QuizResult', { quizId: quiz.id, answers, result: res.data });
+      // replace, not navigate: back from the result shouldn't reopen a quiz
+      // that's already been scored.
+      if (res.success) navigation.replace('QuizResult', { quizId: quiz.id, answers, result: res.data });
+      else showToast(res.error || 'Please try again.', 'error', 4000, { title: 'Couldn’t submit your answers' });
     } catch {showToast('Failed to submit quiz', 'error');}
   };
 

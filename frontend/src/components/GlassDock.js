@@ -46,7 +46,9 @@ import CreateSheet from './CreateSheet';
 // which is the same screen to the person looking at it.
 const FULLSCREEN = ['Scoring', 'GoLive', 'SportScoring', 'BallLab', 'Chat', 'MatchSetup', 'TossLineup',
   'Scorecard', 'MatchStats', 'TeamStatLeaderboard', 'TournamentDetail', 'EditPlayerProfile',
-  'EditTeamProfile', 'ClubProfile', 'CreateProduct'];
+  'EditTeamProfile', 'ClubProfile', 'CreateProduct',
+  // The quiz's Next / Submit sits at the foot of the screen, under where the dock floats.
+  'Quiz', 'QuizResult'];
 
 export default function GlassDock({
   state, navigation, sportIcon = 'cricket', sportName = 'My Cricket', homeRoute = 'Feed',

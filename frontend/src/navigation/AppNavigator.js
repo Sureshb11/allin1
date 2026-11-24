@@ -60,7 +60,7 @@ import CoachingScreen from '../screens/CoachingScreen';
 import UmpireScreen from '../screens/UmpireScreen';
 import TournamentDetailScreen from '../screens/TournamentDetailScreen';
 import MatchInsightsScreen from '../screens/MatchInsightsScreen';
-import PlaceholderScreen from '../screens/PlaceholderScreen';
+import QuizResultScreen from '../screens/QuizResultScreen';
 import PavilionScreen from '../screens/PavilionScreen';
 import PostsListScreen from '../screens/PostsListScreen';
 import FollowListScreen from '../screens/FollowListScreen';
@@ -410,15 +410,11 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
     <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="GroundDetail" component={GroundDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="MatchInsights" component={MatchInsightsScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="MatchDetail" component={PlaceholderScreen} initialParams={{title: 'Match Details'}} />
+    {/* Daily Quiz lands here after Submit. The eight routes that pointed at
+        PlaceholderScreen are gone: six were never opened, the Badge filter
+        button is removed, and this one is a real screen now. */}
+    <Stack.Screen name="QuizResult" component={QuizResultScreen} options={{ headerShown: true, headerTitle: 'Quiz result' }} />
     <Stack.Screen name="PlayerProfile" component={PlayerProfileScreen} initialParams={{title: 'Player Profile'}} />
-    <Stack.Screen name="TeamDetail" component={PlaceholderScreen} initialParams={{title: 'Team Details'}} />
-    <Stack.Screen name="HelpFAQs" component={PlaceholderScreen} initialParams={{title: 'Help & FAQs'}} />
-    <Stack.Screen name="ContactUs" component={PlaceholderScreen} initialParams={{title: 'Contact Us'}} />
-    <Stack.Screen name="ServicesProfile" component={PlaceholderScreen} initialParams={{title: 'Services Profile'}} />
-    <Stack.Screen name="QuizResult" component={PlaceholderScreen} initialParams={{title: 'Quiz Result'}} />
-    <Stack.Screen name="VideoStreaming" component={PlaceholderScreen} initialParams={{title: 'Video Streaming'}} />
-    <Stack.Screen name="BadgeLeaderboardFilter" component={PlaceholderScreen} initialParams={{title: 'Badge Leaderboard'}} />
     <Stack.Screen name="Pavilion" component={PavilionScreen} options={{ headerShown: false }} />
     {/* Opened from Profile. Draws its own header, like the rest of this stack. */}
     {/* One screen, two routes — the saved set and one player's posts differ only
