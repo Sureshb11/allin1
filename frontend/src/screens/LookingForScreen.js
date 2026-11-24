@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useCallback, useLayoutEffect, useRef, useMemo, forwardRef } from 'react';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  TextInput, Modal, ScrollView, ActivityIndicator, RefreshControl, Animated, Linking, Alert, LayoutAnimation
+  TextInput, Modal, ScrollView, RefreshControl, Animated, Linking, Alert, LayoutAnimation
 } from 'react-native';
+import { Skeleton } from '../components/ui';
+import { type } from '../theme/tokens';
 
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
@@ -77,7 +79,7 @@ function MagneticFAB({ onPress, DS }) {
         style, 
         { position: 'absolute', bottom: 40, right: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: DS.lime, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, zIndex: 999 }
       ]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} activeOpacity={0.8} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Post a listing" hitSlop={8} activeOpacity={0.8} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={30} color={DS.bg} />
         </TouchableOpacity>
       </Reanimated.View>
@@ -118,8 +120,8 @@ const DynamicIsland = React.forwardRef((props, ref) => {
       style
     ]} pointerEvents="none">
       {/* the island is always black; a light-mode green vanishes on it */}
-      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />
-      <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{msg}</Text>
+      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : DS.white} />
+      <Text style={{ color: DS.white, fontSize: type.subhead.fontSize, fontWeight: '700' }}>{msg}</Text>
     </Reanimated.View>
   );
 });
@@ -867,6 +869,9 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
               contentStyle={{ flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}
               activeOpacity={0.7} 
               onPress={() => openDetail(item)}
+              // The row is one element: the ask, who and where, how long ago.
+              accessibilityRole="button"
+              accessibilityLabel={[item.title || askFrom(item), whoLine, metaLine].filter(Boolean).join('. ')}
             >
             <View style={{ position: 'relative' }}>
 
@@ -1063,6 +1068,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                   <TouchableOpacity
                     key={t}
                     activeOpacity={0.7}
+                    accessibilityRole="tab" accessibilityState={{ selected: on }}
                     style={[styles.tab, on && styles.tabActive, empty && styles.tabEmpty]}
                     onLayout={(e) => { chipX.current[idx] = e.nativeEvent.layout.x; }}
                     onPress={() => {
@@ -1116,7 +1122,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           ListFooterComponent={
-            loadingMore ? <ActivityIndicator style={{ marginVertical: 20 }} color={DS.lime} />
+            loadingMore ? <Skeleton.List rows={2} />
             : hidden.length ? (
               // Hiding shouldn't be a one-way door you forget you walked through.
               <View style={styles.hiddenNote}>
@@ -1129,7 +1135,8 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
               </View>
             ) : null}
           ListEmptyComponent={
-            isFetching ? <View style={{ paddingTop: 60 }}><ActivityIndicator color={DS.lime} /></View> :
+            // Placeholder rows while a new filter loads, as the first load has.
+            isFetching ? <Skeleton.List rows={6} /> :
             <View style={styles.empty}>
               <View style={styles.emptyBox}>
                 <View style={styles.emptyIconWrap}>
@@ -1411,7 +1418,7 @@ const makeStyles = (DS) => StyleSheet.create({
   factValue: { flex: 1, fontSize: 13, fontWeight: '600', color: DS.textPrimary },
 
   notesBox: { gap: 6 },
-  notesLabel: { fontSize: 10, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
+  notesLabel: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
   notesText: { fontSize: 14, color: DS.textVariant, lineHeight: 21 },
 
   // Shown only when the poster opted in; taps through to the dialer.
@@ -1425,7 +1432,7 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 13,
   },
   contactLockedText: { flex: 1, fontSize: 12.5, fontWeight: '600', color: DS.textMuted },
-  contactLabel: { fontSize: 10, fontWeight: '900', color: DS.textMuted, letterSpacing: 0.8 },
+  contactLabel: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 0.8 },
   contactPhone: { flex: 1, fontSize: 15, fontWeight: '800', color: DS.lime, letterSpacing: 0.4 },
   contactValue: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 2 },
 
@@ -1481,7 +1488,7 @@ const makeStyles = (DS) => StyleSheet.create({
   suggestCity: { fontSize: 14, fontWeight: '700', color: DS.textPrimary },
   suggestMeta: { fontSize: 11, color: DS.textMuted, marginTop: 1 },
   previewBox: { marginTop: 18, backgroundColor: DS.blueDeep + '10', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: DS.blueDeep + '22' },
-  previewLabel: { fontSize: 10, fontWeight: '800', color: DS.blueDeep, letterSpacing: 1 },
+  previewLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.blueDeep, letterSpacing: 1 },
   previewTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 4 },
   // Same role as Connect — the primary commit — so the same near-black
   // treatment (fill applied inline from pav().control). Was DS.blueDeep, which

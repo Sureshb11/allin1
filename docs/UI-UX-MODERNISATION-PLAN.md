@@ -734,6 +734,20 @@ lines to 2,214.
   them from an effect keyed on `bounds` and `options`, an array and an object the map builds fresh on every render. So
   every render set state again ("Maximum update depth exceeded"), and taps stopped landing. It now computes clusters
   by value. Re-checked: with the map open there are no loop errors, and List / Map switch both ways.
+
+**24 Nov 2026 — Scout** (`screens/LookingForScreen.js`, Pavilion → Scout):
+- **Already in place:** a skeleton on first load, named type chips, one action per row (Connect / Sent / Mark filled),
+  and buttons with their own text.
+- **No spinners:** loading more shows skeleton rows, and a filter change shows placeholder rows like the first load,
+  instead of a centred spinner.
+- **Screen readers:**
+  - each listing is one element ("Looking for an Umpire · Club level · T20. Suresh Balakrishnan · Porur. 4mo ago
+    · T20");
+  - type chips are tabs with their selected state;
+  - the floating "+" is labelled "Post a listing" (was "Add").
+- **Tokens:** nothing under 11pt (was 3), and the confirmation island's text uses `DS.white`.
+- **Checked in the simulator:** the All list with your own listings (Mark filled) and others' (Sent). Nothing was
+  tapped.
 ---
 
 ## 6. Screen by screen
