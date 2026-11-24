@@ -860,7 +860,14 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     showToast(`Super Over · ${battingTeamName} bat first`, 'success');
   };
 
+  // Once per match. Several paths can reach here for the same final ball (the
+  // target check, the all-out check, a D/L revision); a second call re-sent
+  // "completed" and the server notified everyone twice. The server now ignores
+  // a repeat too, but there's no reason to send one.
+  const endedRef = useRef(false);
   const endMatch = async (result, finalScore) => {
+    if (endedRef.current) return;
+    endedRef.current = true;
     haptic.success();   // celebratory buzz on the winning moment
     setMatchComplete(true);
     setMatchResult(result);

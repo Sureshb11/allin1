@@ -10,6 +10,7 @@ import { reportMatchToTournament } from '../lib/tournamentResult.js';
 import { computeAwards } from '../lib/mvp.js';
 import { persistMatchAwards, hasMatchAwards } from '../lib/awards.js';
 import { safeNotify, notifyUsers, notifyMatchLive, notifyMatchResult, pingMatchWatchers } from '../lib/notify.js';
+import { claimCompletion } from '../lib/matchCompletion.js';
 import { liveSummary } from '../lib/liveSummary.js';
 import { cleanStreamUrl, streamKind } from '../lib/streamLinks.js';
 import { canonicalVenue } from '../lib/venue.js';
@@ -1489,6 +1490,13 @@ router.put('/:id', authMiddleware, async (req, res) => {
   try {
     if (!(await assertScorer(req, res, req.params.id))) return;
     const { status, score1, score2, result, currentInnings, ballIntelligenceEnabled } = req.body;
+    // Only the request that actually MOVES the match to completed runs the
+    // completion work below (result card, milestones, awards, tournament report,
+    // notifications). The app can send "completed" twice for one finish, and
+    // each copy used to post the result and notify both teams' circles again —
+    // every "Match finished" arrived twice. One conditional update decides it,
+    // so two requests racing each other can't both win.
+    const firstCompletion = status === 'completed' && await claimCompletion(prisma, req.params.id);
     const match = await prisma.match.update({
       where: { id: req.params.id },
       data: {
@@ -1506,7 +1514,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     // On completion: post a match-result card + detect career milestones (which
     // also inject milestone cards). Inline because serverless suspends work
     // after the response; guarded so neither can fail the completion.
-    if (status === 'completed') {
+    if (firstCompletion) {
       await pushMatchResultCard(match).catch(() => {});
       await checkMatchMilestones(match.id);
       // Awards are FILED first, before anything downstream reads them. They used

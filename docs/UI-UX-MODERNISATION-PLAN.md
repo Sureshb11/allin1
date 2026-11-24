@@ -608,9 +608,14 @@ lines to 2,214.
   - loading more shows skeleton rows instead of a spinner.
 - **No swipe to clear.** The API has no delete route, so a swipe could only mark read, which a tap already does. It
   waits for `DELETE /notifications/:id`.
-- **Data note:** each "Match finished" arrives twice. `PATCH /matches/:id` re-runs the whole completion block
-  (result card, awards, notifications) whenever it receives `status: 'completed'`, even for a match that's already
-  completed.
+- **Duplicate "Match finished": fixed (backend not yet deployed).** `PUT /matches/:id` re-ran the whole completion
+  block (result card, milestones, awards, tournament report, notifications) for every `status: 'completed'` it
+  received, and the scoring screen could send two for one finish.
+  - Now `claimCompletion()` (`backend/src/lib/matchCompletion.js`, 4 tests) claims the transition with one
+    conditional update. Only the request that actually moves the match to completed runs that block, even if two
+    race.
+  - `ScoringScreen.endMatch` also runs once per match.
+  - Matches finished before the deploy keep the duplicates they already sent.
 - **Checked in the simulator:** your 51 unread, in This week and Earlier. No row was tapped.
 ---
 
