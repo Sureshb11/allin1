@@ -678,8 +678,11 @@ lines to 2,214.
   - the "+" is labelled "Create tournament";
   - Ongoing and Full use `DS.warn`, and fallback banners `DS.limeDark`, instead of a 9-colour palette;
   - no raw font sizes (was 10) and nothing under 11pt. The 3 hex left are shadows.
-- **Still open:** the "Open" filter chip groups by status, so it still counts tournaments whose registration has
-  closed.
+- **Filters follow the badge** (`listKey()`): All · Open · Upcoming · Ongoing · Completed.
+  - Open now means taking entries right now.
+  - The new Upcoming chip holds not-started tournaments that are full, closed or invite-only, so they don't vanish
+    from every chip except All.
+  - On the live data "Open 9" became Open 1 · Upcoming 8.
 - **Checked in the simulator:** the list, including two cards now reading UPCOMING. Also, by the way, the Cricket
   tab's Matches list on the shared `MatchCard` (the My Matches follow-up), which renders correctly.
 ---

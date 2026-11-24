@@ -25,10 +25,10 @@ import { fmtDate, fmtMoney } from '../utils/format';
 import EmptyState from '../components/EmptyState';
 import { Button, SearchBar, Skeleton, StatusPill } from '../components/ui';
 import { radius, space, type } from '../theme/tokens';
-const FILTERS = ['All', 'Open', 'Ongoing', 'Completed'];
+const FILTERS = ['All', 'Open', 'Upcoming', 'Ongoing', 'Completed'];
 // Matches and Teams label their filters with an icon too — same control, same
 // anatomy, so the three screens read as one app.
-const FILTER_ICONS = { All: 'view-grid-outline', Open: 'door-open', Ongoing: 'circle-slice-8', Completed: 'check-circle-outline' };
+const FILTER_ICONS = { All: 'view-grid-outline', Open: 'door-open', Upcoming: 'calendar-clock', Ongoing: 'circle-slice-8', Completed: 'check-circle-outline' };
 
 // The database stores upcoming | ongoing | completed; the loader capitalises
 // the first letter, so this screen sees Upcoming | Ongoing | Completed. Its
@@ -49,10 +49,16 @@ const statusKey = (s) => {
   if (v === 'full') return 'Full';
   return 'Open';
 };
-// What the CHIPS filter on. A full tournament is still an upcoming one, so it
-// stays under Open; hiding it from every chip but All would make a tournament
-// vanish the moment its last place went.
-const filterKey = (s) => (statusKey(s) === 'Full' ? 'Open' : statusKey(s));
+// What the CHIPS filter on — the same rule as the card's badge, so "Open 9"
+// lists nine cards that say OPEN. Open = taking entries right now. Not started
+// but closed to entries (full, window shut, invite only) is Upcoming: its own
+// chip, so a tournament doesn't vanish from every chip but All the moment its
+// last place goes.
+const listKey = (t) => {
+  const st = statusKey(effectiveStatus(t, t.teams));
+  if (st !== 'Open' && st !== 'Full') return st;
+  return st === 'Open' && joinPolicy(t, t.teams || 0).open ? 'Open' : 'Upcoming';
+};
 
 const makeStatusColors = (DS) => ({
   Open:      DS.lime,
@@ -184,7 +190,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
   // OPEN only while it really takes entries. Not started but closed to entries
   // (window shut, invite only) is UPCOMING — the card said OPEN above a footer
   // reading "Registration closed".
-  const pill = state === 'Open' && !canJoin.open ? { status: 'upcoming', label: 'UPCOMING' } : PILL[state];
+  const pill = state === 'Open' && listKey(item) === 'Upcoming' ? { status: 'upcoming', label: 'UPCOMING' } : PILL[state];
   const teamsLine = item.maxTeams ? `${item.teams}/${item.maxTeams} ${indiv ? 'players' : 'teams'}` : `${item.teams} ${indiv ? 'players' : 'teams'}`;
 
   return (
@@ -437,7 +443,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
   };
 
   const filtered = tournaments.filter(t => {
-    const f = filter === 'All' || filterKey(effectiveStatus(t, t.teams)) === filter;
+    const f = filter === 'All' || listKey(t) === filter;
     const q = searchQuery.toLowerCase();
     const s = !q || (t.name || '').toLowerCase().includes(q) || (t.location || '').toLowerCase().includes(q);
     return f && s;
@@ -458,7 +464,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
     return !q || (t.name || '').toLowerCase().includes(q) || (t.location || '').toLowerCase().includes(q);
   });
   const counts = FILTERS.reduce((acc, f) => {
-    acc[f] = f === 'All' ? searched.length : searched.filter(t => filterKey(effectiveStatus(t, t.teams)) === f).length;
+    acc[f] = f === 'All' ? searched.length : searched.filter(t => listKey(t) === f).length;
     return acc;
   }, {});
 
