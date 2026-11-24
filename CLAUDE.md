@@ -173,6 +173,14 @@ new columns, or the deployed API 500s until it lands.
   on failure (they used to say success with `[]`), so check `success` and show
   `<EmptyState icon="cloud-off-outline" title="Couldn't load …" action={{ label: 'Try again', … }} />`
   rather than the "No … yet" copy. Keep rows already on screen when a refetch fails.
+- **Remote images use `<AppImage>`** (`components/ui`). It holds its size before the image arrives, shows a
+  placeholder until it loads, fades the image in, and shows an icon if it fails.
+  - Give it a fixed `ratio`, `autoRatio={[min, max]}` (the photo's own shape, clamped), or a sized `style`.
+  - Lists of photos warm the shape cache with `prefetchRatios(uris)` (`utils/imageRatio.js`) when their data
+    arrives, so nothing jumps while scrolling.
+  - Feed photos clamp between 4:5 and 1.91:1.
+- Bundled art: only `ball_layer_green.png` and `ring_layer_green.png` ship, via `require` in `CricketBall/`. The
+  other files in `assets/ball/` are unused source art.
 - **Names never cut mid-word.**
   - Where the layout can grow, give the Text `numberOfLines={2}`.
   - Where it can't, use `src/utils/names.js`:

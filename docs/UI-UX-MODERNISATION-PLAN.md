@@ -253,6 +253,21 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   columns are now fixed at 100 / 120 / 100.
 - **Left:** about 150 single-line name labels in wide rows, where a cut is rare. They get checked screen by screen in
   Phase 2.
+
+**Status, 24 Nov 2026 — Phase 1, slice 8: images (done for the photo surfaces).**
+- `AppImage` (`components/ui`) plus `utils/imageRatio.js`.
+  - The image's box is sized before the image loads, from a fixed ratio or a cached measured shape.
+  - It shows a placeholder until the image loads, fades the image in, and shows an icon if it fails.
+- **Feed photos:** they used to draw square and then resize as `Image.getSize` answered, so they jumped while
+  scrolling. Now every photo is measured when the feed data arrives, and its shape is clamped between 4:5 and
+  1.91:1. Wider images are now cropped slightly at the sides instead of showing as thin strips.
+- **Marketplace thumbnails, product photos, ground cards and ground covers** use `AppImage`. They used to flash
+  blank, and a broken link showed nothing.
+- **Ball art:** only two of the eleven PNGs in `assets/ball/` are bundled, `ball_layer_green` (0.8 MB) and
+  `ring_layer_green` (0.6 MB). The ball draws at up to 260 pt, so these can't shrink in size, but lossy PNG
+  compression would cut them about 70%. That needs a tool this Mac doesn't have (pngquant or Pillow), and was not
+  done.
+- **Left:** avatars and logos. Small and already sized, they move to `Avatar` screen by screen.
 ---
 
 ## 6. Screen by screen

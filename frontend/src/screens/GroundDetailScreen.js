@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { AppImage } from '../components/ui';
 import { View, Text, StyleSheet, Image, TouchableOpacity, ActivityIndicator, Platform, Linking, Animated, ScrollView, Dimensions, Share, Modal, TouchableWithoutFeedback, TextInput } from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -259,7 +260,7 @@ export default function GroundDetailScreen({ route, navigation }) {
           >
             {images.map((img, i) => (
               <TouchableWithoutFeedback key={i} onPress={() => { setActiveLightboxIndex(i); setLightboxVisible(true); }}>
-                <Image source={{ uri: img }} style={styles.coverImage} />
+                <View><AppImage uri={img} style={styles.coverImage} fallbackIcon="stadium-variant" /></View>
               </TouchableWithoutFeedback>
             ))}
           </ScrollView>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Image, Share, Dimensions } from 'react-native';
+import { AppImage } from '../components/ui';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Share, Dimensions } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import legendsApi from '../services/LegendsApi';
@@ -84,7 +85,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}
               onMomentumScrollEnd={(e) => setPage(Math.round(e.nativeEvent.contentOffset.x / W))}>
               {images.map((uri, i) => (
-                <Image key={`${uri}-${i}`} source={{ uri }} style={styles.image} resizeMode="cover"
+                <AppImage key={`${uri}-${i}`} uri={uri} style={styles.image}
                   accessibilityLabel={`Photo ${i + 1} of ${images.length}`} />
               ))}
             </ScrollView>

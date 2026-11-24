@@ -31,6 +31,8 @@ import { getSelectedSport } from '../utils/selectedSport';
 import { getSport } from '../sports';
 import { sportColor } from '../sports/colors';
 import { teamNamePairStyle } from '../utils/teamNameSize';
+import { prefetchRatios } from '../utils/imageRatio';
+import { AppImage } from './ui';
 
 import { fmtNumber } from '../utils/format';
 // Module scope, not inside the skeleton's render body. Declared there it was a
@@ -378,18 +380,12 @@ function HighlightCard({ item, onLike, onOpen }) {const DS = useTheme().colors;c
 
 }
 
-// Feed photo — computes the real aspect ratio so the FULL image shows (no crop),
-// width-locked to the card, height capped so a tall portrait doesn't take over the feed.
-function FeedPhoto({ uri, styles: m }) {
-  const [ratio, setRatio] = useState(1);
-  useEffect(() => {
-    let live = true;
-    Image.getSize(uri, (w, h) => { if (live && w && h) setRatio(w / h); }, () => {});
-    return () => { live = false; };
-  }, [uri]);
-  const cardW = SW - 32;                                      // card width (with 16px margins)
-  const height = Math.min(cardW / ratio, cardW * 1.25);       // cap extreme portraits
-  return <Image source={{ uri }} style={[m.photo, { height }]} resizeMode="cover" />;
+// Feed photo — the photo's own shape (measured ahead by prefetchRatios, so it
+// doesn't jump in as you scroll), clamped between 4:5 portrait and 1.91:1
+// landscape so neither extreme takes over the feed. A placeholder holds the
+// space and the photo fades in (ui/AppImage).
+function FeedPhoto({ uri }) {
+  return <AppImage uri={uri} autoRatio={[0.8, 1.91]} accessibilityLabel="Post photo" />;
 }
 
 function PostMedia({ kind, media }) {const DS = useTheme().colors;const c = useThemedStyles(makeC);const m = useThemedStyles(makeM);
@@ -872,6 +868,8 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
     const pSig = JSON.stringify((pr?.data || []).map(p => [p.id, p.likes, p.liked, p.commentCount, p.text, p.mediaUrl]));
     if (pSig !== feedSig.current.posts) {
       feedSig.current.posts = pSig;
+      // Measure every photo now, so each has its height before it scrolls in.
+      prefetchRatios((pr?.data || []).map((p) => p.mediaUrl).filter(Boolean));
       // Merge, not replace: refresh like/comment counts + surface new posts, but
       // keep already-loaded comment threads and the optimistic like highlight —
       // so a background poll makes likes/comments populate live without flicker.

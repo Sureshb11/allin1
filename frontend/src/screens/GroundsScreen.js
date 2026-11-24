@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { AppImage } from '../components/ui';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
-  Image, ActivityIndicator, RefreshControl,
+  ActivityIndicator, RefreshControl,
   ScrollView, Platform, Alert, TextInput, Animated, Modal, Pressable
 } from 'react-native';
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetTextInput } from '@gorhom/bottom-sheet';
@@ -223,7 +224,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
       <AnimatedPressable style={{ backgroundColor: 'transparent' }} onPress={() => onPress(ground.id)}>
         <View style={{ width: '100%', height: 200, borderRadius: 16, overflow: 'hidden' }}>
           {image ? (
-            <Image source={{ uri: image }} style={{ width: '100%', height: '100%' }} />
+            <AppImage uri={image} style={{ width: '100%', height: '100%' }} fallbackIcon="stadium-variant" />
           ) : (
             /* Was an <Image> pointing at via.placeholder.com — a request to a
                third party to draw "No Image". At a ground on weak mobile data

@@ -1,5 +1,6 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, TextInput, Image } from
+import { AppImage } from '../components/ui';
+import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, TextInput } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -34,7 +35,7 @@ function ProductCard({ item, onPress, onContact }) {const DS = useTheme().colors
       {(() => {
         const img = Array.isArray(item.images) ? item.images[0] : (typeof item.images === 'string' ? item.images : null);
         return img
-          ? <Image source={{ uri: img }} style={styles.productThumb} resizeMode="cover" />
+          ? <AppImage uri={img} style={styles.productThumb} fallbackIcon="shopping-outline" />
           : <View style={styles.productThumb}><Icon name="shopping-outline" size={28} color={DS.lime} /></View>;
       })()}
       <View style={styles.productBody}>
