@@ -1,9 +1,8 @@
-import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
+import React, { useState, useCallback, useLayoutEffect, useRef } from 'react';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
-  Alert, Share, ActivityIndicator, Image, RefreshControl, Animated, Easing, Platform
+  Alert, Share, ActivityIndicator, Image, RefreshControl
 } from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { pickAndUploadImage } from '../utils/imageUpload';
@@ -15,52 +14,44 @@ import { clearUnreadChats } from '../utils/unreadChats';
 import { clearPlayerSetup } from '../utils/playerSetup';
 import legendsApi from '../services/LegendsApi';
 import { unregisterFromPush } from '../services/push';
-import SportSwitcher from '../components/SportSwitcher';
+import { AppText, Avatar, Button, Card, ListRow, Skeleton, Tabs } from '../components/ui';
+import { space, type } from '../theme/tokens';
 
 import { BRAND_NAME, BRAND_TAGLINE } from '../components/BrandLogo';
-import { useHideTabBarOnScroll, useTabBarClearance, useDockTranslate } from '../components/AutoHideTabBar';
+import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
 import { getSelectedSport } from '../utils/selectedSport';
-import { getSport } from '../sports';
 import { roleLabel } from '../utils/squadOrder';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 
 import { showToast } from '../components/Toast';
 import { fmtMonthYear } from '../utils/format';
+// Shaped like the hero (cover, avatar, name, actions) and the first cards.
 function ProfileSkeleton({ DS }) {
-  const pulse = useRef(new Animated.Value(0.35)).current;
-  useEffect(() => {
-    const loop = Animated.loop(Animated.sequence([
-      Animated.timing(pulse, { toValue: 0.75, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      Animated.timing(pulse, { toValue: 0.35, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-    ]));
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
   return (
     <View style={{ flex: 1, backgroundColor: DS.bg }}>
-      <Bar pulse={pulse} DS={DS} width="100%" height={220} r={0} />
-      <View style={{ alignItems: 'center', marginTop: -60 }}>
-        <Bar pulse={pulse} DS={DS} width={120} height={120} r={60} />
-        <View style={{ height: 16 }} />
-        <Bar pulse={pulse} DS={DS} width={180} height={24} />
-        <View style={{ height: 10 }} />
-        <Bar pulse={pulse} DS={DS} width={100} height={14} />
+      <Skeleton width="100%" height={220} radius={0} />
+      <View style={{ alignItems: 'center', marginTop: -60, gap: space.md }}>
+        <Skeleton circle size={120} />
+        <Skeleton width={180} height={24} />
+        <Skeleton width={100} height={14} />
+        <View style={{ flexDirection: 'row', gap: space.sm, alignSelf: 'stretch', paddingHorizontal: space.xl }}>
+          <View style={{ flex: 1 }}><Skeleton width="100%" height={36} radius={18} /></View>
+          <View style={{ flex: 1 }}><Skeleton width="100%" height={36} radius={18} /></View>
+        </View>
       </View>
-      <View style={{ padding: 20, gap: 16, marginTop: 24 }}>
-        <Bar pulse={pulse} DS={DS} width="100%" height={160} r={20} />
-        <Bar pulse={pulse} DS={DS} width="100%" height={80} r={20} />
+      <View style={{ padding: space.xl, gap: space.lg }}>
+        <Skeleton width="100%" height={160} radius={20} />
+        <Skeleton.List card rows={2} avatar={0} />
       </View>
     </View>
   );
 }
 
 export default function ProfileScreen({ navigation }) {
-  const { colors: DS, setMode, isDark } = useTheme();
+  const { colors: DS, mode, setMode } = useTheme();
   const styles = useThemedStyles(makeStyles);
   const hideTabBar = useHideTabBarOnScroll();
   const tabClear = useTabBarClearance();
-  const dockY = useDockTranslate();
-  const toggleTheme = () => setMode(isDark ? 'light' : 'dark');
 
   const [profile, setProfile] = useState({});
   const [player, setPlayer] = useState(null);
@@ -179,6 +170,13 @@ export default function ProfileScreen({ navigation }) {
     }
   };
 
+  // The sport picker lives on the RootStack (sibling of MainApp); choosing one
+  // resets into that sport, and back returns here.
+  const openSportPicker = () => {
+    const root = navigation?.getParent?.('RootStack') || navigation;
+    root?.navigate?.('SportPicker');
+  };
+
   if (loading) return <ProfileSkeleton DS={DS} />;
 
   const displayName = profile.name || `${profile.firstName || ''} ${profile.lastName || ''}`.trim() || 'Your Name';
@@ -232,7 +230,7 @@ export default function ProfileScreen({ navigation }) {
             </View>
 
             <View style={styles.coverUploadOverlay}>
-              {uploading === 'cover' ? <ActivityIndicator size="small" color="#FFF" /> : <Icon name="camera" size={18} color="#FFF" />}
+              {uploading === 'cover' ? <ActivityIndicator size="small" color={DS.white} /> : <Icon name="camera" size={18} color={DS.white} />}
             </View>
           </TouchableOpacity>
 
@@ -313,6 +311,15 @@ export default function ProfileScreen({ navigation }) {
                 ))}
               </View>
             )}
+
+            {/* The profile's own actions, where a profile keeps them. They were a
+                second floating bar above the dock, beside Log out. */}
+            <View style={styles.heroActions}>
+              <Button label="Edit profile" icon="account-edit" variant="secondary" size="sm" style={{ flex: 1 }}
+                onPress={() => navigation.navigate('EditPlayerProfile')} />
+              <Button label="Share" icon="share-variant" variant="secondary" size="sm" style={{ flex: 1 }}
+                onPress={shareProfile} />
+            </View>
           </View>
         </View>
 
@@ -384,15 +391,9 @@ export default function ProfileScreen({ navigation }) {
               </View>
               {teams.map((t) => (
                 <TouchableOpacity key={t.id} style={styles.teamBanner} activeOpacity={0.85} onPress={() => navigation.navigate('TeamProfile', { teamId: t.id })}>
-                  {t.logoUrl ? (
-                    <Image source={{ uri: t.logoUrl }} style={styles.teamLogoLarge} resizeMode="cover" />
-                  ) : (
-                    <View style={[styles.teamLogoLarge, styles.teamLogoFallback]}>
-                      <Text style={[styles.teamLogoText, { color: DS.lime }]}>{(t.name || '?').charAt(0).toUpperCase()}</Text>
-                    </View>
-                  )}
+                  <Avatar name={t.name} uri={t.logoUrl} size={56} shape="rounded" />
                   <View style={{ flex: 1, paddingRight: 16 }}>
-                    <Text style={styles.teamBannerName} numberOfLines={1}>{t.name}</Text>
+                    <Text style={styles.teamBannerName} numberOfLines={2}>{t.name}</Text>
                     {!!(t.city || t.homeGround) && <Text style={styles.teamBannerMeta} numberOfLines={1}>{t.city || t.homeGround}</Text>}
                   </View>
                   <Icon name="chevron-right" size={24} color={DS.textMuted} />
@@ -415,164 +416,59 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.bentoSection}>
             <Text style={styles.sectionTitle}>Performance</Text>
             
-            {(!statsStatus || statsStatus.status !== 'approved') && (
-              <TouchableOpacity 
-                style={[
-                  styles.statsCard, 
-                  statsStatus?.status === 'rejected' && { borderColor: DS.danger, borderWidth: 1 }
-                ]} 
-                activeOpacity={statsStatus?.status === 'pending' ? 1 : 0.8} 
-                onPress={() => {
-                  if (statsStatus?.status !== 'pending') {
-                    navigation.navigate('HistoricalStatsSource', { sport });
-                  }
-                }}
-              >
-                <View style={[
-                  styles.statsCardIcon, 
-                  { backgroundColor: statsStatus?.status === 'pending' ? DS.textMuted : (statsStatus?.status === 'rejected' ? DS.danger : DS.lime) }
-                ]}>
-                  <Icon 
-                    name={statsStatus?.status === 'pending' ? "clock-outline" : (statsStatus?.status === 'rejected' ? "alert-circle" : "cloud-upload")} 
-                    size={22} 
-                    color="#fff" 
-                  />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={[
-                    styles.statsCardTitle,
-                    // DS.danger, not a literal. The light theme's red is a
-                    // DARKER one (#c62828) precisely because #ef4444 only makes
-                    // 3.76:1 on white — under the 4.5:1 AA floor — so "Upload
-                    // Rejected" was the hardest text on the screen to read in
-                    // daylight, which is when it is read. The token gives 5.62:1
-                    // in light and is byte-identical in dark.
-                    statsStatus?.status === 'rejected' && { color: DS.danger }
-                  ]}>
-                    {statsStatus?.status === 'pending' ? 'Pending Verification' : (statsStatus?.status === 'rejected' ? 'Upload Rejected' : 'Upload Past Stats')}
-                  </Text>
-                  <Text style={styles.statsCardBlurb}>
-                    {statsStatus?.status === 'pending' 
-                      ? 'Admin is reviewing your scorecard' 
-                      : (statsStatus?.status === 'rejected' 
-                          ? (statsStatus.adminNote || 'Please try uploading again') 
-                          : 'Bring in your old scorecards')}
-                  </Text>
-                </View>
-                {statsStatus?.status !== 'pending' && <Icon name="chevron-right" size={22} color={DS.textMuted} />}
-              </TouchableOpacity>
-            )}
+            {/* One card of tappable rows. The upload row says where a past-stats
+                upload stands; while it's pending there's nothing to tap. */}
+            <Card padding="none">
+              {(!statsStatus || statsStatus.status !== 'approved') && (() => {
+                const st = statsStatus?.status;
+                return (
+                  <ListRow divider
+                    icon={st === 'pending' ? 'clock-outline' : st === 'rejected' ? 'alert-circle' : 'cloud-upload'}
+                    tone={st === 'rejected' ? 'danger' : 'primary'}
+                    title={st === 'pending' ? 'Pending verification' : st === 'rejected' ? 'Upload rejected' : 'Upload past stats'}
+                    subtitle={st === 'pending' ? 'Admin is reviewing your scorecard'
+                      : st === 'rejected' ? (statsStatus.adminNote || 'Please try uploading again') : 'Bring in your old scorecards'}
+                    numberOfLines={2}
+                    chevron={st !== 'pending'}
+                    onPress={st === 'pending' ? undefined : () => navigation.navigate('HistoricalStatsSource', { sport })} />
+                );
+              })()}
+              <ListRow divider icon="chart-box" title="My stats & career" subtitle="Career totals, recent form and honours" chevron
+                onPress={() => navigation.navigate('Pavilion', { tab: 'My Stats' })} />
+              <ListRow icon="bookmark" title="Saved posts" subtitle="Posts you bookmarked from the feed" chevron
+                onPress={() => navigation.navigate('SavedPosts')} />
+            </Card>
+          </View>
 
-            <TouchableOpacity style={styles.statsCard} activeOpacity={0.8} onPress={() => navigation.navigate('Pavilion', { tab: 'My Stats' })}>
-              <View style={[styles.statsCardIcon, { backgroundColor: DS.lime + '1a' }]}>
-                <Icon name="chart-box" size={22} color={DS.lime} />
+          {/* ── Settings — sport, appearance, and Log out last, behind its
+              confirmation, away from the everyday actions. ── */}
+          <View style={styles.bentoSection}>
+            <Text style={styles.sectionTitle}>Settings</Text>
+            <Card padding="none">
+              <ListRow icon={sport.icon || 'swap-horizontal'} title="Sport" trailing={sport.name} chevron divider
+                onPress={openSportPicker} accessibilityLabel={`Sport, ${sport.name}. Change`} />
+              <View style={styles.appearance}>
+                <AppText variant="footnote" weight="700" tone="secondary">Appearance</AppText>
+                <Tabs variant="segmented" value={mode} onChange={setMode}
+                  items={[{ key: 'dark', label: 'Dark' }, { key: 'light', label: 'Light' }, { key: 'sunlight', label: 'Sunlight' }]} />
               </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.statsCardTitle}>My Stats & Career</Text>
-                <Text style={styles.statsCardBlurb}>Career totals, recent form and honours</Text>
-              </View>
-              <Icon name="chevron-right" size={22} color={DS.textMuted} />
-            </TouchableOpacity>
-
-            <TouchableOpacity style={styles.statsCard} activeOpacity={0.8} onPress={() => navigation.navigate('SavedPosts')}>
-              <View style={[styles.statsCardIcon, { backgroundColor: DS.lime + '1a' }]}>
-                <Icon name="bookmark" size={22} color={DS.lime} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.statsCardTitle}>Saved posts</Text>
-                <Text style={styles.statsCardBlurb}>Posts you bookmarked from the feed</Text>
-              </View>
-              <Icon name="chevron-right" size={22} color={DS.textMuted} />
-            </TouchableOpacity>
+              <ListRow icon="logout" title="Log out" tone="danger" onPress={handleLogout} />
+            </Card>
           </View>
 
         </View>
       </ScrollView>
 
-      {/* ── Floating Action Dock ── */}
-      <Animated.View
-        pointerEvents="box-none"
-        style={[styles.floatingDockWrap, { bottom: tabClear + 12 },
-                dockY ? { transform: [{ translateY: dockY.interpolate({
-                  inputRange: [0, Math.max(1, tabClear), Math.max(2, tabClear + 44)],
-                  outputRange: [0, Math.max(1, tabClear), Math.max(1, tabClear)],
-                  extrapolate: 'clamp',
-                }) }] } : null]}>
-        <View style={styles.floatingDock}>
-          <ActionIcon styles={styles} icon="share-variant" onPress={shareProfile} color={isDark ? DS.textPrimary : DS.textSecondary} label="Share profile" />
-          <View style={styles.dockDivider} />
-          <ActionIcon styles={styles} icon="account-edit" onPress={() => navigation.navigate('EditPlayerProfile')} color={isDark ? DS.textPrimary : DS.textSecondary} label="Edit profile" />
-          <View style={styles.dockDivider} />
-          <SportSwitcher navigation={navigation} variant="iconButton" />
-          <View style={styles.dockDivider} />
-          <ActionIcon
-            styles={styles}
-            icon={isDark ? 'white-balance-sunny' : 'weather-night'}
-            color={isDark ? '#FDB813' : DS.blue}
-            onPress={toggleTheme}
-            label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-          />
-          <View style={styles.dockDivider} />
-          {/* Logout, beside the theme toggle rather than a full-width row at the
-              bottom of the scroll. Coral because it is the only action in this
-              dock you would regret hitting — the others share, edit, switch
-              sport and change theme, all of which undo themselves. It is still
-              confirm-gated; the colour is so the finger slows down first. */}
-          <ActionIcon
-            styles={styles}
-            icon="logout"
-            color={DS.coral}
-            onPress={handleLogout}
-            label="Log out of Local Legends"
-          />
-        </View>
-      </Animated.View>
     </View>
   );
 }
-
-// What the floating dock actually occupies: its own padding (8 top + 8 bottom)
-// around a 48dp control (24dp icon + 12dp padding each side), plus the 12dp it
-// is lifted above the tab bar. Content has to end above THAT, not above a
-// number somebody guessed once — the old paddingBottom was a bare 100 with
-// nothing tying it to the thing it was clearing, so any change to the dock
-// silently either overlapped it or left a gap.
-const DOCK_H = 8 + 48 + 8;
-const DOCK_CLEARANCE = DOCK_H + 12 + 16;   // dock + lift + breathing room
-
-// Defined at module scope, NOT inside the screen.
-//
-// A component declared in a render body is a NEW component type on every
-// render, so React tears the old one down and mounts a fresh one instead of
-// updating it — four times over for this dock, on every profile/teams/upload
-// state change. The cost is small today because these are stateless icons; the
-// reason to fix it anyway is that the moment one gains a press animation or
-// any state, that state starts vanishing at random and the cause is nowhere
-// near the symptom.
-//
-// `label` is not optional in spirit: every control here is icon-only, so
-// without it a screen reader announces identical unnamed buttons.
-// Same reasoning as ActionIcon below — this one animates, so remounting it
-// restarts what is meant to be one continuous shimmer across six bars.
-const Bar = ({ pulse, DS, r, ...p }) => (
-  <Animated.View style={{ backgroundColor: DS.surfaceHigh, opacity: pulse, borderRadius: r ?? 6, ...p }} />
-);
-
-const ActionIcon = ({ icon, color, onPress, label, styles }) => (
-  <TouchableOpacity hitSlop={8} style={styles.actionItem} activeOpacity={0.7} onPress={onPress}
-    accessibilityRole="button" accessibilityLabel={label}>
-    <View style={styles.actionIconWrap}>
-      <Icon name={icon} size={24} color={color} />
-    </View>
-  </TouchableOpacity>
-);
 
 const makeStyles = (DS) => StyleSheet.create({
   followStats: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
   followStatWrap: { flexDirection: 'row', alignItems: 'center' },
   followStat: { alignItems: 'center', paddingHorizontal: 18, paddingVertical: 4 },
-  followStatNum: { fontSize: 19, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  followStatLbl: { fontSize: 11, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.6, marginTop: 1 },
+  followStatNum: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  followStatLbl: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.6, marginTop: 1 },
   followDivider: { width: StyleSheet.hairlineWidth, height: 26, backgroundColor: DS.surfaceHighest },
 
   container: { flex: 1, backgroundColor: DS.bg },
@@ -583,9 +479,9 @@ const makeStyles = (DS) => StyleSheet.create({
   coverPhoto: { width: '100%', height: '100%' },
   coverUploadOverlay: {
     position: 'absolute', top: 16, right: 16,
-    backgroundColor: 'rgba(0,0,0,0.5)', width: 36, height: 36, borderRadius: 18,
+    backgroundColor: DS.overlay, width: 36, height: 36, borderRadius: 18,
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)',
+    borderWidth: 1, borderColor: DS.border,
   },
   
   avatarWrap: { alignItems: 'center', marginTop: -60, zIndex: 10 },
@@ -595,14 +491,14 @@ const makeStyles = (DS) => StyleSheet.create({
     padding: 6,
     borderWidth: DS.mode === 'dark' ? 2.5 : 0,
     borderColor: DS.mode === 'dark' ? DS.lime + '44' : 'transparent',
-    shadowColor: DS.mode === 'dark' ? DS.lime : '#000',
+    shadowColor: DS.mode === 'dark' ? DS.lime : DS.onLime,
     shadowOffset: { width: 0, height: DS.mode === 'dark' ? 0 : 8 },
     shadowOpacity: DS.mode === 'dark' ? 0.3 : 0.15,
     shadowRadius: DS.mode === 'dark' ? 16 : 12,
     elevation: 10,
   },
   avatarImage: { width: '100%', height: '100%', borderRadius: 60, backgroundColor: DS.surfaceHigh },
-  avatarText: { fontSize: 44, fontWeight: '900', letterSpacing: -1 },
+  avatarText: { fontSize: type.display.fontSize, fontWeight: '900', letterSpacing: -1 },
   uploadOverlay: {
     position: 'absolute', bottom: 0, right: 0,
     backgroundColor: DS.surfaceHigh, width: 36, height: 36, borderRadius: 18,
@@ -611,9 +507,9 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   
   heroInfo: { alignItems: 'center', marginTop: 10, paddingHorizontal: 20 },
-  heroName: { fontSize: 32, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1, textAlign: 'center' },
-  heroRole: { fontSize: 13, fontWeight: '800', letterSpacing: 1.5, marginTop: 4, textAlign: 'center' },
-  heroPhone: { fontSize: 13, color: DS.textMuted, marginTop: 4, fontWeight: '500', textAlign: 'center' },
+  heroName: { fontSize: type.largeTitle.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1, textAlign: 'center' },
+  heroRole: { fontSize: type.footnote.fontSize, fontWeight: '800', letterSpacing: 1.5, marginTop: 4, textAlign: 'center' },
+  heroPhone: { fontSize: type.footnote.fontSize, color: DS.textMuted, marginTop: 4, fontWeight: '500', textAlign: 'center' },
   
   heroPills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   pill: {
@@ -621,15 +517,17 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHigh, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16,
     borderWidth: 1, borderColor: DS.surfaceHighest,
   },
-  pillText: { fontSize: 12, color: DS.textVariant, fontWeight: '700' },
+  pillText: { fontSize: type.caption.fontSize, color: DS.textVariant, fontWeight: '700' },
 
-  body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: DOCK_CLEARANCE },
+  body: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: space.xl },
+  heroActions: { flexDirection: 'row', gap: space.sm, alignSelf: 'stretch', marginTop: space.lg },
+  appearance: { padding: space.lg, gap: space.sm, borderBottomWidth: 1, borderBottomColor: DS.border },
 
   // Bento Sections
   bentoSection: { marginBottom: 12 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6, paddingHorizontal: 4 },
-  sectionTitle: { fontSize: 13, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
-  sectionAction: { fontSize: 13, fontWeight: '800' },
+  sectionTitle: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, textTransform: 'uppercase' },
+  sectionAction: { fontSize: type.footnote.fontSize, fontWeight: '800' },
   
   bentoGrid: { gap: 8 },
   bentoRow: { flexDirection: 'row', gap: 8 },
@@ -643,12 +541,12 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1, borderColor: DS.surfaceHighest,
   },
   bentoIconBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  bentoLabel: { fontSize: 12, fontWeight: '600', color: DS.textMuted, marginBottom: 4 },
-  bentoValue: { fontSize: 16, fontWeight: '800', color: DS.textPrimary },
+  bentoLabel: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.textMuted, marginBottom: 4 },
+  bentoValue: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary },
 
   inviteCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5 },
-  inviteTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginBottom: 4 },
-  inviteBlurb: { fontSize: 13, fontWeight: '500', color: DS.textMuted, lineHeight: 18 },
+  inviteTitle: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 4 },
+  inviteBlurb: { fontSize: type.footnote.fontSize, fontWeight: '500', color: DS.textMuted, lineHeight: 18 },
 
   // Teams Banner
   teamBanner: {
@@ -657,56 +555,14 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1, borderColor: DS.surfaceHighest,
     marginBottom: 8,
   },
-  teamLogoLarge: { width: 56, height: 56, borderRadius: 16, backgroundColor: DS.surfaceLow },
-  teamLogoFallback: { alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: DS.border },
-  teamLogoText: { fontSize: 24, fontWeight: '900' },
-  teamBannerName: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, marginBottom: 4 },
-  teamBannerMeta: { fontSize: 13, fontWeight: '600', color: DS.textMuted },
+  teamBannerName: { fontSize: type.headline.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 4 },
+  teamBannerMeta: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.textMuted },
 
   // Bio
   bioCard: { backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: DS.surfaceHighest },
-  bioText: { fontSize: 15, fontWeight: '500', color: DS.textPrimary, lineHeight: 22 },
+  bioText: { fontSize: type.subhead.fontSize, fontWeight: '500', color: DS.textPrimary, lineHeight: 22 },
 
   // Tactile Stats Cards
-  statsCard: {
-    flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14,
-    backgroundColor: DS.surface, borderRadius: 16,
-    borderWidth: 1, borderColor: DS.border,
-    marginBottom: 8,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: DS.mode === 'dark' ? 0.2 : 0.05, shadowRadius: 8, elevation: 3,
-  },
-  statsCardIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  statsCardTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginBottom: 2 },
-  statsCardBlurb: { fontSize: 13, fontWeight: '500', color: DS.textMuted },
 
 
-  // Floating Action Dock
-  // No `bottom` here on purpose — it is applied inline from useTabBarClearance().
-  // A hardcoded 24/32 sat this dock directly ON TOP of the app's tab bar, which
-  // is the overlap. The bar's height is not a constant: it changes with the
-  // device's home indicator and safe-area inset, so the only correct value is
-  // the one the navigator reports at runtime.
-  floatingDockWrap: {
-    position: 'absolute', left: 0, right: 0,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  floatingDock: {
-    flexDirection: 'row', alignItems: 'center',
-    backgroundColor: DS.mode === 'dark' ? DS.surfaceHigh : 'rgba(255, 255, 255, 0.95)',
-    borderRadius: 36, paddingHorizontal: 12, paddingVertical: 8,
-    borderWidth: 1, borderColor: DS.mode === 'dark' ? 'rgba(255,255,255,0.10)' : DS.border,
-    shadowColor: DS.mode === 'dark' ? DS.lime : '#000',
-    shadowOffset: { width: 0, height: DS.mode === 'dark' ? 0 : 8 },
-    shadowOpacity: DS.mode === 'dark' ? 0.2 : 0.15,
-    shadowRadius: DS.mode === 'dark' ? 16 : 16,
-    elevation: 12,
-  },
-  actionItem: { padding: 12, alignItems: 'center', justifyContent: 'center' },
-  actionIconWrap: { alignItems: 'center', justifyContent: 'center' },
-  // marginHorizontal 3, not 4. The dock went from four controls to five when
-  // logout moved in, and at 4 it measured 302dp against the 304dp a 320dp phone
-  // can give it — fits, but by two points, which is not a margin so much as a
-  // coincidence. Three buys ten. The 48dp touch targets are untouched; the
-  // spacing between them absorbs the cost, which is the right thing to trade.
-  dockDivider: { width: 1, height: 24, backgroundColor: DS.border, marginHorizontal: 3 },
 });

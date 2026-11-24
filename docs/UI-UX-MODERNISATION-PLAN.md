@@ -461,6 +461,31 @@ lines to 2,214.
 - **Not checked by eye:** the Cricket tab's own Matches list (`HomeScreen`) uses the same card.
 - **Data note:** the 8 matches still marked live from July and August fill "Live now". They were started and
   never finished.
+
+**24 Nov 2026 — Profile** (`screens/ProfileScreen.js`, the You tab):
+- **The floating action bar is gone.** It sat above the dock and held Share, Edit, the sport switch, the theme toggle
+  and Log out side by side.
+- **Edit profile and Share** are two buttons under the follow counts, in the hero, where a profile keeps them. The
+  plan said "the header", but the You tab's header is the app's own bar (Explore, chats, notifications), so they
+  went just below it.
+- **A Settings section** ends the page:
+  - **Sport** opens the Arena picker;
+  - **Appearance** is a Dark · Light · Sunlight segmented control. The old toggle only flipped dark and light, so
+    sunlight couldn't be picked from here;
+  - **Log out** is last, in red, with its confirmation kept.
+
+  There is no separate Settings screen. Three rows didn't justify one.
+- **Performance rows** (upload past stats with its review status, My stats & career, Saved posts) are one `Card` of
+  `ListRow`s. A pending upload shows no chevron and does nothing on tap.
+- **Primitives and tokens:**
+  - team crests use `Avatar`, and team names wrap to two lines;
+  - loading uses `Skeleton` shaped like the hero;
+  - every font size is a type token;
+  - the hex and rgba literals are tokens.
+- **ux:audit** for the screen now shows 0 hex, 0 raw sizes and 0 under 11pt.
+- **Checked in the simulator:** the hero with the new actions, Performance and Settings, scrolled to the end above
+  the dock.
+- **Not tapped:** the cover and avatar camera buttons, which write to the live account, and Log out.
 ---
 
 ## 6. Screen by screen
