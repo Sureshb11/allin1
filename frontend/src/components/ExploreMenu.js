@@ -33,6 +33,8 @@ export const EXPLORE_SECTIONS = [
   {
     title: 'Community',
     items: [
+      // FindPlayersScreen was registered and nothing opened it.
+      { label: 'Find players', sub: 'By role, team or city', icon: 'account-search-outline', screen: 'FindPlayers', color: 'accent' },
       { label: 'News', sub: 'Latest stories', icon: 'newspaper-variant-outline', screen: 'NewsFeed', color: '#3B82F6' },
       { label: 'Marketplace', sub: 'Buy & sell gear', icon: 'store-outline', screen: 'MarketPlace', color: '#10B981' },
       { label: 'Daily Quiz', sub: 'Test yourself', icon: 'head-question-outline', screen: 'Quiz', color: '#EC4899' },

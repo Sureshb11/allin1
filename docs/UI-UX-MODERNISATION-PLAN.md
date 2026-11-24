@@ -748,6 +748,24 @@ lines to 2,214.
 - **Tokens:** nothing under 11pt (was 3), and the confirmation island's text uses `DS.white`.
 - **Checked in the simulator:** the All list with your own listings (Mark filled) and others' (Sent). Nothing was
   tapped.
+
+**24 Nov 2026 — Find players** (`screens/FindPlayersScreen.js`, now Explore → Community → Find players):
+- **It could not be opened.** It was registered, and nothing navigated to it. It now has an Explore tile, as the project
+  rule asks for any screen that isn't a tab, a section or a pushed detail.
+- **The role filter works:**
+  - The chips came from Scout's list ("Wicket-keeper"), while rows are bucketed as "Wicketkeeper", so that chip
+    never matched anyone. The chips now use the same role names as the rows.
+  - Any cricket player with an unknown or default role was filed as a Batter. They now have no role and no chip.
+- **No fake verification.** A green tick was awarded for playing 120+ matches, which verifies nothing; it's gone.
+- **Rows:**
+  - `Avatar` with the player's photo, which was never shown;
+  - team · city without a "—" for a missing city;
+  - "12 matches", not "12 mts";
+  - names on 2 lines;
+  - each row one sentence to screen readers.
+- **Primitives and tokens:** `SearchBar`, `Chip`, `Button` (the no-sport state, whose text read `DS.text`, a token that
+  doesn't exist), one neutral role chip instead of per-role pastels. 0 hex (was 11), 0 raw sizes (was 9).
+- **Checked in the simulator:** opened from Explore; 307 cricketers, role chips, and no role on a player without one.
 ---
 
 ## 6. Screen by screen

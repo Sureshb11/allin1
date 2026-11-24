@@ -5,13 +5,12 @@ import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // FindCricke
 
 import { useState, useMemo, useEffect, useLayoutEffect } from 'react';
 import {
-  View, Text, StyleSheet, TextInput, FlatList, TouchableOpacity,
+  View, Text, StyleSheet, FlatList, TouchableOpacity,
   StatusBar, ScrollView, RefreshControl } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { getFind, FIND_CONFIG } from '../sports/find';
-import { getScout } from '../sports/scout';
 import { getSelectedSport } from '../utils/selectedSport';
 
 
@@ -26,28 +25,17 @@ import { getSelectedSport } from '../utils/selectedSport';
 
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
-import { Skeleton } from '../components/ui';
+import { Avatar, Button, Chip, SearchBar, Skeleton } from '../components/ui';
+import { radius, space, type } from '../theme/tokens';
 // Per-sport title + role buckets (used for the filter chips).
 
-// role → { short label, accent colour }
-const ROLE_META = {
-  // cricket
-  'Batter': { short: 'BAT', color: '#abd600' },
-  'Bowler': { short: 'BOWL', color: '#b7c4ff' },
-  'All-rounder': { short: 'ALL', color: '#ffb24a' },
-  'Wicketkeeper': { short: 'WK', color: '#ffb59e' },
-  // football
-  'Striker': { short: 'ST', color: '#abd600' },
-  'Midfielder': { short: 'MID', color: '#b7c4ff' },
-  'Defender': { short: 'DEF', color: '#ffb24a' },
-  'Goalkeeper': { short: 'GK', color: '#ffb59e' },
-  // badminton
-  'Singles': { short: 'SGL', color: '#abd600' },
-  'Doubles': { short: 'DBL', color: '#b7c4ff' }
+// Short labels for the role chip on each row. One neutral chip style: the old
+// per-role pastels were tuned for the dark theme and washed out in light.
+const ROLE_SHORT = {
+  Batter: 'BAT', Bowler: 'BOWL', 'All-rounder': 'ALL', Wicketkeeper: 'WK',
+  Striker: 'ST', Midfielder: 'MID', Defender: 'DEF', Goalkeeper: 'GK',
+  Singles: 'SGL', Doubles: 'DBL',
 };
-
-// Single-accent: all avatars are the deep green (white initials read on both themes).
-const PALETTE = ['#0a5227'];
 
 // Map a backend role string to one of the sport's filter buckets.
 const roleBucket = (role = '', sport) => {
@@ -56,10 +44,13 @@ const roleBucket = (role = '', sport) => {
     if (r.includes('keep') || r.includes('wicket')) return 'Wicketkeeper';
     if (r.includes('all')) return 'All-rounder';
     if (r.includes('bowl')) return 'Bowler';
-    return 'Batter';
+    if (r.includes('bat')) return 'Batter';
+    // Unknown, or the field's old default "Player": no role. Everyone used to
+    // fall through to Batter, so the Batter chip listed the whole database.
+    return null;
   }
   const match = (FIND_CONFIG[sport]?.roles || []).find((x) => x.toLowerCase() === r);
-  return match || role || 'Player';
+  return match || null;
 };
 
 // Map a backend Player → the shape this screen renders.
@@ -71,22 +62,14 @@ const mapPlayer = (p, i, sport) => {
     name: p.name,
     role: roleBucket(p.role, sport),
     team: p.team?.name || 'Free agent',
-    city: p.team?.city || '—',
-    style: s.style || p.role || '',
+    city: p.user?.city || p.team?.city || '',
+    avatarUrl: p.user?.avatarUrl || p.avatarUrl || null,
+    style: s.style || '',
     matches: s.matches || 0,
-    color: PALETTE[i % PALETTE.length],
-    verified: (s.matches || 0) > 120
+    // No "verified" tick: it was awarded for playing 120+ matches, which
+    // verifies nothing about who the player is.
   };
 };
-
-function Avatar({ name, color }) {const s = useThemedStyles(makeS);
-  const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  return (
-    <View style={[s.avatar, { backgroundColor: color }]}>
-      <Text style={s.avatarTxt}>{initials}</Text>
-    </View>);
-
-}
 
 export default function FindPlayersScreen({ navigation, route }) {const DS = useTheme().colors;const s = useThemedStyles(makeS);
 
@@ -107,8 +90,10 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
   const [loadError, setLoadError] = useState(false);
 
   const cfg = getFind(sport);
-  const scoutConfig = getScout(sport);
-  const FILTERS = ['All', ...(scoutConfig.subtypes?.player || [])];
+  // The same role names the rows are bucketed into. These came from Scout's
+  // list ("Wicket-keeper"), which never equals the bucket ("Wicketkeeper"), so
+  // that chip could not match anyone.
+  const FILTERS = ['All', ...(cfg?.roles || [])];
 
   useEffect(() => {
     let alive = true;
@@ -151,11 +136,14 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
   }, [players, query, filter]);
 
   const renderItem = ({ item }) => {
-    const rm = ROLE_META[item.role] || { short: '', color: DS.textMuted };
+    const where = [item.team, item.city].filter(Boolean).join(' · ');
+    const short = item.role ? (ROLE_SHORT[item.role] || item.role) : null;
     return (
       <TouchableOpacity
         style={s.row}
         activeOpacity={0.8}
+        accessibilityRole="button"
+        accessibilityLabel={[item.name, item.role, where, `${item.matches} ${item.matches === 1 ? 'match' : 'matches'}`].filter(Boolean).join(', ')}
         onPress={() => navigation.navigate('PlayerProfile', {
           playerId: item.id,
           // The card's own shape, not the profile's: `team` here is a display
@@ -164,20 +152,19 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
           player: { id: item.id, name: item.name, role: item.role, sport,
                     team: item.team === 'Free agent' ? '' : item.team },
         })}>
-        <Avatar name={item.name} color={item.color} />
-        <View style={{ flex: 1, marginLeft: 12 }}>
-          <View style={s.nameRow}>
-            <Text style={s.name} numberOfLines={1}>{item.name}</Text>
-            {item.verified && <Icon name="check-decagram" size={14} color={DS.lime} style={{ marginLeft: 4 }} />}
-          </View>
-          <Text style={s.meta} numberOfLines={1}>{item.team} · {item.city}</Text>
-          <Text style={s.style} numberOfLines={1}>{item.style}</Text>
+        <Avatar name={item.name} uri={item.avatarUrl} size={46} />
+        <View style={{ flex: 1, marginLeft: space.md }}>
+          <Text style={s.name} numberOfLines={2}>{item.name}</Text>
+          {!!where && <Text style={s.meta} numberOfLines={1}>{where}</Text>}
+          {!!item.style && <Text style={s.style} numberOfLines={1}>{item.style}</Text>}
         </View>
         <View style={s.right}>
-          <View style={[s.roleChip, { backgroundColor: rm.color + '22', borderColor: rm.color + '55' }]}>
-            <Text style={[s.roleTxt, { color: rm.color }]}>{rm.short || item.role}</Text>
-          </View>
-          <Text style={s.matches}>{item.matches} <Text style={s.matchesUnit}>mts</Text></Text>
+          {!!short && (
+            <View style={s.roleChip}>
+              <Text style={s.roleTxt} allowFontScaling={false}>{short}</Text>
+            </View>
+          )}
+          <Text style={s.matches}>{item.matches} <Text style={s.matchesUnit}>{item.matches === 1 ? 'match' : 'matches'}</Text></Text>
         </View>
       </TouchableOpacity>);
 
@@ -190,14 +177,10 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
         <ScreenHeader title={cfg?.title || 'Find Players'} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
           <Icon name="account-search-outline" size={48} color={DS.textMuted} style={{ marginBottom: 16 }} />
-          <Text style={{ color: DS.text, fontSize: 16, textAlign: 'center', marginBottom: 20 }}>
-            Your sport preference is required to use Scout.
+          <Text style={{ color: DS.textPrimary, fontSize: type.body.fontSize, textAlign: 'center', marginBottom: space.xl }}>
+            Pick your sport first, so we know which players to show.
           </Text>
-          <TouchableOpacity 
-            style={{ backgroundColor: DS.lime, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 8 }} 
-            onPress={() => navigation.navigate('MySports')}>
-            <Text style={{ color: DS.surface, fontWeight: '700' }}>Update Profile</Text>
-          </TouchableOpacity>
+          <Button label="Choose a sport" onPress={() => navigation.navigate('MySports')} />
         </View>
       </View>
     );
@@ -214,21 +197,7 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
 
       {/* search */}
       <View style={s.searchWrap}>
-        <View style={s.searchBox}>
-          <Icon name="magnify" size={20} color={DS.textMuted} />
-          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-            style={s.searchInput}
-            placeholder="Search by name, team or city…"
-            placeholderTextColor={DS.textMuted}
-            value={query}
-            onChangeText={setQuery} />
-          
-          {query.length > 0 &&
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setQuery('')}>
-              <Icon name="close-circle" size={18} color={DS.textMuted} />
-            </TouchableOpacity>
-          }
-        </View>
+        <SearchBar value={query} onChangeText={setQuery} placeholder="Search by name, team or city" />
       </View>
 
       {/* role filter chips */}
@@ -237,10 +206,7 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
           {FILTERS.map((f) => {
             const active = f === filter;
             return (
-              <TouchableOpacity key={f} onPress={() => setFilter(f)} activeOpacity={0.8}
-              style={[s.chip, active && s.chipActive]}>
-                <Text style={[s.chipTxt, active && s.chipTxtActive]}>{f}</Text>
-              </TouchableOpacity>);
+              <Chip key={f} label={f} selected={active} onPress={() => setFilter(f)} />);
 
           })}
         </ScrollView>
@@ -273,46 +239,16 @@ export default function FindPlayersScreen({ navigation, route }) {const DS = use
 
 const makeS = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 52, paddingBottom: 8, paddingHorizontal: 14 },
-  backBtn: { padding: 4 },
-  title: { color: DS.textPrimary, fontSize: 20, fontWeight: '800' },
-
-  sportTabs: { paddingHorizontal: 16, paddingTop: 4, paddingBottom: 4, gap: 8 },
-  sportTab: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 22, backgroundColor: DS.surfaceLow, borderWidth: 1, borderColor: DS.line },
-  sportTabActive: { backgroundColor: DS.surfaceHighest, borderColor: DS.lime },
-  sportTabTxt: { color: DS.textMuted, fontSize: 14, fontWeight: '800' },
-  sportTabTxtActive: { color: DS.lime },
-
-  searchWrap: { paddingHorizontal: 16, paddingTop: 8 },
-  searchBox: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: DS.surfaceHigh, borderRadius: 12, paddingHorizontal: 14
-  },
-  searchInput: { flex: 1, paddingVertical: 11, fontSize: 15, color: DS.textPrimary },
-
-  chips: { paddingHorizontal: 16, paddingTop: 12, gap: 8 },
-  chip: { paddingHorizontal: 14, paddingVertical: 7, borderRadius: 20, backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.line },
-  chipActive: { backgroundColor: DS.lime, borderColor: DS.lime },
-  chipTxt: { color: DS.textVariant, fontSize: 13, fontWeight: '700' },
-  chipTxtActive: { color: DS.bg },
-
-  count: { color: DS.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 0.5, paddingHorizontal: 18, paddingTop: 14, paddingBottom: 4 },
-
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 16, borderBottomWidth: 1, borderBottomColor: DS.line },
-  avatar: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
-  avatarTxt: { color: DS.white, fontSize: 16, fontWeight: '800' },
-  nameRow: { flexDirection: 'row', alignItems: 'center' },
-  name: { color: DS.textPrimary, fontSize: 15, fontWeight: '700', flexShrink: 1 },
-  meta: { color: DS.textVariant, fontSize: 12.5, marginTop: 2 },
-  style: { color: DS.textMuted, fontSize: 11.5, marginTop: 1 },
-  right: { alignItems: 'flex-end', gap: 6 },
-  roleChip: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 7, borderWidth: 1 },
-  roleTxt: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
-  matches: { color: DS.textPrimary, fontSize: 13, fontWeight: '800' },
-  matchesUnit: { color: DS.textMuted, fontSize: 10, fontWeight: '600' },
-
-  empty: { alignItems: 'center', paddingTop: 70, gap: 6 },
-  emptyTitle: { color: DS.textVariant, fontSize: 16, fontWeight: '700' },
-  emptySub: { color: DS.textMuted, fontSize: 13 }
+  searchWrap: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  chips: { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.sm },
+  count: { color: DS.textMuted, fontSize: type.caption.fontSize, fontWeight: '700', letterSpacing: 0.5, paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs },
+  row: { flexDirection: 'row', alignItems: 'center', minHeight: 64, paddingVertical: space.md, paddingHorizontal: space.lg, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.line },
+  name: { color: DS.textPrimary, fontSize: type.subhead.fontSize, fontWeight: '700' },
+  meta: { color: DS.textVariant, fontSize: type.footnote.fontSize, marginTop: space.xxs },
+  style: { color: DS.textMuted, fontSize: type.caption.fontSize, marginTop: space.xxs },
+  right: { alignItems: 'flex-end', gap: space.sm, marginLeft: space.sm },
+  roleChip: { paddingHorizontal: space.sm, paddingVertical: space.xxs, borderRadius: radius.sm, borderWidth: 1, borderColor: DS.borderAccent, backgroundColor: DS.tintAccent },
+  roleTxt: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 0.5, color: DS.lime },
+  matches: { color: DS.textPrimary, fontSize: type.footnote.fontSize, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  matchesUnit: { color: DS.textMuted, fontSize: type.micro.fontSize, fontWeight: '600' },
 });
