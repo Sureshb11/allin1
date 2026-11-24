@@ -88,6 +88,14 @@ const dark = {
   cellHi: '#1A1A1A',
   ink: '#FFFFFF',
   inkDim: '#8B8B8B',
+  // Medals — Rankings podium, and anywhere a place 1/2/3 is drawn. The colour
+  // is for text, icons and borders; the tint is the wash behind them.
+  medalGold:   '#F5C542',
+  medalSilver: '#C9CED6',
+  medalBronze: '#E09A62',
+  tintGold:    'rgba(245,197,66,0.14)',
+  tintSilver:  'rgba(201,206,214,0.12)',
+  tintBronze:  'rgba(224,154,98,0.14)',
 };
 
 // ── LIGHT (outdoor / day) — ONE deep-green accent, pure white, red = semantic ─
@@ -141,6 +149,13 @@ const light = {
   cellHi: '#f0f2f3',
   ink: '#131619',
   inkDim: '#727880',
+  // Medals: darkened until each holds text at AA on white.
+  medalGold:   '#8A6100',
+  medalSilver: '#59626E',
+  medalBronze: '#9A4A12',
+  tintGold:    'rgba(214,160,20,0.12)',
+  tintSilver:  'rgba(120,130,145,0.12)',
+  tintBronze:  'rgba(200,110,50,0.12)',
 };
 
 // ── SUNLIGHT — for scoring outdoors in direct glare ──────────────────────────
@@ -219,6 +234,14 @@ const sunlight = {
   cellHi: '#ffffff',
   ink: '#000000',
   inkDim: '#000000',
+  // Medals: no washes here either. Gold and bronze stay just hued enough to
+  // tell apart; silver is black, since a grey would vanish in glare.
+  medalGold:   '#7A5400',
+  medalSilver: '#000000',
+  medalBronze: '#8A3C00',
+  tintGold:    '#ffffff',
+  tintSilver:  '#ffffff',
+  tintBronze:  '#ffffff',
 };
 
 export const PALETTES = { dark, light, sunlight };

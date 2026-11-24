@@ -20,6 +20,7 @@ import { haptic } from '../utils/haptics';
 
 
 import EmptyState from '../components/EmptyState';
+import { type } from '../theme/tokens';
 import { fmtNumber } from '../utils/format';
 // ── Shimmer Skeleton ────────────────────────────────────────────────────────
 // Module scope, not inside the skeleton's render body. Declared there it was a
@@ -176,6 +177,7 @@ const sortFor = (board) => (a, b) => {
 
 
 function LeaderPulse({ av }) {
+  const gold = useTheme().colors.medalGold;
   const scale = useSharedValue(1);
   const opacity = useSharedValue(0.6);
   useEffect(() => {
@@ -201,10 +203,10 @@ function LeaderPulse({ av }) {
     width: av,
     height: av,
     borderRadius: av / 2,
-    backgroundColor: '#fef08a',
+    backgroundColor: gold,
     transform: [{ scale: scale.value }],
     opacity: opacity.value,
-  }));
+  }), [gold]);
   return <Reanimated.View style={style} />;
 }
 
@@ -212,7 +214,7 @@ function LeaderPulse({ av }) {
 function ShimmerText({ children, style }) {
   // Pulse between the accent and its bright variant so the glow follows the
   // theme (the old fixed #0f4c3a vanished on the dark background).
-  const { lime: from, limeBright: to } = useTheme().colors;
+  const { lime: from, limeBright: to, tintAccentStrong: glow } = useTheme().colors;
   const progress = useSharedValue(0);
   useEffect(() => {
     progress.value = withRepeat(
@@ -232,7 +234,7 @@ function ShimmerText({ children, style }) {
       style={[
         style, 
         animStyle, 
-        { textShadowColor: 'rgba(16, 185, 129, 0.4)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 }
+        { textShadowColor: glow, textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 8 }
       ]} 
       numberOfLines={1}
     >
@@ -286,7 +288,9 @@ function ConfettiParticle({ color, index }) {
 
 function ConfettiCannon() {
   const particles = Array.from({ length: 50 }).map((_, i) => i);
-  const colors = ['#0f4c3a', '#fed7aa', '#10b981', '#fbbf24', '#f87171', '#38bdf8'];
+  const DS = useTheme().colors;
+  // The podium's own colours, so the burst belongs to the theme it lands on.
+  const colors = [DS.medalGold, DS.lime, DS.medalSilver, DS.medalBronze, DS.limeBright, DS.coral];
 
   return (
     <View style={{ position: 'absolute', top: 50, left: '50%', zIndex: 100, pointerEvents: 'none' }}>
@@ -363,8 +367,8 @@ const DynamicIsland = React.forwardRef((props, ref) => {
       style
     ]} pointerEvents="none">
       {/* the island is always black; a light-mode green vanishes on it */}
-      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : '#ffffff'} />
-      <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>{msg}</Text>
+      <Icon name={icon} size={20} color={DS.mode === 'dark' ? DS.lime : DS.white} />
+      <Text style={{ color: DS.white, fontSize: type.subhead.fontSize, fontWeight: '700' }}>{msg}</Text>
     </Reanimated.View>
   );
 });
@@ -380,7 +384,9 @@ function Podium({ rows, board, myId, onPress, styles, DS }) {
   ];
   return (
     <View style={styles.podium}>
-      {order.map(({ p, place, h, av, val }) => (
+      {order.map(({ p, place, h, av, val }) => {
+        const medal = MEDAL[place](DS);
+        return (
         <Reanimated.View
           key={p.id}
           entering={SlideInDown.springify().damping(15).delay(place === 1 ? 300 : place === 2 ? 0 : 150)}
@@ -392,14 +398,16 @@ function Podium({ rows, board, myId, onPress, styles, DS }) {
             contentStyle={{ alignItems: 'center', gap: 4, alignSelf: 'stretch' }}
             activeOpacity={0.8}
             scaleTo={0.92}
+            accessibilityRole="button"
+            accessibilityLabel={`${place === 1 ? 'First' : place === 2 ? 'Second' : 'Third'}: ${p.name}${p.id === myId ? ', you' : ''}, ${boardValue(p, board)}`}
             onPress={() => onPress(p)}>
             <LevitatingAvatar place={place} style={[styles.avatarGlow, place === 1 && styles.avatarGlowLead]}>
             {place === 1 && <LeaderPulse av={av} />}
             {p.avatarUrl ? (
               <Image source={{ uri: p.avatarUrl }} style={{ width: av, height: av, borderRadius: av / 2, backgroundColor: DS.surfaceHighest }} />
             ) : (
-              <HexAvatar round size={av} color={place === 1 ? '#fef08a' : place === 2 ? '#e2e8f0' : '#fed7aa'}>
-                <Text style={[styles.avatarText, place === 1 && { color: '#854d0e', fontSize: 15 }]}>
+              <HexAvatar round size={av} color={medal.tint}>
+                <Text style={[styles.avatarText, { color: medal.fg }, place === 1 && { fontSize: type.subhead.fontSize }]}>
                   {initials(p.name)}
                 </Text>
               </HexAvatar>
@@ -420,17 +428,25 @@ function Podium({ rows, board, myId, onPress, styles, DS }) {
           )}
           {/* The bar is the ranking, drawn. Its height is the whole point, so it
               carries the place number rather than a separate badge. */}
-          <View style={[styles.podiumBar, { height: h }, styles['podiumBar' + place]]}>
-            <Text style={[styles.podiumPlace, styles['podiumPlace' + place]]}>
+          <View style={[styles.podiumBar, { height: h, backgroundColor: medal.tint, borderColor: medal.fg }]}>
+            <Text style={[styles.podiumPlace, { color: medal.fg }, place === 1 && styles.podiumPlaceLead]}>
               {place === 1 ? '1st' : place === 2 ? '2nd' : '3rd'}
             </Text>
           </View>
           </AnimatedPressable>
         </Reanimated.View>
-      ))}
+        );
+      })}
     </View>
   );
 }
+
+// Place → medal colour (text, icon, border) and its wash, from the theme.
+const MEDAL = {
+  1: (DS) => ({ fg: DS.medalGold, tint: DS.tintGold }),
+  2: (DS) => ({ fg: DS.medalSilver, tint: DS.tintSilver }),
+  3: (DS) => ({ fg: DS.medalBronze, tint: DS.tintBronze }),
+};
 
 // ── One competitor = one row ─────────────────────────────────────────────────
 // Was a tall card carrying a five-column stat block, so three fitted a screen
@@ -490,7 +506,7 @@ function RankRow({ item, rank, board, cols, isMe, isTeam, onPress, onDoubleTapSt
           style={[styles.row, isMe && styles.rowMe]}
           contentStyle={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
           <Reanimated.View style={starStyle} pointerEvents="none">
-            <Icon name="star" size={60} color="#fbbf24" />
+            <Icon name="star" size={60} color={DS.medalGold} />
           </Reanimated.View>
       <View style={styles.rankBox}>
         <Text style={styles.rankNum}>{rank + 1}</Text>
@@ -1052,28 +1068,24 @@ const makeStyles = (DS) => StyleSheet.create({
   podiumCol: { width: 100, alignItems: 'center', gap: 4 },
   // The leader gets the width as well as the height.
   podiumColLead: { width: 120, zIndex: 10 },
-  podiumName: { fontSize: 12, fontWeight: '500', color: DS.textMuted, maxWidth: '100%', textAlign: 'center' },
-  podiumNameLead: { fontSize: 14, color: DS.textPrimary, fontWeight: 'bold' },
-  podiumVal: { fontSize: 20, fontWeight: 'bold', color: DS.lime },
-  podiumValLead: { fontSize: 22 },
+  podiumName: { fontSize: type.caption.fontSize, fontWeight: '500', color: DS.textMuted, maxWidth: '100%', textAlign: 'center' },
+  podiumNameLead: { fontSize: type.callout.fontSize, color: DS.textPrimary, fontWeight: 'bold' },
+  podiumVal: { fontSize: type.title3.fontSize, fontWeight: 'bold', color: DS.lime },
+  podiumValLead: { fontSize: type.title3.fontSize },
   avatarGlow: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2, marginBottom: 2 },
-  avatarGlowLead: { shadowColor: '#fef08a', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.6, shadowRadius: 8, elevation: 4 },
+  avatarGlowLead: { shadowColor: DS.medalGold, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.6, shadowRadius: 8, elevation: 4 },
   
   podiumBar: {
     alignSelf: 'stretch', marginTop: 4,
     borderTopLeftRadius: 12, borderTopRightRadius: 12,
-    borderTopWidth: 2, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 6,
+    borderTopWidth: 2, borderLeftWidth: 1, borderRightWidth: 1, borderBottomWidth: 0,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 6, elevation: 4
   },
-  podiumBar1: { backgroundColor: '#fef9c3', borderTopColor: '#fef08a', borderLeftColor: '#fef08a', borderRightColor: '#eab308', borderBottomColor: '#ca8a04' },
-  podiumPlace1: { color: '#a16207', fontSize: 20, fontWeight: '900', textShadowColor: 'rgba(255,255,255,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
-
-  podiumBar2: { backgroundColor: '#f8fafc', borderTopColor: '#f1f5f9', borderLeftColor: '#f1f5f9', borderRightColor: '#cbd5e1', borderBottomColor: '#94a3b8' },
-  podiumPlace2: { color: '#475569', fontSize: 18, fontWeight: '800', textShadowColor: 'rgba(255,255,255,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
-
-  podiumBar3: { backgroundColor: '#fff7ed', borderTopColor: '#ffedd5', borderLeftColor: '#ffedd5', borderRightColor: '#fb923c', borderBottomColor: '#c2410c' },
-  podiumPlace3: { color: '#c2410c', fontSize: 18, fontWeight: '800', textShadowColor: 'rgba(255,255,255,0.8)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 1 },
+  // Colours come from MEDAL (theme tokens): a medal-tinted wash outlined in the
+  // medal colour, so the podium sits on the dark surface instead of glaring
+  // off it as three pastel blocks.
+  podiumPlace: { fontSize: type.headline.fontSize, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  podiumPlaceLead: { fontSize: type.title3.fontSize, fontWeight: '900' },
 
   /* ── Compact rank rows (replaced the tall stat cards) ── */
   row: { 

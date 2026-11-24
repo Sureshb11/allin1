@@ -57,6 +57,9 @@ const PAIRS = [
   ['dangerTxt', 'surface', 4.5, 'error text'],
   ['live', 'surface', 3, 'LIVE pill'],
   ['warn', 'surface', 3, 'warning pill'],
+  ['medalGold', 'surface', 4.5, 'podium: 1st'],
+  ['medalSilver', 'surface', 4.5, 'podium: 2nd'],
+  ['medalBronze', 'surface', 4.5, 'podium: 3rd'],
   ['border', 'surface', 1.5, 'card / input hairline (advisory)'],
 ];
 

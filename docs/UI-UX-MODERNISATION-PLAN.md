@@ -504,6 +504,23 @@ lines to 2,214.
 - **ux:audit:** 0 raw sizes (was 8), labels on all tappables.
 - **Checked in the simulator:** opened with the real values, scrolled to the end, left without saving. Not checked:
   the keyboard (the simulator had the hardware keyboard on) and a real save.
+
+**24 Nov 2026 — Rankings podium** (`screens/StatisticsScreen.js`):
+- **Medal tokens, per theme.** `medalGold` / `medalSilver` / `medalBronze` (text, icons, borders) and `tintGold` /
+  `tintSilver` / `tintBronze` (the wash behind them) are in all three palettes:
+  - **dark:** bright medals on faint washes;
+  - **light:** darkened until each holds text at AA on white;
+  - **sunlight:** no washes, and silver is black.
+
+  `npm run ui:contrast` checks each medal on a card. The lowest is light gold at 5.5:1.
+- **The podium** was three pastel blocks (`#fef9c3`, `#f8fafc`, `#fff7ed`) with fixed dark text, glaring off the dark
+  theme. Each step is now a medal-tinted wash outlined in its medal colour, and the place reads in the same colour.
+  Initials avatars, the leader's pulse and glow, the double-tap star and the confetti all use the same tokens.
+- **Each podium spot** is one button for screen readers ("First: name, value").
+- **Podium type** is on type tokens.
+- **Left alone:** shadows and the black "island" toast, which is black on purpose (4 `#000`). The rest of the
+  screen's raw sizes (9) wait for the Leaderboard primitive shared with TeamStatLeaderboard.
+- **Checked in the simulator** in dark mode. Light and sunlight are checked by the contrast script, not by eye.
 ---
 
 ## 6. Screen by screen
