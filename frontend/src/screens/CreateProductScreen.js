@@ -19,6 +19,7 @@ import { pickAndUploadImage } from '../utils/imageUpload';
 import { showToast } from '../components/Toast';
 import { getSelectedSport } from '../utils/selectedSport';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
+import { Button, FormScreen } from '../components/ui';
 const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -97,7 +98,9 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
       <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.surfaceLow} />
 
 
-      <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container} showsVerticalScrollIndicator={false}>
+      {/* FormScreen keeps the focused field above the keyboard and pins Post. */}
+      <FormScreen contentContainerStyle={{ paddingVertical: 0 }}
+        footer={<Button label="Post listing" icon="tag-outline" fullWidth loading={loading} onPress={handleCreate} />}>
 
         {/* Photos */}
         <View style={styles.section}>
@@ -190,21 +193,7 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
           
         </View>
 
-        {/* Submit Button */}
-        <TouchableOpacity
-          style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-          onPress={handleCreate}
-          disabled={loading}
-          activeOpacity={0.8}>
-          {loading ?
-          <ActivityIndicator color={DS.bg} /> :
-
-          <Text style={styles.submitButtonText}>POST LISTING</Text>
-          }
-        </TouchableOpacity>
-
-        <View style={styles.bottomSpacer} />
-      </ScrollView>
+      </FormScreen>
     </View>);
 
 };
@@ -254,10 +243,6 @@ const makeStyles = (DS) => StyleSheet.create({
     color: DS.textVariant,
     fontSize: 14,
     fontWeight: '600'
-  },
-  container: {
-    flex: 1,
-    paddingHorizontal: 16
   },
   section: {
     marginTop: 8,
@@ -326,25 +311,6 @@ const makeStyles = (DS) => StyleSheet.create({
     height: 110,
     textAlignVertical: 'top',
     paddingTop: 13
-  },
-  submitButton: {
-    backgroundColor: DS.lime,
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  submitButtonDisabled: {
-    opacity: 0.6
-  },
-  submitButtonText: {
-    color: DS.bg,
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 1.2
-  },
-  bottomSpacer: {
-    height: 40
   }
 });
 

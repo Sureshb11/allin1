@@ -5,6 +5,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, TextInput,
+  KeyboardAvoidingView, Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import SportIcon from '../../../components/SportIcon';
@@ -67,7 +68,10 @@ export default function RummyHomeScreen({ navigation }) {
         <Text style={s.title}>RUMMY</Text>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
+      {/* The "add a player" field sits mid-page; the keyboard used to cover it. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
         <View style={{ marginBottom: 16 }}>
           <SportSwitcher navigation={navigation} current={{ id: 'rummy', name: 'Rummy', icon: 'cards-playing-outline' }} />
         </View>
@@ -133,6 +137,7 @@ export default function RummyHomeScreen({ navigation }) {
           ))
         )}
       </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

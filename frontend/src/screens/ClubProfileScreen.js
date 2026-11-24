@@ -1,6 +1,8 @@
 import { useFocusOrder } from '../utils/keyboard';
-import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
+import { View } from 'react-native';
+import { Button, FormScreen, Skeleton, TextField } from '../components/ui';
+import { space } from '../theme/tokens';
 import legendsApi from '../services/LegendsApi';
 
 
@@ -19,7 +21,7 @@ import legendsApi from '../services/LegendsApi';
 import { showToast } from '../components/Toast';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
 const FIELDS = [
-  { key: 'clubName', label: 'Club Name' }, { key: 'president', label: 'President' }, { key: 'secretary', label: 'Secretary' },
+  { key: 'clubName', label: 'Club Name', required: true }, { key: 'president', label: 'President' }, { key: 'secretary', label: 'Secretary' },
   { key: 'foundedYear', label: 'Founded Year', keyboard: 'numeric' }, { key: 'address', label: 'Address' },
   { key: 'city', label: 'City' }, { key: 'state', label: 'State' }, { key: 'country', label: 'Country' },
   { key: 'phone', label: 'Phone', keyboard: 'phone-pad' }, { key: 'email', label: 'Email', keyboard: 'email-address' },
@@ -28,10 +30,12 @@ const FIELDS = [
 ];
 const FIELD_KEYS = FIELDS.map(f => f.key);
 
-const ClubProfileScreen = ({ navigation, route }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+const ClubProfileScreen = ({ navigation, route }) => {
   const { clubId } = route.params || {};
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  // Shown under the field it's about, not as a toast that's gone before you find the field.
+  const [errors, setErrors] = useState({});
   const getFieldProps = useFocusOrder(FIELD_KEYS);
   const [profile, setProfile] = useState({
     clubName: '', president: '', secretary: '', foundedYear: '', address: '',
@@ -72,7 +76,8 @@ const ClubProfileScreen = ({ navigation, route }) => {const DS = useTheme().colo
   const { markSaved } = useUnsavedChangesGuard(profile, { ready: !loading });
 
   const handleSave = async () => {
-    if (!profile.clubName.trim()) return showToast('Club name is required', 'error');
+    if (!profile.clubName.trim()) { setErrors({ clubName: 'Give the club a name' }); return; }
+    setErrors({});
     setSaving(true);
     try {
       const data = {
@@ -94,41 +99,23 @@ const ClubProfileScreen = ({ navigation, route }) => {const DS = useTheme().colo
     } catch (e) {showToast('Something went wrong', 'error');} finally {setSaving(false);}
   };
 
-  if (loading) return <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}><ActivityIndicator size="large" color={DS.lime} /></View>;
-
-
-
+  if (loading) return <View style={{ flex: 1 }}><Skeleton.List rows={6} avatar={0} /></View>;
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container}>
-      <View style={styles.form}>
+    <FormScreen footer={<Button label="Save club profile" fullWidth loading={saving} onPress={handleSave} />}>
+      <View style={{ gap: space.lg }}>
         {FIELDS.map((f) =>
-        <View key={f.key} style={styles.inputGroup}>
-            <Text style={styles.label}>{f.label}</Text>
-            <TextInput style={[styles.input, f.multiline && styles.textArea]} value={profile[f.key]}
-          onChangeText={(text) => setProfile({ ...profile, [f.key]: text })}
-          placeholderTextColor={DS.textMuted}
-          keyboardType={f.keyboard || 'default'} multiline={f.multiline} numberOfLines={f.multiline ? 3 : 1}
-          {...getFieldProps(f.key, handleSave)} />
-          </View>
+          <TextField key={f.key} label={f.label} required={f.required} value={profile[f.key]}
+            error={errors[f.key]}
+            onChangeText={(text) => { setProfile({ ...profile, [f.key]: text }); if (errors[f.key]) setErrors({ ...errors, [f.key]: undefined }); }}
+            keyboardType={f.keyboard || 'default'} multiline={f.multiline}
+            autoCapitalize={f.keyboard === 'email-address' ? 'none' : undefined}
+            {...getFieldProps(f.key, handleSave)} />
         )}
-        <TouchableOpacity style={styles.saveButton} onPress={handleSave} disabled={saving}>
-          {saving ? <ActivityIndicator color={DS.bg} /> : <Text style={styles.saveButtonText}>Save Club Profile</Text>}
-        </TouchableOpacity>
       </View>
-    </ScrollView>);
+    </FormScreen>);
 
 };
 
-const makeStyles = (DS) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: DS.bg },
-  form: { padding: 16 },
-  inputGroup: { marginBottom: 16 },
-  label: { fontSize: 14, fontWeight: '600', color: DS.textMuted, marginBottom: 8 },
-  input: { backgroundColor: DS.surfaceLow, borderRadius: 10, padding: 12, fontSize: 16, color: DS.textPrimary },
-  textArea: { height: 80, textAlignVertical: 'top' },
-  saveButton: { backgroundColor: DS.lime, paddingVertical: 15, borderRadius: 10, alignItems: 'center', marginTop: 20 },
-  saveButtonText: { color: DS.bg, fontSize: 16, fontWeight: '600' }
-});
 
 export default ClubProfileScreen;

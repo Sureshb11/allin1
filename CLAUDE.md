@@ -178,6 +178,18 @@ new columns, or the deployed API 500s until it lands.
 - Icon names must exist in the bundled MaterialCommunityIcons (v10.3.0); a missing name draws "?".
   Check with `node -e 'console.log(!!require("react-native-vector-icons/glyphmaps/MaterialCommunityIcons.json")["name"])'`.
 - `Pressable` takes a render-function child only when it is the ONLY child — put modals/sheets beside it.
+- **A full-screen form uses `<FormScreen footer={<Button … fullWidth />}>`** (`components/ui`).
+  - It scrolls, keeps the focused field above the keyboard (iOS, offset by the stack header), and pins the main
+    action to the bottom. The pinned action rides up with the keyboard.
+  - Put the screen's route in GlassDock's `FULLSCREEN` list so the dock doesn't cover the footer.
+  - Field errors go under the field (`TextField error=`), not in a toast.
+  - A bottom-sheet form with unsaved input sets `enablePanDownToClose={!dirty}` and gives its backdrop
+    `pressBehavior="none" onPress={confirm}`, so a swipe or a tap outside can't throw the input away
+    (StartMatch, Create Tournament).
+- The global font is applied by a react-native patch (`patches/react-native+0.75.2.patch`, Text.js and TextInput.js).
+  It writes into a *copy* of the flattened style: in debug builds the original can be frozen, and writing into it
+  crashed text fields on re-render. Edit the patch file and `node_modules` together; check with
+  `git apply --check -R --include='*Libraries/*' patches/react-native+0.75.2.patch`.
 - Edit/create forms guard against silent data loss with `src/utils/useUnsavedChangesGuard.js`:
   `const { markSaved } = useUnsavedChangesGuard(formState, { ready: loaded })`, and call
   `markSaved()` right before navigating away after a successful save.

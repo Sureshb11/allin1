@@ -41,7 +41,7 @@ const rows = screens.map((file) => {
     inputs: count(/<TextInput\b/g, s),
     // Inputs the keyboard can cover — a search box pinned at the top can't.
     formInputs: [...s.matchAll(/<TextInput\b[\s\S]{0,600}?\/?>/g)].filter((m) => !/placeholder=\{?["'`][^"'`]*(search|find)/i.test(m[0])).length,
-    keyboard: /KeyboardAvoidingView|KeyboardSafe|KeyboardAware|BottomSheetTextInput|useSheetAwareInput/.test(s),
+    keyboard: /KeyboardAvoidingView|KeyboardSafe|KeyboardAware|BottomSheetTextInput|useSheetAwareInput|<FormScreen\b/.test(s),
     alerts: count(/Alert\.alert\(/g, s),
     tappables: count(/<(TouchableOpacity|Pressable|TouchableHighlight|TouchableWithoutFeedback)\b/g, s),
     a11yLabels: count(/accessibilityLabel=/g, s),

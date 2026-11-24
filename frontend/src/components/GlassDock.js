@@ -46,7 +46,7 @@ import CreateSheet from './CreateSheet';
 // which is the same screen to the person looking at it.
 const FULLSCREEN = ['Scoring', 'GoLive', 'SportScoring', 'BallLab', 'Chat', 'MatchSetup', 'TossLineup',
   'Scorecard', 'MatchStats', 'TeamStatLeaderboard', 'TournamentDetail', 'EditPlayerProfile',
-  'EditTeamProfile', 'ClubProfile'];
+  'EditTeamProfile', 'ClubProfile', 'CreateProduct'];
 
 export default function GlassDock({
   state, navigation, sportIcon = 'cricket', sportName = 'My Cricket', homeRoute = 'Feed',

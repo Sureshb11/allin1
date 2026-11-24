@@ -1,7 +1,7 @@
 import { useFocusOrder } from "../utils/keyboard";
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TextInput, TouchableOpacity, Image, ActivityIndicator } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import PlayerRoleFields from '../components/PlayerRoleFields';
 import { validatePlayerProfile } from '../sports/cricketProfile';
@@ -13,6 +13,7 @@ import { getFind } from '../sports/find';
 
 import { showToast } from '../components/Toast';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
+import { Button, FormScreen } from '../components/ui';
 const EditPlayerProfileScreen = ({ navigation }) => {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
@@ -144,7 +145,9 @@ const EditPlayerProfileScreen = ({ navigation }) => {
   };
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" style={styles.container}>
+    // FormScreen keeps the focused field above the keyboard and pins Save.
+    <FormScreen contentContainerStyle={{ padding: 0 }}
+      footer={<Button label="Save profile" fullWidth loading={saving} onPress={handleSave} />}>
 
       <View style={styles.form}>
         <View style={[styles.row, { alignItems: 'flex-end', marginBottom: 16 }]}>
@@ -257,15 +260,8 @@ const EditPlayerProfileScreen = ({ navigation }) => {
           <TextInput style={[styles.input, styles.textArea]} value={profile.bio} onChangeText={(text) => setProfile({ ...profile, bio: text })} multiline numberOfLines={3} placeholderTextColor={DS.textMuted} {...getFieldProps('bio', handleSave)} />
         </View>
 
-        <TouchableOpacity
-          style={[styles.saveButton, saving && { opacity: 0.6 }]}
-          onPress={handleSave}
-          disabled={saving}
-          accessibilityState={{ busy: saving, disabled: saving }}>
-          <Text style={styles.saveButtonText}>{saving ? 'Saving…' : 'Save Profile'}</Text>
-        </TouchableOpacity>
       </View>
-    </ScrollView>
+    </FormScreen>
   );
 };
 
@@ -293,8 +289,6 @@ const makeStyles = (DS) => StyleSheet.create({
   segBtnOn: { borderColor: DS.lime, backgroundColor: DS.lime + '12' },
   segText: { fontSize: 13.5, fontWeight: '800', color: DS.textVariant },
   segTextOn: { color: DS.lime },
-  saveButton: { backgroundColor: DS.lime, paddingVertical: 15, borderRadius: 10, alignItems: 'center', marginTop: 10, marginBottom: 40 },
-  saveButtonText: { color: DS.bg, fontSize: 16, fontWeight: '600' },
 });
 
 export default EditPlayerProfileScreen;

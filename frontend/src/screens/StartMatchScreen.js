@@ -540,15 +540,20 @@ const StartMatchScreen = ({ navigation, route }) => {
     });
   }, []));
 
+  // With anything picked, a swipe down or a tap outside asks first, the same as
+  // the X — they used to dismiss straight to nothing.
   const renderBackdrop = useCallback(
-    (props) => <BottomSheetBackdrop {...props} {...DRAWER_BACKDROP} />,
-    []
+    (props) => (matchDirty
+      ? <BottomSheetBackdrop {...props} {...DRAWER_BACKDROP} pressBehavior="none" onPress={closeMatch} />
+      : <BottomSheetBackdrop {...props} {...DRAWER_BACKDROP} />),
+    [matchDirty, closeMatch]
   );
 
   return (
     <View style={s.root}>
       <BottomSheetModal
         {...drawerSheet}
+        enablePanDownToClose={!matchDirty}
         ref={sheetRef}
         onDismiss={handleDismiss}
         backdropComponent={renderBackdrop}

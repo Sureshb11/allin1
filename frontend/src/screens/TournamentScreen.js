@@ -246,8 +246,15 @@ export default function TournamentScreen({ navigation, route }) {
   const handleDismiss = useCallback(() => {
     navigation.goBack();
   }, [navigation]);
+  // A plain backdrop for an untouched form; once anything is filled in, see
+  // the guarded one below (render time, since `dirty` is a ref).
   const renderBackdrop = useCallback(
     (props) => <BottomSheetBackdrop {...props} {...DRAWER_BACKDROP} />,
+    []
+  );
+  const confirmLeaveRef = useRef(null);
+  const guardedBackdrop = useCallback(
+    (props) => <BottomSheetBackdrop {...props} {...DRAWER_BACKDROP} pressBehavior="none" onPress={() => confirmLeaveRef.current?.()} />,
     []
   );
 
@@ -424,6 +431,7 @@ export default function TournamentScreen({ navigation, route }) {
       { text: 'Save draft', onPress: () => saveDraft(true) },
     ]);
   };
+  confirmLeaveRef.current = confirmLeave;
 
   const saveDraft = async (leave) => {
     setBusy('draft');
@@ -958,9 +966,12 @@ export default function TournamentScreen({ navigation, route }) {
     <View style={styles.container}>
       <BottomSheetModal
         {...drawerSheet}
+        // Five steps of input used to vanish on a stray swipe down or a tap
+        // outside — only the X asked. Now all three ask (confirmLeave).
+        enablePanDownToClose={!dirty.current}
         ref={sheetRef}
         onDismiss={handleDismiss}
-        backdropComponent={renderBackdrop}
+        backdropComponent={dirty.current ? guardedBackdrop : renderBackdrop}
         footerComponent={renderStepFooter}
       >
       {/* Header: the shared drawer header, with Draft as its one screen-specific

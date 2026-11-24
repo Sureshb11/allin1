@@ -187,6 +187,25 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
 - **Left for later passes:** pagination on the long lists (only Notifications pages today); pull-to-refresh on
   Tournament detail; turning the remaining `.map()` lists in ScrollViews into FlatLists (Team profile, Statistics,
   Looking for).
+
+**Status, 24 Nov 2026 — Phase 1, slice 4: forms (first pass done).**
+- `FormScreen` (`components/ui`): a scrolling form body that keeps the focused field above the keyboard and pins
+  the main action to the bottom. The footer drops its home-indicator padding while the keyboard is up.
+- **Keyboard gaps: 5 → 0.**
+  - Club profile, Create product and Edit player profile use `FormScreen`.
+  - The two rummy screens got keyboard avoidance. Rummy's START bar is no longer pinned under the keyboard.
+- **Club profile moved to `TextField`.** "Club name is required" now shows under the field instead of in a toast.
+  It loads with placeholders.
+- **Create product:** the dock is hidden there, so it can't cover Post listing.
+- **Unsaved input on sheets:** in Start Match and Create Tournament, a swipe down or a tap outside used to close the
+  sheet and drop what you'd entered; only the X asked first. Now the swipe is off while there's input, and a tap
+  outside asks the same question as the X.
+- **Fixed in passing:** the font patch wrote into React Native's frozen style object. That crashed text fields
+  whenever a form re-rendered with a field focused. It now writes into a copy.
+- **Left for later passes:**
+  - Android hardware Back on the two sheets still skips the question.
+  - Folding the older form kits (`FormKit`, `components/create`) into `TextField`.
+  - Inline errors on the remaining forms.
 ---
 
 ## 6. Screen by screen

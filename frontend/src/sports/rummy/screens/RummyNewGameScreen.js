@@ -1,7 +1,7 @@
 // RummyNewGameScreen — configure a new Pool-Rummy game (name, scores, players).
 
 import { useState, useEffect, useMemo } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, TextInput } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
@@ -96,12 +96,15 @@ export default function RummyNewGameScreen({ navigation }) {
     }
   };
 
+  // The keyboard lifts the form and the START bar with it (the bar used to be
+  // pinned absolutely, under the keyboard while you typed a player's name).
   return (
-    <View style={s.root}>
+    <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle={C.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={A.navy1} />
       <ScreenHeader title="New Game" />
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingBottom: 110 }} keyboardShouldPersistTaps="handled">
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
         {/* Name */}
         <View style={s.card}>
           <Text style={s.cardTitle}>Game Name</Text>
@@ -181,7 +184,7 @@ export default function RummyNewGameScreen({ navigation }) {
           <Text style={s.startTxt}>{starting ? 'STARTING…' : 'START GAME'}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -212,7 +215,7 @@ const makeStyles = (A) => StyleSheet.create({
   chipTxtOn: { color: A.navy0 },
   hint: { color: A.inkDim, fontSize: 13 },
 
-  footer: { position: 'absolute', left: 0, right: 0, bottom: 0, padding: 16, paddingBottom: 28, backgroundColor: A.navy1, borderTopWidth: 1, borderTopColor: A.line },
+  footer: { padding: 16, paddingBottom: 28, backgroundColor: A.navy1, borderTopWidth: 1, borderTopColor: A.line },
   startBtn: { backgroundColor: A.lime, borderRadius: 26, paddingVertical: 16, alignItems: 'center' },
   startTxt: { color: A.navy0, fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
 });

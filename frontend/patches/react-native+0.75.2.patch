@@ -45,7 +45,7 @@ index 8b827ae..b140af2 100644
    }
  
 -  const style = flattenStyle<TextStyleProp>(props.style);
-+  const style = flattenStyle<TextStyleProp>(props.style) || {};
++  const style = { ...(flattenStyle<TextStyleProp>(props.style) || {}) };  // a copy: the flattened object can be frozen
 +  // Global app font → Inter (SF-Pro-like); keep fontWeight so the family resolves
 +  // the correct weight (Android `inter` res/font, iOS "Inter").
 +  const _fam = style.fontFamily;
@@ -60,7 +60,7 @@ index 8b827ae..b140af2 100644
  ) {
    // $FlowFixMe[underconstrained-implicit-instantiation]
 -  let style = flattenStyle(restProps.style);
-+  let style = flattenStyle(restProps.style) || {};
++  let style = { ...(flattenStyle(restProps.style) || {}) };  // a copy: the flattened object can be frozen
 +  // Global app font → Inter (SF-Pro-like); keep fontWeight so the family resolves
 +  // the correct weight (Android `inter` res/font, iOS "Inter").
 +  const _fam = style.fontFamily;
@@ -79,7 +79,7 @@ index b9c10b3..67e5662 100644
  
    let _selectable = selectable;
 -  const processedStyle = flattenStyle(_style);
-+  const processedStyle = flattenStyle(_style) || {};
++  const processedStyle = { ...(flattenStyle(_style) || {}) };  // a copy: the flattened object can be frozen
 +  
 +  // Global app font → Inter (SF-Pro-like). Applied to any text that doesn't set
 +  // its own (icon) fontFamily, or that uses one of the app's brand text families.
