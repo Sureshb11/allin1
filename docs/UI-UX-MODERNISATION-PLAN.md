@@ -240,6 +240,19 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   "Could not start the second innings", which stops the match.
 - **UI kit → Feedback** previews success, error and undo toasts.
 - **Next candidates for undo:** unfollow, dismissing a notification. Each needs a reverse call.
+
+**Status, 24 Nov 2026 — Phase 1, slice 7: text that fits (first pass done).**
+- `utils/names.js`: `fitTeamName`, `teamCode` (shared with the streaming score bar) and `shortPersonName`.
+- **Two lines where the layout can grow:**
+  - the Rankings podium ("Chennai Charg…" → "Chennai / Chargers");
+  - the match summary's team names;
+  - the career stat tiles ("BALLS FAC…" → "BALLS / FACED").
+- **Short forms where it can't:** the scorecard's worm-chart legend, the partnership names ("R. Ashwin"), and
+  Tournament detail's points table and knockout bracket.
+- **Fixed in passing:** a podium column was only as wide as its name, so a name that wrapped shrank its bar. The
+  columns are now fixed at 100 / 120 / 100.
+- **Left:** about 150 single-line name labels in wide rows, where a cut is rare. They get checked screen by screen in
+  Phase 2.
 ---
 
 ## 6. Screen by screen

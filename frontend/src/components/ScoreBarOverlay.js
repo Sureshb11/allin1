@@ -8,6 +8,7 @@
 // Fixed colours, not the theme: it is drawn into video, where light mode means
 // nothing.
 import React, { forwardRef } from 'react';
+import { teamCode } from '../utils/names';
 import { View, Text, StyleSheet } from 'react-native';
 
 export const BAR_WIDTH = 640;    // laid out at 640pt, captured at 1280px wide
@@ -20,9 +21,9 @@ const LIME = '#abd600';
 const teamTag = (t) => {
   const name = String(t?.shortName || t?.name || '').trim().toUpperCase();
   if (name.length <= 9) return name;
-  const words = name.split(/\s+/).filter(Boolean);
-  // One long word ("THUNDERBOLTS") stays whole and the text shrinks to fit.
-  return words.length > 1 ? words.map((w) => w[0]).join('').slice(0, 5) : name.slice(0, 14);
+  // One long word ("THUNDERBOLTS") stays whole and the text shrinks to fit;
+  // several become their initials, the same code the app uses (utils/names).
+  return name.split(/\s+/).filter(Boolean).length > 1 ? teamCode(t) : name.slice(0, 14);
 };
 
 const dotStyle = (b) => {

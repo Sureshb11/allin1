@@ -1,4 +1,5 @@
 import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
+import { fitTeamName } from '../utils/names';
 import {
   View, Text, StyleSheet, ScrollView, TouchableOpacity,
   ActivityIndicator, Modal, Alert, TextInput, Image, Linking, Platform, Share
@@ -1201,7 +1202,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                       <Text style={styles.ptAvatarText}>{row.team?.name?.charAt(0).toUpperCase()}</Text>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.ptTeamName} numberOfLines={1}>{row.team?.name}</Text>
+                      <Text style={styles.ptTeamName} numberOfLines={1}>{fitTeamName(row.team, 16)}</Text>
                       {form.length > 0 && (
                         <View style={styles.formRow}>
                           {form.map((r, i) => (
@@ -1463,8 +1464,9 @@ export default function TournamentDetailScreen({ route, navigation }) {
       );
       return (
         <View key={m.id} style={styles.brBox}>
-          {side(m.team1?.name || m.placeholder1 || 'TBD', s1, win1, true)}
-          {side(m.team2?.name || m.placeholder2 || 'TBD', s2, win2, false)}
+          {/* A bracket box holds ~12 characters: a long name becomes its short form, not "Royal Challe…". */}
+          {side(m.team1 ? fitTeamName(m.team1, 12) : (m.placeholder1 || 'TBD'), s1, win1, true)}
+          {side(m.team2 ? fitTeamName(m.team2, 12) : (m.placeholder2 || 'TBD'), s2, win2, false)}
         </View>
       );
     };

@@ -388,7 +388,8 @@ function Podium({ rows, board, myId, onPress, styles, DS }) {
         >
           <AnimatedPressable
             style={{ width: '100%', alignItems: 'center' }}
-            contentStyle={{ alignItems: 'center', gap: 4 }}
+            // alignSelf stretch: the bar fills the column, not just the name's width.
+            contentStyle={{ alignItems: 'center', gap: 4, alignSelf: 'stretch' }}
             activeOpacity={0.8}
             scaleTo={0.92}
             onPress={() => onPress(p)}>
@@ -404,7 +405,8 @@ function Podium({ rows, board, myId, onPress, styles, DS }) {
               </HexAvatar>
             )}
           </LevitatingAvatar>
-          <Text style={[styles.podiumName, place === 1 && styles.podiumNameLead]} numberOfLines={1}>
+          {/* Two lines, so a long name wraps at a word instead of "Chennai Charg…". */}
+          <Text style={[styles.podiumName, place === 1 && styles.podiumNameLead]} numberOfLines={2}>
             {p.name}{p.id === myId ? ' · You' : ''}
           </Text>
           {place === 1 ? (
@@ -1044,9 +1046,12 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingHorizontal: 16, paddingTop: 16, paddingBottom: 24,
     borderBottomWidth: 1, borderBottomColor: DS.border, marginBottom: 16,
   },
-  podiumCol: { flex: 1, alignItems: 'center', gap: 4, maxWidth: 100 },
+  // Fixed widths, not flex: with flex the column took its name's width, so a
+  // name that wraps to two lines made its bar narrower than its neighbours'.
+  // 100 + 120 + 100 + gaps fits a 375pt phone.
+  podiumCol: { width: 100, alignItems: 'center', gap: 4 },
   // The leader gets the width as well as the height.
-  podiumColLead: { flex: 1.2, maxWidth: 120, zIndex: 10 },
+  podiumColLead: { width: 120, zIndex: 10 },
   podiumName: { fontSize: 12, fontWeight: '500', color: DS.textMuted, maxWidth: '100%', textAlign: 'center' },
   podiumNameLead: { fontSize: 14, color: DS.textPrimary, fontWeight: 'bold' },
   podiumVal: { fontSize: 20, fontWeight: 'bold', color: DS.lime },

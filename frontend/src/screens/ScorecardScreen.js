@@ -34,7 +34,8 @@ import { isBallFaced, offTheBat, isBoundary, isSix, isBowlerWicket, NON_BALL_EXT
 import { cricketColors } from "../theme/cricketColors";
 import LiveBall from "../components/CricketBall/LiveBall";
 import EventSound from "../components/CricketBall/EventSound";
-import Skeleton from "../components/ui/Skeleton";   // theme colours itself; `colors` below is ignored
+import Skeleton from "../components/ui/Skeleton";
+import { fitTeamName, shortPersonName } from "../utils/names";   // theme colours itself; `colors` below is ignored
 import SegmentedControl from "../components/SegmentedControl";
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -843,13 +844,13 @@ function WormChart({ innings1, innings2, totalOvers }) {const DS = useTheme().co
         {innings1 &&
           <View style={styles.wormLegendItem}>
             <View style={[styles.wormDot, { backgroundColor: DS.lime }]} />
-            <Text style={styles.wormLegendText} numberOfLines={1}>{innings1.battingTeam?.name || 'Team 1'} · {innings1.totalRuns}/{innings1.totalWickets}</Text>
+            <Text style={styles.wormLegendText} numberOfLines={1}>{fitTeamName(innings1.battingTeam, 14) || 'Team 1'} · {innings1.totalRuns}/{innings1.totalWickets}</Text>
           </View>
         }
         {innings2 &&
           <View style={styles.wormLegendItem}>
             <View style={[styles.wormDot, { backgroundColor: DS.coral }]} />
-            <Text style={styles.wormLegendText} numberOfLines={1}>{innings2.battingTeam?.name || 'Team 2'} · {innings2.totalRuns}/{innings2.totalWickets}</Text>
+            <Text style={styles.wormLegendText} numberOfLines={1}>{fitTeamName(innings2.battingTeam, 14) || 'Team 2'} · {innings2.totalRuns}/{innings2.totalWickets}</Text>
           </View>
         }
       </View>
@@ -924,13 +925,13 @@ function ManhattanChart({ innings1, innings2, totalOvers }) {const DS = useTheme
         {innings1 &&
           <View style={styles.wormLegendItem}>
             <View style={[styles.wormDot, { backgroundColor: DS.lime }]} />
-            <Text style={styles.wormLegendText} numberOfLines={1}>{innings1.battingTeam?.name || 'Team 1'}</Text>
+            <Text style={styles.wormLegendText} numberOfLines={1}>{fitTeamName(innings1.battingTeam, 18) || 'Team 1'}</Text>
           </View>
         }
         {innings2 &&
           <View style={styles.wormLegendItem}>
             <View style={[styles.wormDot, { backgroundColor: DS.coral }]} />
-            <Text style={styles.wormLegendText} numberOfLines={1}>{innings2.battingTeam?.name || 'Team 2'}</Text>
+            <Text style={styles.wormLegendText} numberOfLines={1}>{fitTeamName(innings2.battingTeam, 18) || 'Team 2'}</Text>
           </View>
         }
         <View style={styles.wormLegendItem}>
@@ -1125,7 +1126,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
                 return (
                   <View key={i} style={[styles.pnrRow, i % 2 === 0 && styles.tableRowAlt]}>
                     <View style={styles.pnrSide}>
-                      <Text style={styles.pnrName} numberOfLines={1}>{a ? p.names[a] : '—'}</Text>
+                      <Text style={styles.pnrName} numberOfLines={1}>{a ? shortPersonName(p.names[a], 14) : '—'}</Text>
                       <Text style={styles.pnrFig}>{fig(a)}</Text>
                     </View>
                     <View style={styles.pnrMid}>
@@ -1133,7 +1134,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
                     </View>
                     <View style={[styles.pnrSide, { justifyContent: 'flex-end' }]}>
                       <Text style={styles.pnrFig}>{fig(b)}</Text>
-                      <Text style={[styles.pnrName, { textAlign: 'right' }]} numberOfLines={1}>{b ? p.names[b] : 'not out'}</Text>
+                      <Text style={[styles.pnrName, { textAlign: 'right' }]} numberOfLines={1}>{b ? shortPersonName(p.names[b], 14) : 'not out'}</Text>
                     </View>
                   </View>
                 );
@@ -1342,12 +1343,12 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
       <View style={styles.summaryMatchCard}>
         <TouchableOpacity style={styles.summaryTeamLine} {...teamTap(match?.team1)}>
           <HexAvatar size={30} color={DS.lime}><Text style={styles.summaryTeamInit}>{t1[0]}</Text></HexAvatar>
-          <Text style={styles.summaryTeamNm} numberOfLines={1}>{t1}</Text>
+          <Text style={styles.summaryTeamNm} numberOfLines={2}>{t1}</Text>
           <Text style={styles.summaryTeamSc}>{match?.score1 || '—'}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={styles.summaryTeamLine} {...teamTap(match?.team2)}>
           <HexAvatar size={30} color={DS.blue}><Text style={styles.summaryTeamInit}>{t2[0]}</Text></HexAvatar>
-          <Text style={styles.summaryTeamNm} numberOfLines={1}>{t2}</Text>
+          <Text style={styles.summaryTeamNm} numberOfLines={2}>{t2}</Text>
           <Text style={[styles.summaryTeamSc, { color: DS.blue }]}>{match?.score2 || '—'}</Text>
         </TouchableOpacity>
         {!!match?.result &&

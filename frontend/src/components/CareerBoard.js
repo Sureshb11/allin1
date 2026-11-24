@@ -334,7 +334,8 @@ function StatCell({ s, i, styles }) {
         <Reanimated.View style={[styles.cell, { overflow: 'hidden', width: '100%', height: '100%' }, frontStyle]}>
           <Reanimated.View style={spotlightStyle} pointerEvents="none" />
           <CountingText style={[styles.cellVal, i === 0 && styles.cellValLead]} numberOfLines={1} value={s.value} burstOnFinish={i === 0} />
-          <Text style={styles.cellLbl} numberOfLines={1}>{s.label}</Text>
+          {/* Two lines: the tile has the height, and "BALLS FAC…" read as nothing. */}
+          <Text style={styles.cellLbl} numberOfLines={2}>{s.label}</Text>
         </Reanimated.View>
         {/* The back carried a fixed "CAREER TOTAL" caption above the number,
             so a flipped tile never said WHICH stat you were looking at — and in

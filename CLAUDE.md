@@ -173,6 +173,13 @@ new columns, or the deployed API 500s until it lands.
   on failure (they used to say success with `[]`), so check `success` and show
   `<EmptyState icon="cloud-off-outline" title="Couldn't load …" action={{ label: 'Try again', … }} />`
   rather than the "No … yet" copy. Keep rows already on screen when a refetch fails.
+- **Names never cut mid-word.**
+  - Where the layout can grow, give the Text `numberOfLines={2}`.
+  - Where it can't, use `src/utils/names.js`:
+    - `fitTeamName(team, maxChars)`: the full name, else the team's `shortName`, else its code;
+    - `teamCode(team)`: "QA Test XI A" → "QTXA", the streaming score bar uses the same;
+    - `shortPersonName(name, maxChars)`: "Ravichandran Ashwin" → "R. Ashwin".
+  - Venues and other free text may still end in "…".
 - **Feedback.**
   - A finished action gets a toast. `showToast(msg, 'success')` fires the success haptic itself; errors fire the
     warning haptic.
