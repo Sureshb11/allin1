@@ -16,6 +16,10 @@
 //               screen readers have nothing to read
 //
 // A deliberate exception: end the line with `// ui-guard: allow (<why>)`.
+//
+// Moved code isn't new code: an added line identical (trimmed) to a line removed
+// elsewhere in the same diff is skipped, so splitting a big file doesn't flag its
+// old styles. Edit a moved line and it's judged like any other.
 const { execSync } = require('child_process');
 const path = require('path');
 
@@ -42,6 +46,20 @@ try {
   console.error(`ui-guard: couldn't diff against ${base}: ${e.message}`);
   process.exit(2);
 }
+
+// Lines removed anywhere in the diff, counted, so a move can be told from new code.
+const removed = new Map();
+for (const raw of diff.split('\n')) {
+  if (!raw.startsWith('-') || raw.startsWith('---')) continue;
+  const t = raw.slice(1).trim();
+  if (t) removed.set(t, (removed.get(t) || 0) + 1);
+}
+const isMoved = (text) => {
+  const t = text.trim(); const n = removed.get(t);
+  if (!t || !n) return false;
+  removed.set(t, n - 1);
+  return true;
+};
 
 const problems = [];
 let file = null, lineNo = 0, added = [];
@@ -106,7 +124,10 @@ for (const raw of diff.split('\n')) {
   if (raw.startsWith('+++ ')) { flush(); file = raw.replace(/^\+\+\+ b\//, ''); continue; }
   const hunk = raw.match(/^@@ -\d+(?:,\d+)? \+(\d+)/);
   if (hunk) { lineNo = Number(hunk[1]); continue; }
-  if (raw.startsWith('+') && !raw.startsWith('+++')) { added.push({ n: lineNo, text: raw.slice(1) }); lineNo++; }
+  if (raw.startsWith('+') && !raw.startsWith('+++')) {
+    if (!isMoved(raw.slice(1))) added.push({ n: lineNo, text: raw.slice(1) });
+    lineNo++;
+  }
 }
 flush();
 

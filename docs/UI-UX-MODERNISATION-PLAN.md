@@ -355,6 +355,35 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   scoring.
 - **Checked in the simulator:** on a real upcoming match, without confirming, so nothing was saved.
 - **Openers, step 3,** is inside Scoring. Its strip comes with the Scoring pass, after the file is split.
+
+**24 Nov 2026 — Scoring, step 1: the split (no change in behaviour).** `screens/ScoringScreen.js` went from 4,540
+lines to 2,214.
+- **The screen still owns all the state and handlers.** What moved out is its render, into `screens/scoring/`:
+  - `Scoreboard` and `ScoringBody` (the crease panel, extras row, runs grid, WICKET and More options);
+  - `SetupScreen` (choosing the openers);
+  - `RainSheet`;
+  - the sheets, grouped by job: `PlayerSheets` (exit, new batter, bowler, add from squad), `OverCompleteSheet`,
+    `RunsSheets`, `WicketSheets`, `RunOutSheets`, `DroppedCatchSheets` and `MatchSheets` (more options,
+    settings, transfer, end reason, scores level);
+  - `styles.js` (both stylesheets, unchanged) and `helpers.js` (the module constants).
+- **How it was done:** each piece is the old JSX moved as it was. It reads the same values from one `sc` object,
+  which the screen builds just before its first early return.
+  - Babel's parser worked out what each block reads, so the object holds exactly those 203 names.
+  - It also checked that no block calls a hook, reassigns a variable or reads a `let`.
+  - The pieces sit in their original order, so modals stack the same way.
+- **Checked in the simulator** on a labelled QA match (QA Test XI A v B), which was deleted afterwards:
+  - the openers step and starting the innings;
+  - a four, then caught (from the wicket type, to who took it, to the new batter);
+  - More options, Other runs, Settings and Rain;
+  - the exit sheet.
+  - Everything saved and synced as before.
+- **Next:** the polish the plan asks for, now that it can be done one piece at a time:
+  - the Openers step strip in `SetupScreen`;
+  - labels on icon controls;
+  - an 11pt floor, and text-scaling caps on the pad;
+  - multi-option alerts as sheets;
+  - haptics per ball and on wickets.
+  - Also seen on the way: the catch sheet's confirm button wraps its long label onto a second line.
 ---
 
 ## 6. Screen by screen

@@ -256,6 +256,11 @@ new columns, or the deployed API 500s until it lands.
   that totals runs, wickets or balls for stats must filter them out with `REGULAR_INNINGS` /
   `REGULAR_OVER` / `REGULAR_BALL` (or `regularInnings()` on loaded rows). The result text names the
   winner first — "<Team> won the Super Over (scores level at N)" — so result parsers read it as a win.
+- **The scoring screen is split.** `screens/ScoringScreen.js` owns all live-scoring state and handlers; its render
+  lives in `screens/scoring/` (Scoreboard, ScoringBody, SetupScreen, RainSheet, and the sheets grouped by job:
+  PlayerSheets, OverCompleteSheet, RunsSheets, WicketSheets, RunOutSheets, DroppedCatchSheets, MatchSheets; plus
+  `styles.js` and `helpers.js`). Each piece destructures what it needs from the screen's `sc` object. A new value a
+  piece reads goes into `sc` (declared before the first early return); a piece never holds scoring state itself.
 - Rain: `Inning.oversLimit` (overs it was cut to), `Inning.rain.events` (stoppage log) and
   `Inning.revisedBy` ("D/L" computed, "DLS" typed in). The chase target is computed SERVER-side by
   `backend/src/lib/dlStandard.js` (D/L Standard Edition, G50 = 200) in `PATCH /matches/:id/innings/:id/revision`
