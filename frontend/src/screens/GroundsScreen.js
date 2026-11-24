@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { AppImage } from '../components/ui';
+import { AppImage, Tabs } from '../components/ui';
+import { type } from '../theme/tokens';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   ActivityIndicator, RefreshControl,
@@ -43,6 +44,8 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 // new component type every render, so React remounted every bar instead of
 // updating it — which restarts the shimmer, so the one continuous sweep this
 // is meant to be was stuttering back to the start.
+const MAP_AVAILABLE = Platform.OS === 'ios';
+
 const SkeletonCard = ({ shimmer, DS }) => (
   <View style={{ flex: 1, backgroundColor: DS.surface, borderRadius: 16, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: DS.faint }}>
     <Bar DS={DS} w="100%" h={120} r={0} shimmer={shimmer} />
@@ -221,7 +224,12 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
 
   return (
     <Reanimated.View style={{ flex: 1, marginBottom: 24 }} entering={FadeInDown.delay((index % 8) * 60).duration(400).springify()}>
-      <AnimatedPressable style={{ backgroundColor: 'transparent' }} onPress={() => onPress(ground.id)}>
+      <AnimatedPressable style={{ backgroundColor: 'transparent' }} onPress={() => onPress(ground.id)}
+        accessibilityRole="button"
+        accessibilityLabel={[ground.name, ground.area || ground.city || ground.location, sportMeta(ground.sport).name,
+          ground.verified ? 'verified' : null, ground.bookingEnabled ? 'bookable' : null,
+          ground.price ? `${fmtPrice(ground.price)} per person` : null,
+          ground.averageRating ? `rated ${rating}` : 'new'].filter(Boolean).join(', ')}>
         <View style={{ width: '100%', height: 200, borderRadius: 16, overflow: 'hidden' }}>
           {image ? (
             <AppImage uri={image} style={{ width: '100%', height: '100%' }} fallbackIcon="stadium-variant" />
@@ -234,20 +242,20 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
               <Icon name={sportMeta(ground.sport).icon} size={40} color={DS.textMuted} />
             </View>
           )}
-          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '40%', backgroundColor: 'rgba(0,0,0,0.4)' }} />
+          <View style={{ position: 'absolute', bottom: 0, left: 0, right: 0, height: '40%', backgroundColor: DS.overlay }} />
           
           <TouchableOpacity style={styles.favButton} onPress={handleHeartPress} activeOpacity={0.8} hitSlop={8}
             accessibilityRole="button" accessibilityLabel={isFav ? 'Remove from favourites' : 'Add to favourites'} accessibilityState={{ selected: !!isFav }}>
             <View style={styles.favBlur}>
               <Animated.View style={{ transform: [{ scale: heartScale }] }}>
-                <Icon name={isFav ? "heart" : "heart-outline"} size={16} color={isFav ? DS.coral : '#FFF'} />
+                <Icon name={isFav ? "heart" : "heart-outline"} size={16} color={isFav ? DS.coral : DS.white} />
               </Animated.View>
             </View>
           </TouchableOpacity>
 
-          <View style={{ position: 'absolute', bottom: 12, left: 12, backgroundColor: 'rgba(0,0,0,0.7)', flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16 }}>
-            <Icon name={sportMeta(ground.sport).icon} size={13} color="#FFF" style={{ marginRight: 5 }} />
-            <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 13 }}>{sportMeta(ground.sport).name}</Text>
+          <View style={{ position: 'absolute', bottom: 12, left: 12, backgroundColor: DS.overlay, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16 }}>
+            <Icon name={sportMeta(ground.sport).icon} size={13} color={DS.white} style={{ marginRight: 5 }} />
+            <Text style={{ color: DS.white, fontWeight: '700', fontSize: type.footnote.fontSize }}>{sportMeta(ground.sport).name}</Text>
           </View>
         </View>
 
@@ -255,9 +263,9 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
             <View style={{ flex: 1, paddingRight: 12 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={{ fontSize: 18, fontWeight: '700', color: DS.textPrimary, flexShrink: 1 }} numberOfLines={1}>
+                <Text style={{ fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textPrimary, flexShrink: 1 }} numberOfLines={1}>
                   {ground.name}
-                  <Text style={{ fontSize: 15, fontWeight: '400', color: DS.textMuted }}>, {ground.area || ground.city || ground.location}</Text>
+                  <Text style={{ fontSize: type.subhead.fontSize, fontWeight: '400', color: DS.textMuted }}>, {ground.area || ground.city || ground.location}</Text>
                 </Text>
                 {/* Anyone can put a ground on the map — so the list has to say
                     which ones somebody has actually checked. Only the badge is
@@ -275,21 +283,27 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
               )}
             </View>
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={{ color: DS.textMuted, fontWeight: '600', fontSize: 14 }}>{rating}</Text>
+              <Text style={{ color: DS.textMuted, fontWeight: '600', fontSize: type.callout.fontSize }}>{rating}</Text>
               <Icon name="star" size={14} color={DS.textMuted} style={{ marginLeft: 4 }} />
             </View>
           </View>
           
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
             <View style={{ backgroundColor: DS.surfaceHigh, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
-              <Text style={{ color: DS.textMuted, fontSize: 12, fontWeight: '600' }}>{typeStr}</Text>
+              <Text style={{ color: DS.textMuted, fontSize: type.caption.fontSize, fontWeight: '600' }}>{typeStr}</Text>
             </View>
-            <Text style={{ color: DS.textMuted, fontSize: 14, marginHorizontal: 8 }}>•</Text>
-            <Text style={{ color: DS.textMuted, fontSize: 14, fontWeight: '600' }}>{fmtPrice(ground.price || 250)} / 👤</Text>
+            {/* Only a price the owner set. A ground with none said "₹250 / 👤"
+                here and "₹500" on the map — two different invented numbers. */}
+            {!!ground.price && (
+              <>
+                <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, marginHorizontal: 8 }}>•</Text>
+                <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, fontWeight: '600' }}>{fmtPrice(ground.price)} / person</Text>
+              </>
+            )}
             {ground.distance !== undefined && (
               <>
-                <Text style={{ color: DS.textMuted, fontSize: 14, marginHorizontal: 8 }}>•</Text>
-                <Text style={{ color: DS.lime, fontSize: 13, fontWeight: '700' }}>{ground.distance.toFixed(1)} km</Text>
+                <Text style={{ color: DS.textMuted, fontSize: type.callout.fontSize, marginHorizontal: 8 }}>•</Text>
+                <Text style={{ color: DS.lime, fontSize: type.footnote.fontSize, fontWeight: '700' }}>{ground.distance.toFixed(1)} km</Text>
               </>
             )}
           </View>
@@ -382,7 +396,7 @@ const GroundsMap = ({ grounds, onAddRequest, onGroundPress, DS, P }) => {
                   alignItems: 'center', justifyContent: 'center',
                   shadowColor: DS.lime, shadowOpacity: 0.8, shadowRadius: 12, elevation: 8 
                 }}>
-                  <Text style={{ color: DS.bg, fontWeight: '900', fontSize: size > 50 ? 18 : 14 }}>{pointCount}</Text>
+                  <Text style={{ color: DS.bg, fontWeight: '900', fontSize: size > 50 ? type.headline.fontSize : type.callout.fontSize }}>{pointCount}</Text>
                 </View>
               </Marker>
             );
@@ -397,15 +411,19 @@ const GroundsMap = ({ grounds, onAddRequest, onGroundPress, DS, P }) => {
               description={g.location || g.city}
               onCalloutPress={() => onGroundPress(g.id)}
             >
-              <View style={{ backgroundColor: '#FFF', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: '#DDD', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: {width: 0, height: 4}, elevation: 5 }}>
-                <Text style={{ color: '#000', fontWeight: '800', fontSize: 14 }}>{fmtPrice(g.price || 500)}</Text>
+              {/* The price when there is one, else the ground's own icon — never
+                  a made-up ₹500. */}
+              <View style={{ backgroundColor: DS.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: DS.border, shadowColor: DS.onLime, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: {width: 0, height: 4}, elevation: 5 }}>
+                {g.price
+                  ? <Text style={{ color: DS.textPrimary, fontWeight: '800', fontSize: type.callout.fontSize }}>{fmtPrice(g.price)}</Text>
+                  : <Icon name={sportMeta(g.sport).icon} size={16} color={DS.lime} />}
               </View>
             </Marker>
           );
         })}
       </MapView>
       <View style={{ position: 'absolute', top: 20, alignSelf: 'center', backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, elevation: 6, borderWidth: 1, borderColor: DS.faint }}>
-        <Text style={{ color: DS.textPrimary, fontSize: 13, fontWeight: '700' }}>Long-press to request new ground</Text>
+        <Text style={{ color: DS.textPrimary, fontSize: type.footnote.fontSize, fontWeight: '700' }}>Long-press the map to add a ground</Text>
       </View>
     </View>
   );
@@ -522,7 +540,7 @@ const AdminRequestCard = ({ ground, submitter, onReview, styles, DS }) => (
     
     <View style={styles.adminActions}>
       <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.blue, flex: 1 }]} onPress={() => onReview(ground)}>
-        <Text style={{ color: '#fff', fontWeight: '700', textAlign: 'center' }}>Review Details</Text>
+        <Text style={{ color: DS.white, fontWeight: '700', textAlign: 'center' }}>Review details</Text>
       </TouchableOpacity>
     </View>
   </View>
@@ -595,7 +613,7 @@ const GroundTimeField = ({ label, value, onChange }) => {
       )}
       {Platform.OS === 'ios' && (
         <Modal visible={show} transparent animationType="fade" onRequestClose={() => setShow(false)}>
-          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' }} onPress={() => setShow(false)}>
+          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: DS.overlay }} onPress={() => setShow(false)}>
             <Pressable onPress={() => {}} style={{ backgroundColor: DS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 30 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.faint }}>
                 <TouchableOpacity onPress={() => setShow(false)} hitSlop={10} accessibilityRole="button">
@@ -997,7 +1015,9 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
   const drawerSheet = useDrawerSheet();
   const tabClear = useTabBarClearance();
 
-  const headerHeight = 110;
+  // Measured: the header grows by the List / Map control, and a fixed 110
+  // would slide the first card under it.
+  const [headerHeight, setHeaderHeight] = useState(110);
   const clampedScrollY = Animated.diffClamp(scrollY, 0, headerHeight);
   const headerTranslateY = clampedScrollY.interpolate({
     inputRange: [0, headerHeight],
@@ -1240,14 +1260,16 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
 
   return (
     <View style={styles.container}>
-      <Animated.View style={{
+      <Animated.View
+        onLayout={(e) => { const h = Math.round(e.nativeEvent.layout.height); if (h && h !== headerHeight) setHeaderHeight(h); }}
+        style={{
         position: 'absolute', top: 0, left: 0, right: 0, zIndex: 10,
         backgroundColor: DS.bg,
         transform: [{ translateY: viewState === 'list' ? headerTranslateY : 0 }]
       }}>
         {isAdmin && pendingRequests > 0 && (
           <TouchableOpacity style={styles.adminBanner} onPress={loadAdminRequests}>
-            <Icon name="shield-check" size={18} color="#000" />
+            <Icon name="shield-check" size={18} color={DS.bg} />
             <Text style={styles.adminBannerText}>{pendingRequests} Pending Ground Requests. Review now.</Text>
           </TouchableOpacity>
         )}
@@ -1262,6 +1284,16 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
           place={place}
           onSetPlace={() => { setPlaceDraft(place); setPlaceEditor(true); }}
         />
+        {/* The map was built (clusters, long-press to add a ground) and
+            nothing opened it. iOS only for now: Apple Maps needs no key, and
+            Android shows a blank map until a Google Maps API key is in the
+            manifest. */}
+        {MAP_AVAILABLE && (
+          <Tabs variant="segmented" value={viewState === 'map' ? 'map' : 'list'}
+            onChange={(v) => setViewState(v)}
+            style={{ marginHorizontal: 16, marginBottom: 8 }}
+            items={[{ key: 'list', label: 'List' }, { key: 'map', label: 'Map' }]} />
+        )}
       </Animated.View>
 
       {loading && !refreshing ? (
@@ -1396,8 +1428,8 @@ const makeStyles = (DS, P) => StyleSheet.create({
   backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh, borderRadius: 12 },
   title: { fontSize: 20, fontWeight: '800', color: DS.textPrimary },
   
-  adminBanner: { flexDirection: 'row', backgroundColor: '#FBBF24', padding: 14, alignItems: 'center', justifyContent: 'center' },
-  adminBannerText: { color: '#000', fontWeight: '800', fontSize: 13, marginLeft: 8 },
+  adminBanner: { flexDirection: 'row', backgroundColor: DS.warn, padding: 14, alignItems: 'center', justifyContent: 'center' },
+  adminBannerText: { color: DS.bg, fontWeight: '800', fontSize: type.footnote.fontSize, marginLeft: 8 },
   
   filterContainer: { paddingTop: 12, borderBottomWidth: 1, borderBottomColor: DS.faint, backgroundColor: DS.bg },
   searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, borderRadius: 10, paddingHorizontal: 12, marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: DS.faint },
@@ -1407,7 +1439,7 @@ const makeStyles = (DS, P) => StyleSheet.create({
   card: { flex: 1, backgroundColor: DS.surface, borderRadius: 16, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: DS.faint },
   cardImageContainer: { width: '100%', height: 120 },
   cardImage: { width: '100%', height: '100%' },
-  placeBackdrop: { flex: 1, backgroundColor: '#0009' },
+  placeBackdrop: { flex: 1, backgroundColor: DS.overlay },
   placeSheet: {
     position: 'absolute', left: 20, right: 20, top: '30%',
     backgroundColor: DS.surfaceLow, borderRadius: 20, padding: 18,
@@ -1426,11 +1458,11 @@ const makeStyles = (DS, P) => StyleSheet.create({
   placeSave: { paddingVertical: 11, paddingHorizontal: 22, borderRadius: 12, backgroundColor: DS.lime },
   placeSaveTxt: { fontSize: 14, fontWeight: '900', color: DS.onLime },
 
-  cardGradient: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%', backgroundColor: 'rgba(0,0,0,0.4)' },
+  cardGradient: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%', backgroundColor: DS.overlay },
   favButton: { position: 'absolute', top: 10, right: 10, borderRadius: 20, overflow: 'hidden' },
-  favBlur: { padding: 6, backgroundColor: 'rgba(0,0,0,0.5)', borderRadius: 20 },
-  ratingBadge: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(0,0,0,0.6)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
-  ratingText: { color: '#FFF', fontWeight: '800', marginLeft: 4, fontSize: 10 },
+  favBlur: { padding: 6, backgroundColor: DS.overlay, borderRadius: 20 },
+  ratingBadge: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.overlay, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  ratingText: { color: DS.white, fontWeight: '800', marginLeft: 4, fontSize: type.micro.fontSize },
   
   cardContent: { padding: 12 },
   cardTitle: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
@@ -1439,9 +1471,9 @@ const makeStyles = (DS, P) => StyleSheet.create({
   
   tagsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   tag: { backgroundColor: DS.lime + '20', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  tagText: { color: DS.lime, fontSize: 9, fontWeight: '800' },
+  tagText: { color: DS.lime, fontSize: type.micro.fontSize, fontWeight: '800' },
   tagOutline: { borderWidth: 1, borderColor: DS.faint, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
-  tagOutlineText: { color: DS.textMuted, fontSize: 9, fontWeight: '600' },
+  tagOutlineText: { color: DS.textMuted, fontSize: type.micro.fontSize, fontWeight: '600' },
 
   emptyState: { padding: 16, marginTop: 40 },
   emptyBox: { width: '100%', alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, backgroundColor: DS.surface, borderRadius: 24, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' },
@@ -1472,7 +1504,7 @@ const makeStyles = (DS, P) => StyleSheet.create({
     marginTop: 5, paddingHorizontal: 7, paddingVertical: 2,
     borderRadius: 6, backgroundColor: DS.lime + '18',
   },
-  bookablePillText: { color: DS.lime, fontSize: 10, fontWeight: '800', marginLeft: 3 },
+  bookablePillText: { color: DS.lime, fontSize: type.micro.fontSize, fontWeight: '800', marginLeft: 3 },
   scopeRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
   scopeBtn: {
     paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999,

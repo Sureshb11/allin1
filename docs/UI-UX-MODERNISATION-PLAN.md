@@ -707,6 +707,29 @@ lines to 2,214.
   `GET /teams/categorized` sends a computed `record`, so the deployed API most likely predates it. Check after the
   next deploy.
 - **Checked in the simulator:** My Teams (OWNER tags, the D-Vigo-S logo, the facepile tags) and Followed.
+
+**24 Nov 2026 — Grounds** (`screens/GroundsScreen.js`, Pavilion → Grounds):
+- **The map can be opened.** It was fully built (clusters, price pins, long-press to add a ground), but nothing set
+  `viewState` to `'map'`. A List · Map segmented control now sits under the filters.
+  - iOS only for now: Apple Maps needs no key.
+  - Android has no `com.google.android.geo.API_KEY` in its manifest and would show a blank map. Add the key, then flip
+    `MAP_AVAILABLE`.
+- **The header is measured**, not a fixed 110pt, so the first card clears the new control.
+- **No invented prices.** A ground with no price showed "₹250 / 👤" in the list and "₹500" on its map pin. Now the list
+  shows a price only when the owner set one ("/ person"), and the pin shows the sport's icon instead.
+- **Cards read as one sentence:** name, area, sport, verified, bookable, price, rating.
+- **Tokens:**
+  - photo overlays use `DS.overlay` and `DS.white`;
+  - map pins are on the theme (were fixed white with black text);
+  - the admin banner uses `DS.warn`;
+  - card and map text is on type tokens;
+  - nothing under 11pt (was 4);
+  - hex 16 → 3 (shadows).
+- **Not done:**
+  - The bottom-sheet-over-map pattern.
+  - The labels on the admin review and add-ground forms (5 of 21 touchables labelled).
+  - An empty band above "Your location", which was there before this change.
+- **Checked in the simulator:** List (no grounds near Chennai Airport yet, so the empty state shows) and Map.
 ---
 
 ## 6. Screen by screen
