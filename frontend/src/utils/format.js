@@ -57,6 +57,32 @@ export function fmtDateTime(v, { weekday = true, year = 'auto', fallback = '' } 
   return d ? `${fmtDate(d, { weekday, year })} · ${fmtTime(d)}` : fallback;
 }
 
+/** "just now" · "5m" · "3h" · "Yesterday" · "Mon" · "18 Nov" — how long ago, as a list shows it. */
+export function fmtAgo(v, fallback = '') {
+  const d = toDate(v);
+  if (!d) return fallback;
+  const sec = Math.max(0, (Date.now() - d.getTime()) / 1000);
+  if (sec < 60) return 'just now';
+  if (sec < 3600) return `${Math.floor(sec / 60)}m`;
+  const group = dayGroup(d);
+  if (group === 'Today') return `${Math.floor(sec / 3600)}h`;
+  if (group === 'Yesterday') return 'Yesterday';
+  if (group === 'This week') return fmtWeekday(d);
+  return fmtDate(d);
+}
+
+/** Which day-section a timestamp belongs in: Today · Yesterday · This week (last 7 days) · Earlier. */
+export function dayGroup(v) {
+  const d = toDate(v);
+  if (!d) return 'Earlier';
+  const start = new Date(); start.setHours(0, 0, 0, 0);
+  const t = d.getTime();
+  if (t >= start.getTime()) return 'Today';
+  if (t >= start.getTime() - 86400000) return 'Yesterday';
+  if (t >= start.getTime() - 6 * 86400000) return 'This week';
+  return 'Earlier';
+}
+
 /** Short weekday, "Wed". */
 export function fmtWeekday(v, fallback = '') {
   const d = toDate(v);

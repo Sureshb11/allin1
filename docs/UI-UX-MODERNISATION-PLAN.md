@@ -586,6 +586,32 @@ lines to 2,214.
 - **Checked:** a signed-out second simulator (iPhone 17e) reached the code step. It was then signed in by someone using
   the panel, which created a test account for +91 9000000001 in production; it still needs deleting. A wrong code
   wasn't tried on screen.
+
+## Phase 3 progress (P2 screens)
+
+**24 Nov 2026 — Notifications** (`screens/NotificationScreen.js`):
+- **Grouped by day:** Today · Yesterday · This week · Earlier, newest first, as a SectionList.
+- **Each row says when.** The screen showed `item.time`, which the API never sends, so no notification said when it
+  arrived. It now shows `createdAt` through the new `fmtAgo()` in `utils/format.js` ("5m", "3h", "Yesterday",
+  "Sat", "30 Aug"). `dayGroup()` sits beside it for the sections.
+- **Compact rows:**
+  - icon, title (2 lines), message (2 lines), time;
+  - unread rows are bold, tinted, with a dot and the time in the accent;
+  - a chevron only on rows that open something;
+  - each row reads as one sentence to screen readers.
+
+  The per-row "Mark as read" button and the 10pt uppercase type label are gone: opening a row reads it, and "Mark all
+  read" stays in the header.
+- **Fixes:**
+  - "reminder" rows used `DS.warning`, which doesn't exist;
+  - achievements use the gold medal token;
+  - loading more shows skeleton rows instead of a spinner.
+- **No swipe to clear.** The API has no delete route, so a swipe could only mark read, which a tap already does. It
+  waits for `DELETE /notifications/:id`.
+- **Data note:** each "Match finished" arrives twice. `PATCH /matches/:id` re-runs the whole completion block
+  (result card, awards, notifications) whenever it receives `status: 'completed'`, even for a match that's already
+  completed.
+- **Checked in the simulator:** your 51 unread, in This week and Earlier. No row was tapped.
 ---
 
 ## 6. Screen by screen

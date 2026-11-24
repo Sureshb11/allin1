@@ -1,6 +1,5 @@
-import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState, useEffect, useLayoutEffect, useCallback} from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl, StatusBar, ActivityIndicator } from
-'react-native';
+import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react';
+import { View, StyleSheet, SectionList, Pressable, RefreshControl, StatusBar } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useDockLock } from '../components/AutoHideTabBar';
@@ -20,7 +19,9 @@ import { HeaderAction } from '../components/ScreenHeader';
 
 import { showToast } from '../components/Toast';
 import EmptyState from '../components/EmptyState';
-import { Skeleton } from '../components/ui';
+import { AppText, Skeleton } from '../components/ui';
+import { radius, space } from '../theme/tokens';
+import { dayGroup, fmtAgo } from '../utils/format';
 const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   // The dock stands down here: a full-screen list you open, read and leave — there
   // is nothing to navigate sideways to from it.
@@ -125,70 +126,86 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
 
   const getNotificationIcon = (type) => {
     switch (type) {
-      case 'match':return { icon: 'cricket', bg: DS.lime };
-      case 'reminder':return { icon: 'timer-outline', bg: DS.warning };
-      case 'achievement':return { icon: 'trophy', bg: '#d97706' };
-      case 'tournament':return { icon: 'trophy-variant', bg: DS.lime };
-      case 'social':return { icon: 'account-group', bg: DS.success };
-      case 'system':return { icon: 'cog-outline', bg: DS.textMuted };
-      case 'like':return { icon: 'heart', bg: DS.live };
-      case 'comment':return { icon: 'comment-text-outline', bg: DS.blue };
-      case 'follow':return { icon: 'account-plus', bg: DS.lime };
-      case 'chat':return { icon: 'message-text', bg: DS.blue };
-      default:return { icon: 'bell-outline', bg: DS.blue };
+      case 'match':return { icon: 'cricket', fg: DS.lime };
+      case 'reminder':return { icon: 'timer-outline', fg: DS.warn };   // was DS.warning, which doesn't exist
+      case 'achievement':return { icon: 'trophy', fg: DS.medalGold };
+      case 'tournament':return { icon: 'trophy-variant', fg: DS.lime };
+      case 'social':return { icon: 'account-group', fg: DS.success };
+      case 'system':return { icon: 'cog-outline', fg: DS.textMuted };
+      case 'like':return { icon: 'heart', fg: DS.live };
+      case 'comment':return { icon: 'comment-text-outline', fg: DS.lime };
+      case 'follow':return { icon: 'account-plus', fg: DS.lime };
+      case 'chat':return { icon: 'message-text', fg: DS.lime };
+      default:return { icon: 'bell-outline', fg: DS.lime };
     }
   };
 
+  // Where a tap goes. Kept in step with utils/notificationRoute deliberately:
+  // when the two disagreed, one notification opened two different screens
+  // depending on whether you tapped it in the app or in the system tray.
+  // null = nowhere, and the row then shows no chevron rather than promising one.
+  const targetFor = (item) => {
+    const d = item.data || {};
+    if (d.tournamentId) return ['TournamentDetail', { tournamentId: d.tournamentId }];
+    if (d.matchId) return ['Scorecard', { matchId: d.matchId }];
+    // Unclaimed rows carry no playerId, so the tap stays put rather than
+    // opening a profile screen with nothing behind it.
+    if (item.type === 'follow' && d.playerId) return ['PlayerProfile', { playerId: d.playerId }];
+    if (d.listingId) return ['LookingFor'];
+    if (d.chatId) return ['Chat', { chatId: d.chatId, chatName: d.chatName || 'Chat' }];
+    if (d.teamId) return ['TeamProfile', { teamId: d.teamId }];
+    if (item.type === 'achievement') return ['BadgeDetail'];
+    return null;
+  };
+
+  // One compact row: what it's about, what happened, when. The per-row "Mark as
+  // read" button and the 10pt uppercase type label are gone — opening a row
+  // reads it, and "Mark all read" is in the header.
   const renderNotificationItem = ({ item }) => {
-    const { icon, bg } = getNotificationIcon(item.type);
+    const { icon, fg } = getNotificationIcon(item.type);
+    const target = targetFor(item);
+    const when = fmtAgo(item.createdAt);
     return (
-      <TouchableOpacity
-        style={[styles.notificationCard, !item.read && styles.unreadNotification]}
+      <Pressable
+        style={({ pressed }) => [styles.row, !item.read && styles.rowUnread, pressed && { opacity: 0.7 }]}
+        accessibilityRole={target ? 'button' : undefined}
+        accessibilityLabel={`${item.read ? '' : 'Unread. '}${item.title}. ${item.message || ''} ${when}`}
         onPress={() => {
           if (!item.read) markAsRead(item.id);
-          // Deep-link on whatever id the payload carries. A notification that
-          // goes nowhere when tapped is worse than none — it looks broken.
-          if (item.data?.tournamentId) navigation.navigate('TournamentDetail', { tournamentId: item.data.tournamentId });
-          else if (item.data?.matchId) navigation.navigate('Scorecard', { matchId: item.data.matchId });
-          // A new follower opens the person who followed you. Unclaimed rows
-          // carry no playerId, so the tap stays put rather than opening a
-          // profile screen with nothing behind it.
-          else if (item.type === 'follow' && item.data?.playerId) navigation.navigate('PlayerProfile', { playerId: item.data.playerId });
-          else if (item.data?.listingId) navigation.navigate('LookingFor');
-          // Kept in step with utils/notificationRoute deliberately: when the two
-          // disagreed, one notification opened two different screens depending
-          // on whether you tapped it in the app or in the system tray.
-          else if (item.data?.chatId) navigation.navigate('Chat', { chatId: item.data.chatId, chatName: item.data.chatName || 'Chat' });
-          else if (item.data?.teamId) navigation.navigate('TeamProfile', { teamId: item.data.teamId });
-          else if (item.type === 'achievement') navigation.navigate('BadgeDetail');
+          if (target) navigation.navigate(...target);
         }}>
-        <View style={styles.notificationContent}>
-          <View style={styles.notificationHeader}>
-            <View style={[styles.iconContainer, { backgroundColor: bg + '22' }]}>
-              <Icon name={icon} size={20} color={bg} />
-            </View>
-            <View style={styles.notificationInfo}>
-              <Text numberOfLines={1} style={[styles.notificationTitle, !item.read && styles.unreadTitle]}>
-                {item.title}
-              </Text>
-              <Text style={styles.notificationTime}>{item.time}</Text>
-            </View>
-            {!item.read && <View style={styles.unreadDot} />}
-          </View>
-          <Text style={styles.notificationMessage} numberOfLines={2}>{item.message}</Text>
-          <View style={styles.notificationActions}>
-            <Text style={styles.notificationType}>{item.type}</Text>
-            {!item.read &&
-            <TouchableOpacity style={styles.markReadButton}
-            onPress={(e) => {e.stopPropagation();markAsRead(item.id);}}>
-                <Text style={styles.markReadText}>Mark as read</Text>
-              </TouchableOpacity>
-            }
-          </View>
+        <View style={[styles.iconContainer, { backgroundColor: DS.surfaceHighest }]}>
+          <Icon name={icon} size={20} color={fg} />
         </View>
-      </TouchableOpacity>);
+        <View style={{ flex: 1 }}>
+          <View style={styles.titleRow}>
+            <AppText variant="subhead" weight={item.read ? '600' : '800'} numberOfLines={2} style={{ flex: 1 }}>
+              {item.title}
+            </AppText>
+            <AppText variant="caption" tone={item.read ? 'muted' : 'accent'} tabular>{when}</AppText>
+          </View>
+          {!!item.message && (
+            <AppText variant="footnote" tone="secondary" numberOfLines={2} style={{ marginTop: space.xxs }}>{item.message}</AppText>
+          )}
+        </View>
+        <View style={styles.trail}>
+          {!item.read && <View style={styles.unreadDot} />}
+          {!!target && <Icon name="chevron-right" size={20} color={DS.textMuted} />}
+        </View>
+      </Pressable>);
 
   };
+
+  // Today · Yesterday · This week · Earlier, in the server's newest-first order.
+  const sections = useMemo(() => {
+    const out = [];
+    for (const n of notifications) {
+      const g = dayGroup(n.createdAt);
+      if (!out.length || out[out.length - 1].title !== g) out.push({ title: g, data: [] });
+      out[out.length - 1].data.push(n);
+    }
+    return out;
+  }, [notifications]);
 
   const unreadCount = Math.max(serverUnread, notifications.filter((n) => !n.read).length);
 
@@ -207,14 +224,20 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
     <View style={styles.container}>
       <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.surfaceLow} />
 
-      <FlatList
-        data={notifications}
+      <SectionList
+        sections={sections}
         renderItem={renderNotificationItem}
+        renderSectionHeader={({ section }) => (
+          <AppText variant="caption" weight="800" tone="muted" upper accessibilityRole="header" style={styles.sectionHeader}>
+            {section.title}
+          </AppText>
+        )}
+        stickySectionHeadersEnabled={false}
         keyExtractor={(item) => item.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={DS.lime} />}
         onEndReached={loadMore}
         onEndReachedThreshold={0.4}
-        ListFooterComponent={loadingMore ? <ActivityIndicator color={DS.lime} style={{ marginVertical: 18 }} /> : null}
+        ListFooterComponent={loadingMore ? <Skeleton.List rows={2} /> : null}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
@@ -231,38 +254,18 @@ const NotificationScreen = ({ navigation }) => {const DS = useTheme().colors;con
 
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16
+  listContent: { paddingBottom: space.xl },
+  sectionHeader: { paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.sm },
+  row: {
+    flexDirection: 'row', alignItems: 'flex-start', gap: space.md, minHeight: 64,
+    paddingVertical: space.md, paddingHorizontal: space.lg,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.border,
   },
-  headerTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: DS.textPrimary },
-  markAllButton: {
-    backgroundColor: DS.surfaceHigh, paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999
-  },
-  markAllButtonText: { fontSize: 12, fontWeight: '700', color: DS.lime },
-  listContent: { paddingVertical: 10 },
-  notificationCard: {
-    backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16,
-    marginHorizontal: 16, marginBottom: 10
-  },
-  unreadNotification: { backgroundColor: DS.lime + '0F' },
-  notificationContent: { flex: 1 },
-  notificationHeader: { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 10 },
-  iconContainer: { width: 40, height: 40, borderRadius: 12, justifyContent: 'center', alignItems: 'center', marginRight: 12 },
-  notificationInfo: { flex: 1 },
-  notificationTitle: { fontSize: 14, color: DS.textPrimary, marginBottom: 2 },
-  unreadTitle: { fontWeight: '700', color: DS.textPrimary },
-  notificationTime: { fontSize: 12, color: DS.textMuted },
-  unreadDot: { width: 8, height: 8, borderRadius: 999, backgroundColor: DS.lime, marginTop: 4 },
-  notificationMessage: { fontSize: 13, color: DS.textVariant, lineHeight: 20, marginBottom: 12 },
-  notificationActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  notificationType: { fontSize: 10, color: DS.textMuted, textTransform: 'uppercase', letterSpacing: 1 },
-  markReadButton: { backgroundColor: DS.surfaceHighest, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
-  markReadText: { fontSize: 12, fontWeight: '500', color: DS.textVariant },
-  emptyContainer: { flex: 1, justifyContent: 'center', alignItems: 'center', paddingTop: 100 },
-  emptyIconContainer: { marginBottom: 16 },
-  emptyText: { fontSize: 16, fontWeight: '700', color: DS.textVariant, marginBottom: 6 },
-  emptySubtext: { fontSize: 14, color: DS.textMuted }
+  rowUnread: { backgroundColor: DS.tintAccent },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
+  iconContainer: { width: 40, height: 40, borderRadius: radius.md, justifyContent: 'center', alignItems: 'center' },
+  trail: { alignItems: 'center', justifyContent: 'center', gap: space.xs, alignSelf: 'center', minWidth: 20 },
+  unreadDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: DS.lime },
 });
 
 export default NotificationScreen;
