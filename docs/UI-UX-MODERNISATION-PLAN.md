@@ -730,6 +730,10 @@ lines to 2,214.
   - The labels on the admin review and add-ground forms (5 of 21 touchables labelled).
   - An empty band above "Your location", which was there before this change.
 - **Checked in the simulator:** List (no grounds near Chennai Airport yet, so the empty state shows) and Map.
+- **The map froze the app** the first time it was opened. `useSupercluster` stored the clusters in state and refreshed
+  them from an effect keyed on `bounds` and `options`, an array and an object the map builds fresh on every render. So
+  every render set state again ("Maximum update depth exceeded"), and taps stopped landing. It now computes clusters
+  by value. Re-checked: with the map open there are no loop errors, and List / Map switch both ways.
 ---
 
 ## 6. Screen by screen
