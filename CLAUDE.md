@@ -215,6 +215,11 @@ new columns, or the deployed API 500s until it lands.
     action to the bottom. The pinned action rides up with the keyboard.
   - Put the screen's route in GlassDock's `FULLSCREEN` list so the dock doesn't cover the footer.
   - Field errors go under the field (`TextField error=`), not in a toast.
+  - A field inside a bottom sheet passes `inputComponent={BottomSheetTextInput}` to `TextField` / `SearchBar`, so the
+    sheet rises with the keyboard. A sheet may open another sheet (Start match → team picker); the root
+    `SafeAreaProvider` in `App.js` is what lets the inner one read insets — keep it above `BottomSheetModalProvider`.
+  - A flow that spans screens shows where you are with `<Steps steps current>` (`ui/Steps`; `MATCH_STEPS` is
+    Create · Toss · Openers · Score for starting a cricket match).
   - A bottom-sheet form with unsaved input sets `enablePanDownToClose={!dirty}` and gives its backdrop
     `pressBehavior="none" onPress={confirm}`, so a swipe or a tap outside can't throw the input away
     (StartMatch, Create Tournament).
@@ -330,7 +335,7 @@ new columns, or the deployed API 500s until it lands.
     - `elevation(DS, level)`, which is theme-aware;
     - `motion`: springs and `pressScale`.
   - Primitives come from `src/components/ui` (`import { AppText, Button, IconButton, Card, ListRow, Avatar, Chip,
-    StatusPill, Skeleton, SearchBar, TextField, Tabs, Sheet } from '../components/ui'`).
+    StatusPill, Skeleton, SearchBar, TextField, Tabs, Sheet, Steps } from '../components/ui'`).
     - Text is `<AppText variant tone>`, not a raw `fontSize`.
     - Statuses go through `<StatusPill status>` (API strings map directly; `label` overrides the wording).
     - `IconButton` needs a `label`.

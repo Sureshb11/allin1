@@ -1,51 +1,28 @@
 import React, { useState, useEffect, useCallback, useMemo, useLayoutEffect, useRef } from 'react';
+import { View, StyleSheet, ScrollView, StatusBar, Platform, Pressable } from 'react-native';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView,
-  Alert, ActivityIndicator, Modal, TextInput, FlatList,
-  StatusBar, Animated, Platform
-} from 'react-native';
-import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetFooter, BottomSheetTextInput } from '@gorhom/bottom-sheet';
+  BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetFooter, BottomSheetTextInput, BottomSheetFlatList,
+} from '@gorhom/bottom-sheet';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
-import { Typography, Spacing, Radius } from '../theme';
 import { useTheme } from '../theme/ThemeContext';
+import { radius, space } from '../theme/tokens';
 import { getStartFormat as getSportFormat } from '../sports/start';
 import { getSport } from '../sports';
 import { getSelectedSport } from '../utils/selectedSport';
-import GradientButton from '../components/GradientButton';
 import {
   DrawerHeader, PrimaryButton, StickyFooter, useDrawerSheet, DRAWER_BACKDROP,
   useDiscardGuard, FOOTER_CLEARANCE,
 } from '../components/create';
-import HexAvatar from '../components/HexAvatar';
 import { showToast } from '../components/Toast';
 import { useTabBarClearance, useDockLock } from '../components/AutoHideTabBar';
 import Reanimated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, withSequence, Easing } from 'react-native-reanimated';
-
-import KeyboardSafe from '../components/KeyboardSafe';
+import { AppText, Avatar, Button, Chip, ListRow, MATCH_STEPS, SearchBar, Sheet, Skeleton, Steps, TextField } from '../components/ui';
+import EmptyState from '../components/EmptyState';
+import useReducedMotion from '../utils/useReducedMotion';
 import { fmtDateTime, plural } from '../utils/format';
-/* ─── Kinetic Athlete Design Tokens ─────────────────────── */
-// Themed palette factory (faithful in dark; adapts to light). `black` is the
-// on-accent text colour (dark text on bright lime / light text on olive lime),
-// so it maps to bg, which flips correctly with the theme.
-const makeK = (c) => ({
-  bg:           c.bg,
-  surfaceLow:   c.surfaceLow,
-  surfaceHigh:  c.surfaceHigh,
-  surfaceTop:   c.surfaceHighest,
-  lime:         c.lime,
-  limeDim:      c.lime + '30',
-  blue:         c.lime,          // single-accent: "blue" folds into the green accent
-  blueDim:      c.lime + '20',
-  text:         c.textPrimary,
-  textVariant:  c.textVariant,
-  textMuted:    c.textMuted,
-  overlay:      c.overlay,
-  white:        '#ffffff',
-  black:        c.bg,
-});
 
 /* ─── Match formats (per sport) ──────────────────────────── */
 const BALL_TYPES = [
@@ -76,49 +53,60 @@ const buildSlots = () => {
   ];
 };
 
-/* ─── TeamPicker bottom-sheet ────────────────────────────── */
-const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cricket', indiv = false }) => {
-  const c = useTheme().colors;
-  const K = useMemo(() => makeK(c), [c]);
-  const s = useMemo(() => makeS(K), [K]);
+const playerCount = (t) => (t && Array.isArray(t.players)) ? t.players.length
+  : (t && typeof t.players === 'number' ? t.players : undefined);
+
+/** A field's label: small and quiet, because the control under it is what's read. */
+const Label = ({ children }) => (
+  <AppText variant="micro" tone="muted" weight="800" upper style={{ marginBottom: space.xs + 2 }}>{children}</AppText>
+);
+
+/* ─── TeamPicker — the shared Sheet ──────────────────────────
+   It was a hand-built Modal over this sheet: a spinner while loading, a failed
+   load that read "No teams yet", and a search box the keyboard covered. Now it
+   is the app's Sheet (80%, drag to close), stacked on the Create sheet, with
+   placeholder rows, a Try again, and fields that rise with the keyboard. */
+const TeamPicker = ({ open, onClose, onSelect, excludeId, title, sport = 'cricket', indiv = false }) => {
+  const ref = useRef(null);
+  const noun = indiv ? 'player' : 'team';
   const [teams, setTeams]       = useState([]);
-  const [loading, setLoading]   = useState(true);
+  const [state, setState]       = useState('loading');   // loading | failed | ready
   const [query, setQuery]       = useState('');
   const [creating, setCreating] = useState(false);
   const [newName, setNewName]   = useState('');
   const [saving, setSaving]     = useState(false);
+  // Rows already on screen stay there when a refetch fails.
+  const shown = useRef(0);
+  shown.current = teams.length;
+
+  const load = useCallback(() => {
+    setState('loading');
+    const req = indiv ? legendsApi.getPlayers({ sport }) : legendsApi.getTeams(sport);
+    const failed = () => setState(shown.current ? 'ready' : 'failed');
+    req.then((res) => {
+      if (!res?.success) return failed();
+      setTeams(res.data || []);
+      setState('ready');
+    }).catch(failed);
+  }, [sport, indiv]);
 
   useEffect(() => {
-    if (!visible) return;
+    if (!open) { ref.current?.dismiss(); return; }
     setQuery('');
     setCreating(false);
     setNewName('');
-    setLoading(true);
-    
-    if (indiv) {
-      legendsApi.getPlayers({ sport }).then(res => {
-        setTeams(res.success ? (res.data || []) : []);
-        setLoading(false);
-      });
-    } else {
-      legendsApi.getTeams(sport).then(res => {
-        setTeams(res.success ? (res.data || []) : []);
-        setLoading(false);
-      });
-    }
-  }, [visible, sport, indiv]);
+    ref.current?.present();
+    load();
+  }, [open, load]);
 
-  const filtered = teams.filter(t =>
-    t.id !== excludeId &&
-    (t.name || '').toLowerCase().includes(query.toLowerCase())
-  );
+  const q = query.trim().toLowerCase();
+  const filtered = teams.filter((t) => t.id !== excludeId && (t.name || '').toLowerCase().includes(q));
 
   const handleCreate = async () => {
     const name = newName.trim();
-    if (!name) return;
+    if (!name || saving) return;
     setSaving(true);
-    // Note: Creating a player directly from this picker is currently disabled for individual sports (hidden in UI)
-    // but we keep the API call for teams.
+    // Creating a player from this picker is hidden for individual sports; teams only.
     const res = await legendsApi.createTeam({ name, sport });
     setSaving(false);
     if (res.success && res.data) {
@@ -128,136 +116,73 @@ const TeamPicker = ({ visible, onClose, onSelect, excludeId, title, sport = 'cri
       // rejected by the server. res.data wins if it already carries players.
       onSelect({ players: [], ...res.data });
     } else {
-      showToast('Could not create. Try again.', 'error');
+      showToast(res.error || 'Could not create the team. Try again.', 'error');
     }
   };
 
-  const TeamRow = useCallback(({ item }) => (
-    <TouchableOpacity style={s.teamRow} onPress={() => onSelect(item)} activeOpacity={0.75}>
-      <View style={s.teamRowAvatar}>
-        <Text style={s.teamRowInitial}>{(item.name || '?').charAt(0).toUpperCase()}</Text>
-      </View>
-      <View style={s.teamRowInfo}>
-        <Text style={s.teamRowName}>{item.name}</Text>
-        {item.players !== undefined && (
-          <Text style={s.teamRowSub}>
-            {plural(Array.isArray(item.players) ? item.players.length : item.players, 'player')}
-          </Text>
-        )}
-      </View>
-      <Icon name="chevron-right" size={18} color={K.textMuted} />
-    </TouchableOpacity>
-  ), [onSelect]);
+  const renderRow = ({ item }) => {
+    const n = playerCount(item);
+    return (
+      <ListRow
+        avatar={{ name: item.name, uri: item.logoUrl || item.avatarUrl, shape: indiv ? 'circle' : 'rounded' }}
+        title={item.name || 'Unnamed'} numberOfLines={2}
+        subtitle={n === undefined ? undefined : n === 0 ? 'No players yet' : plural(n, 'player')}
+        chevron onPress={() => onSelect(item)} />
+    );
+  };
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}><KeyboardSafe>
-      <View style={s.pickerOverlay}>
-        <View style={s.pickerSheet}>
-          {/* Handle + header */}
-          <View style={s.sheetHandle} />
-          <View style={s.pickerHeader}>
-            <Text style={s.pickerTitle}>{title}</Text>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={{ top: 8, right: 8, bottom: 8, left: 8 }}>
-              <Icon name="close" size={22} color={K.textMuted} />
-            </TouchableOpacity>
+    <Sheet ref={ref} title={title} snapPoints={['80%']} onDismiss={onClose}>
+      {creating ? (
+        <View style={{ paddingHorizontal: space.xl, gap: space.lg }}>
+          <TextField
+            label="Team name" required value={newName} onChangeText={setNewName}
+            placeholder="e.g. Mumbai Warriors" maxLength={40} autoFocus autoCapitalize="words"
+            returnKeyType="done" onSubmitEditing={handleCreate} inputComponent={BottomSheetTextInput}
+            helper="You'll add its players before the toss." />
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            <Button label="Back" variant="secondary" onPress={() => setCreating(false)} style={{ flex: 1 }} />
+            <Button label="Create & select" icon="check" loading={saving} disabled={!newName.trim()}
+              onPress={handleCreate} style={{ flex: 2 }} />
           </View>
-
-          {!creating ? (
-            <>
-              {/* Search */}
-              <View style={s.searchBar}>
-                <Icon name="magnify" size={18} color={K.textMuted} />
-                <TextInput returnKeyType="search" autoCorrect={false} clearButtonMode="while-editing"
-                  style={s.searchInput}
-                  value={query}
-                  onChangeText={setQuery}
-                  placeholder="Search teams..."
-                  placeholderTextColor={K.textMuted}
-                  autoCapitalize="none"
-                />
-              </View>
-
-              {/* Create new team button */}
-              {!indiv && (
-                <TouchableOpacity
-                  style={s.createTeamBtn}
-                  onPress={() => setCreating(true)}
-                  activeOpacity={0.8}
-                >
-                  <View style={s.createTeamIcon}>
-                    <Icon name="plus" size={18} color={K.lime} />
-                  </View>
-                  <Text style={s.createTeamLabel}>Create New {indiv ? 'Player' : 'Team'}</Text>
-                  <Icon name="chevron-right" size={16} color={K.lime} />
-                </TouchableOpacity>
-              )}
-
-              {/* Team list */}
-              {loading ? (
-                <View style={s.pickerLoader}>
-                  <ActivityIndicator color={K.lime} />
-                  <Text style={s.pickerLoaderText}>Loading {indiv ? 'players' : 'teams'}...</Text>
-                </View>
-              ) : filtered.length === 0 ? (
-                <View style={s.pickerEmpty}>
-                  <Icon name={indiv ? 'account-outline' : 'account-group-outline'} size={44} color={K.surfaceTop} />
-                  <Text style={s.pickerEmptyText}>
-                    {query ? `No ${indiv ? 'players' : 'teams'} match your search` : `No ${indiv ? 'players' : 'teams'} yet.`}
-                  </Text>
-                </View>
-              ) : (
-                <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-                  data={filtered}
-                  keyExtractor={item => String(item.id)}
-                  renderItem={({ item }) => <TeamRow item={item} />}
-                  showsVerticalScrollIndicator={false}
-                  contentContainerStyle={{ paddingBottom: 24 }}
-                  ItemSeparatorComponent={() => <View style={s.separator} />}
-                />
-              )}
-            </>
-          ) : (
-            /* Create team inline */
-            <View style={s.createForm}>
-              <Text style={s.createFormLabel}>New Team Name</Text>
-              <TextInput
-                style={s.createFormInput}
-                value={newName}
-                onChangeText={setNewName}
-                placeholder="e.g. Mumbai Warriors"
-                placeholderTextColor={K.textMuted}
-                maxLength={40}
-              />
-              <View style={s.createFormActions}>
-                <TouchableOpacity
-                  style={s.cancelBtn}
-                  onPress={() => setCreating(false)}
-                >
-                  <Text style={s.cancelBtnText}>Cancel</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[s.saveBtn, !newName.trim() && s.saveBtnDisabled]}
-                  onPress={handleCreate}
-                  disabled={!newName.trim() || saving}
-                >
-                  {saving
-                    ? <ActivityIndicator color={K.black} size="small" />
-                    : <Text style={s.saveBtnText}>Create & Select</Text>}
-                </TouchableOpacity>
-              </View>
-            </View>
-          )}
         </View>
-      </View>
-    </KeyboardSafe></Modal>
+      ) : (
+        <>
+          <View style={{ paddingHorizontal: space.xl, paddingBottom: space.sm }}>
+            <SearchBar value={query} onChangeText={setQuery} placeholder={`Search ${noun}s`}
+              inputComponent={BottomSheetTextInput} />
+          </View>
+          {!indiv && (
+            <ListRow icon="plus" title="Create a new team" chevron divider onPress={() => setCreating(true)} />
+          )}
+          <BottomSheetFlatList
+            style={{ flex: 1 }}
+            data={filtered}
+            keyExtractor={(item) => String(item.id)}
+            renderItem={renderRow}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            ListEmptyComponent={
+              state === 'loading' ? <Skeleton.List rows={6} />
+                : state === 'failed' ? (
+                  <EmptyState compact icon="cloud-off-outline" title={`Couldn't load ${noun}s`}
+                    subtitle="Check your connection and try again." action={{ label: 'Try again', onPress: load }} />
+                ) : (
+                  <EmptyState compact icon={indiv ? 'account-outline' : 'account-group-outline'}
+                    title={q ? `No ${noun}s match "${query.trim()}"` : `No ${noun}s yet`}
+                    subtitle={!indiv && !q ? 'Create one above to get started.' : undefined} />
+                )
+            }
+          />
+        </>
+      )}
+    </Sheet>
   );
 };
 
-/* ─── StartMatchScreen ───────────────────────────────────── */
 const StartMatchScreen = ({ navigation, route }) => {
   const { colors: c, isDark } = useTheme();
-  const K = useMemo(() => makeK(c), [c]);
-  const s = useMemo(() => makeS(K), [K]);
+  const s = useMemo(() => makeS(c), [c]);
   const tabClear = useTabBarClearance();   // keep CREATE clear of the floating dock
   const drawerSheet = useDrawerSheet();
 
@@ -300,8 +225,11 @@ const StartMatchScreen = ({ navigation, route }) => {
 
   const [team1, setTeam1]       = useState(null);
 
+  // The empty team slots breathe gently to say "start here" — still under Reduce Motion.
+  const reduced = useReducedMotion();
   const pulseAnim = useSharedValue(1);
   useEffect(() => {
+    if (reduced) { pulseAnim.value = 1; return; }
     pulseAnim.value = withRepeat(
       withSequence(
         withTiming(1.05, { duration: 1000, easing: Easing.inOut(Easing.ease) }),
@@ -310,7 +238,8 @@ const StartMatchScreen = ({ navigation, route }) => {
       -1,
       true
     );
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduced]);
 
   const pulseStyle = useAnimatedStyle(() => ({
     transform: [{ scale: pulseAnim.value }]
@@ -427,9 +356,7 @@ const StartMatchScreen = ({ navigation, route }) => {
 
   /* ── Render ─────────────────────────────────────────────── */
   // Selected teams that have no players yet (a squad is required to start).
-  const teamPlayerCount = (t) => (t && Array.isArray(t.players)) ? t.players.length
-    : (t && typeof t.players === 'number' ? t.players : null);
-  const emptyTeams = [team1, team2].filter((t) => teamPlayerCount(t) === 0);
+  const emptyTeams = [team1, team2].filter((t) => playerCount(t) === 0);
   const [created, setCreated] = useState(false);
   // The last of the five to get the guard. Picking two teams, a ground and a
   // date and then losing it to a stray back tap is the same loss as any of the
@@ -549,6 +476,9 @@ const StartMatchScreen = ({ navigation, route }) => {
     [matchDirty, closeMatch]
   );
 
+  const ballOn = (id) => id === ballType;
+  const customWhen = scheduleAt && !SCHEDULE_SLOTS.some((sl) => sl.date.getTime() === scheduleAt.getTime());
+
   return (
     <View style={s.root}>
       <BottomSheetModal
@@ -559,17 +489,13 @@ const StartMatchScreen = ({ navigation, route }) => {
         backdropComponent={renderBackdrop}
         footerComponent={renderMatchFooter}
       >
-      <StatusBar barStyle={isDark ? "light-content" : "dark-content"} backgroundColor={K.bg} />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={c.bg} />
       <BottomSheetScrollView
         ref={scrollRef}
         contentContainerStyle={[s.scroll, { paddingBottom: FOOTER_CLEARANCE }]}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {/* The shared drawer header, with the close button in it — the row of
-            back-arrow-plus-sport-label that used to sit above this said nothing
-            the title does not, and cost 54dp on a form being asked to fit one
-            screen. */}
         <DrawerHeader
           icon={sportDef?.icon || 'cricket'}
           title="Create New Match"
@@ -577,195 +503,150 @@ const StartMatchScreen = ({ navigation, route }) => {
           onClose={closeMatch}
         />
 
-        {/* ── One screen, no scroll ─────────────────────────────────────
-            Rebuilt to fit. The previous version was compacted rather than
-            reshaped, and it still ran to ~592dp once two teams were picked and
-            the squad warning appeared — past the ~500dp a small phone gives a
-            94% sheet. What made it tall was structure, not padding:
+        {/* Where this sits in starting a match. The toss and openers screens
+            carry the same strip, so the four steps read as one flow. */}
+        {isCricket && <Steps steps={MATCH_STEPS} current={0} style={s.steps} />}
 
-              · four numbered section headers, 96dp of pure chrome
-              · format as icon-over-label CARDS rather than chips
-              · team cards carrying a role tag, a 40px avatar, a name AND a
-                separate "Change" button, when the whole card is already tappable
-              · a three-row config card for two defaults and one optional field
-              · a three-line warning banner with its own button
-
-            What a match actually needs is two teams and a format; overs follow
-            the format, and venue, ball and start time all have defaults. So the
-            two required decisions get the room and everything else is one line
-            each. ~316dp filled, warning and all. */}
-
-        {/* Teams — the only decision that has to be made here. */}
+        {/* Teams — the only decision that has to be made here. Two required
+            choices get the room; everything below has a default. */}
         <View style={s.vsContainer}>
-          {[['team1', team1, indiv ? 'PLAYER 1' : 'TEAM A'],
-            ['team2', team2, indiv ? 'PLAYER 2' : 'TEAM B']].map(([slot, team, tag], i) => (
+          {[['team1', team1, indiv ? 'Player 1' : 'Team A'],
+            ['team2', team2, indiv ? 'Player 2' : 'Team B']].map(([slot, team, tag], i) => (
             <React.Fragment key={slot}>
               {i === 1 && (
-                <View style={s.vsBadgeWrapper}>
-                  <View style={s.vsBadge}><Text style={s.vsText}>VS</Text></View>
+                <View style={s.vsBadgeWrapper} pointerEvents="none">
+                  <View style={s.vsBadge}>
+                    <AppText variant="footnote" weight="900" color={c.onLime} maxFontSizeMultiplier={1}
+                      style={{ fontStyle: 'italic' }}>VS</AppText>
+                  </View>
                 </View>
               )}
-              <TouchableOpacity
-                style={[s.teamCard, team && s.teamCardFilled]}
+              <Pressable
+                style={({ pressed }) => [s.teamCard, team && s.teamCardFilled, pressed && { opacity: 0.8 }]}
                 onPress={() => setPicker(slot)}
-                activeOpacity={0.8}
                 accessibilityRole="button"
-                accessibilityLabel={team ? `${tag}: ${team.name}. Tap to change` : `Choose ${tag}`}>
+                accessibilityLabel={team ? `${tag}: ${team.name}. Change` : `Choose ${tag}`}>
                 {team ? (
                   <>
-                    <HexAvatar size={30} color={K.lime}>
-                      <Text style={s.teamCardInitial}>{team.name.charAt(0).toUpperCase()}</Text>
-                    </HexAvatar>
-                    <Text style={s.teamCardName} numberOfLines={2}>{team.name}</Text>
+                    <Avatar name={team.name} uri={team.logoUrl || team.avatarUrl} size={40} shape={indiv ? 'circle' : 'rounded'} />
+                    <AppText variant="subhead" weight="800" numberOfLines={2} style={s.center}>{team.name}</AppText>
                   </>
                 ) : (
-                  <Reanimated.View style={[{ alignItems: 'center', gap: 4 }, pulseStyle]}>
-                    <HexAvatar size={30} color={K.surfaceHigh}>
-                      <Icon name="plus" size={17} color={K.lime} />
-                    </HexAvatar>
-                    <Text style={s.teamCardPlaceholder}>{tag}</Text>
+                  <Reanimated.View style={[s.teamEmpty, pulseStyle]}>
+                    <View style={s.plusDisc}><Icon name="plus" size={20} color={c.lime} /></View>
+                    <AppText variant="footnote" weight="700" tone="muted">{tag}</AppText>
                   </Reanimated.View>
                 )}
-              </TouchableOpacity>
+              </Pressable>
             </React.Fragment>
           ))}
         </View>
 
-        {/* Squad warning — one line. It was a banner with a heading, a sentence
-            and a button; it only ever says which side is empty and where to go. */}
+        {/* Squad warning — which side is empty, and the way to fix it. */}
         {emptyTeams.length > 0 && (
-          <TouchableOpacity style={[s.squadWarn, { borderColor: c.warn }]}
-            onPress={openSquad} activeOpacity={0.8}>
-            <Icon name="account-alert-outline" size={15} color={c.warn} />
-            <Text style={s.squadWarnText} numberOfLines={1}>
+          <Pressable
+            style={({ pressed }) => [s.squadWarn, pressed && { opacity: 0.8 }]}
+            onPress={openSquad}
+            accessibilityRole="button"
+            accessibilityLabel={`${emptyTeams.map((t) => t.name).join(' and ')} ${emptyTeams.length > 1 ? 'have' : 'has'} no players. Add players`}>
+            <Icon name="account-alert-outline" size={18} color={c.warn} />
+            <AppText variant="footnote" tone="secondary" numberOfLines={2} style={{ flex: 1 }}>
               {emptyTeams.map((t) => t.name).join(' & ')} {emptyTeams.length > 1 ? 'have' : 'has'} no players
-            </Text>
-            <Text style={[s.squadWarnBtnText, { color: c.warn }]}>Add</Text>
-          </TouchableOpacity>
+            </AppText>
+            <AppText variant="footnote" weight="800" tone="warn">Add players</AppText>
+          </Pressable>
         )}
 
-        {/* Format — chips, not cards. A named format also fixes its own length,
-            so the overs box only appears for Custom. */}
-        <View style={s.rowLabelled}>
-          <Text style={s.miniLabel}>FORMAT</Text>
-          <View style={s.formatRow}>
-            {FORMATS.map(f => {
-              const active = f.label === format.label;
-              return (
-                <TouchableOpacity key={f.label}
-                  style={[s.formatChip, active && s.formatChipActive]}
-                  onPress={() => handleFormatPress(f)} activeOpacity={0.8}>
-                  <Text style={[s.formatLabel, active && s.formatLabelActive]}>{f.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
+        {/* Format — a named format also fixes its own length, so the length
+            box is only editable for Custom. */}
+        <View style={s.row}>
+          <Label>Format</Label>
+          <View style={s.chipRow}>
+            {FORMATS.map((f) => (
+              <Chip key={f.label} label={f.label} selected={f.label === format.label} onPress={() => handleFormatPress(f)} />
+            ))}
           </View>
         </View>
 
         {/* Overs / scoring unit, and the ball, on one line. */}
         <View style={s.inlineRow} ref={(r) => { revealRef.current.overs = r; }} collapsable={false}>
-          <View style={s.inlineCell}>
-            <Text style={s.miniLabel}>{sportFmt.unit.toUpperCase()}</Text>
+          <View style={s.oversCell}>
+            <Label>{sportFmt.unit}</Label>
             {isCustomFormat ? (
               // The sheet's own input, so the drawer rises with the keyboard and
               // CREATE stays above it — a plain TextInput left it covered.
-              <BottomSheetTextInput
-                style={s.oversInput}
-                value={overs} onChangeText={setOvers}
-                keyboardType="numeric" maxLength={3} onFocus={reveal('overs')}
-                placeholder={String(FORMATS[0].value)} placeholderTextColor={K.textMuted}
-                accessibilityLabel={`${sportFmt.unit}, editable`}
-              />
+              <TextField
+                // Digits only, three at most — capped here rather than with
+                // maxLength, which would draw a character counter under the box.
+                value={overs} onChangeText={(t) => setOvers(t.replace(/\D/g, '').slice(0, 3))}
+                keyboardType="number-pad" onFocus={reveal('overs')}
+                placeholder={String(FORMATS[0].value)}
+                inputStyle={s.oversInput}
+                inputComponent={BottomSheetTextInput}
+                accessibilityLabel={`${sportFmt.unit}, editable`} />
             ) : (
-              <Text style={s.oversFixed}
-                accessibilityLabel={`${sportFmt.unit}: ${overs}, set by the ${format.label} format`}>
-                {overs}
-              </Text>
+              // The same number in the same place, just not a text box: a format
+              // that owns its length should read as a fact, not an invitation.
+              <View style={s.oversFixed}
+                accessible accessibilityLabel={`${sportFmt.unit}: ${overs}, set by the ${format.label} format`}>
+                <AppText variant="headline" tone="secondary" tabular>{overs}</AppText>
+              </View>
             )}
           </View>
           {isCricket && (
-            <View style={[s.inlineCell, { flex: 2 }]}>
-              <Text style={s.miniLabel}>BALL</Text>
-              <View style={s.ballRow}>
-                {BALL_TYPES.map(b => {
-                  const active = b.id === ballType;
-                  return (
-                    <TouchableOpacity key={b.id}
-                      style={[s.ballChip, active && s.ballChipActive]}
-                      onPress={() => setBallType(b.id)} activeOpacity={0.8}>
-                      <Text style={[s.ballChipText, active && s.ballChipTextActive]} numberOfLines={1}>{b.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+            <View style={{ flex: 1 }}>
+              <Label>Ball</Label>
+              <View style={s.chipRow}>
+                {BALL_TYPES.map((b) => (
+                  <Chip key={b.id} label={b.label} selected={ballOn(b.id)} onPress={() => setBallType(b.id)} />
+                ))}
               </View>
             </View>
           )}
         </View>
 
-        {/* Venue — optional, so it is a single field rather than a card row. */}
-        <View style={s.rowLabelled}>
-          <Text style={s.miniLabel}>VENUE</Text>
-          <View style={s.venueRow} ref={(r) => { revealRef.current.venue = r; }} collapsable={false}>
-            <Icon name="map-marker-outline" size={16} color={K.lime} />
-            <BottomSheetTextInput
-              style={s.venueInput}
-              value={venue} onChangeText={setVenue}
-              placeholder="Where is it being played?"
-              placeholderTextColor={K.textMuted}
-              autoCapitalize="words" returnKeyType="done" onFocus={reveal('venue')}
-            />
-          </View>
+        {/* Venue — optional, so a single field. */}
+        <View style={s.row} ref={(r) => { revealRef.current.venue = r; }} collapsable={false}>
+          <Label>Venue</Label>
+          <TextField
+            icon="map-marker-outline"
+            value={venue} onChangeText={setVenue}
+            placeholder="Where is it being played?"
+            autoCapitalize="words" returnKeyType="done" onFocus={reveal('venue')}
+            inputComponent={BottomSheetTextInput}
+            accessibilityLabel="Venue" />
         </View>
 
         {/* When — defaults to now, so it is the last and lightest row. */}
-        <View style={s.rowLabelled}>
-          <Text style={s.miniLabel}>WHEN</Text>
+        <View style={s.row}>
+          <Label>When</Label>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}
             style={s.whenScroll} contentContainerStyle={s.whenRow}>
-            <TouchableOpacity
-              style={[s.whenChip, !scheduleAt && s.whenChipActive]}
-              onPress={() => setScheduleAt(null)} activeOpacity={0.85}>
-              <Icon name="play-circle" size={14} color={!scheduleAt ? K.bg : K.textMuted} />
-              <Text style={[s.whenChipTxt, !scheduleAt && s.whenChipTxtActive]}>Now</Text>
-            </TouchableOpacity>
-            {SCHEDULE_SLOTS.map((slot) => {
-              const on = scheduleAt && scheduleAt.getTime() === slot.date.getTime();
-              return (
-                <TouchableOpacity key={slot.label}
-                  style={[s.whenChip, on && s.whenChipActive]}
-                  onPress={() => setScheduleAt(slot.date)} activeOpacity={0.85}>
-                  <Text style={[s.whenChipTxt, on && s.whenChipTxtActive]}>{slot.label}</Text>
-                </TouchableOpacity>
-              );
-            })}
-            {(() => {
-              const isCustom = scheduleAt && !SCHEDULE_SLOTS.some(sl => sl.date.getTime() === scheduleAt.getTime());
-              return (
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Pick date" hitSlop={8}
-                  style={[s.whenChip, isCustom && s.whenChipActive]}
-                  onPress={() => { setTempDate(scheduleAt || new Date()); setShowDatePicker(true); }}
-                  activeOpacity={0.85}>
-                  <Icon name="calendar" size={14} color={isCustom ? K.bg : K.textMuted} />
-                </TouchableOpacity>
-              );
-            })()}
+            <Chip label="Now" icon="play-circle-outline" selected={!scheduleAt} onPress={() => setScheduleAt(null)} />
+            {SCHEDULE_SLOTS.map((slot) => (
+              <Chip key={slot.label} label={slot.label}
+                selected={!!scheduleAt && scheduleAt.getTime() === slot.date.getTime()}
+                onPress={() => setScheduleAt(slot.date)} />
+            ))}
+            <Chip label={customWhen ? 'Custom' : 'Pick date'} icon="calendar" selected={!!customWhen}
+              onPress={() => { setTempDate(scheduleAt || new Date()); setShowDatePicker(true); }} />
           </ScrollView>
         </View>
         {scheduleAt && (
-          <Text style={s.whenReadout}>
+          <AppText variant="footnote" weight="700" tone="accent" style={{ marginTop: space.sm }}>
             {fmtDateTime(scheduleAt)}
-          </Text>
+          </AppText>
         )}
 
       </BottomSheetScrollView>
 
-      {/* Team Picker modal */}
+      {/* Team picker — a Sheet stacked on this one. */}
       <TeamPicker
-        visible={picker !== null}
+        open={picker !== null}
         onClose={() => setPicker(null)}
         onSelect={selectTeam}
         excludeId={picker === 'team2' ? team1?.id : team2?.id}
-        title={`Select ${COMP} ${picker === 'team1' ? '1' : '2'}`}
+        title={`Choose ${indiv ? 'player' : 'team'} ${picker === 'team1' ? '1' : '2'}`}
         sport={sport.id}
         indiv={indiv}
       />
@@ -805,440 +686,63 @@ const StartMatchScreen = ({ navigation, route }) => {
 };
 
 /* ─── Styles ─────────────────────────────────────────────── */
-const makeS = (K) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: K.bg },
-  scroll: { paddingHorizontal: 14, paddingTop: 0, paddingBottom: 20 },
+const makeS = (c) => StyleSheet.create({
+  root: { flex: 1, backgroundColor: c.bg },
+  scroll: { paddingHorizontal: space.lg, paddingBottom: space.xl },
+  steps: { marginTop: space.xs, marginBottom: space.md },
+  center: { textAlign: 'center' },
 
-  /* ── Single-screen layout ─────────────────────────────────
-     A label and its control, stacked, is the unit this form is built from.
-     The label is small and quiet because the control below it is the thing
-     being read; that is what lets four of these stack inside one screen
-     where four numbered section headers could not. */
-  rowLabelled: { marginTop: 10 },
-  miniLabel: {
-    fontSize: 9.5, fontWeight: '800', color: K.textMuted,
-    letterSpacing: 1.1, marginBottom: 5,
-  },
-  inlineRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
-  inlineCell: { flex: 1 },
+  // A label and its control, stacked, is the unit this form is built from.
+  row: { marginTop: space.md },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  inlineRow: { flexDirection: 'row', gap: space.md, marginTop: space.md },
 
-  formatChip: {
-    flex: 1, alignItems: 'center', justifyContent: 'center',
-    minHeight: 34, paddingHorizontal: 6, borderRadius: 10,
-    backgroundColor: K.surfaceLow,
-  },
-  formatChipActive: { backgroundColor: K.lime },
-
-  oversInput: {
-    minHeight: 34, borderRadius: 10, backgroundColor: K.surfaceLow,
-    textAlign: 'center', fontSize: 15, fontWeight: '800', color: K.text, paddingVertical: 0,
-  },
+  oversCell: { width: 88 },
+  oversInput: { textAlign: 'center', fontWeight: '800' },
   oversFixed: {
-    minHeight: 34, lineHeight: 34, borderRadius: 10, backgroundColor: K.surfaceLow,
-    textAlign: 'center', fontSize: 15, fontWeight: '800', color: K.textVariant,
+    minHeight: 48, borderRadius: radius.md, backgroundColor: c.surfaceHigh,
+    alignItems: 'center', justifyContent: 'center',
   },
 
-  venueRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    minHeight: 38, paddingHorizontal: 11, borderRadius: 10, backgroundColor: K.surfaceLow,
-  },
-  venueInput: { flex: 1, fontSize: 14, color: K.text, paddingVertical: 0 },
-
-  /* ── Top area ──────────────────────────────── */
-  // Back sits on the label's row: with the nav header gone this is the only way
-  // out, so it has to be visible without scrolling.
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, marginBottom: 12 },
-  backBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', marginLeft: -6 },
-  topLabel: {
-    alignSelf: 'flex-start',
-    backgroundColor: K.limeDim,
-    borderRadius: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  topLabelText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: K.lime,
-    letterSpacing: 1.2,
-  },
-
-  /* ── Section headers ───────────────────────── */
-
-  /* ── Format row ────────────────────────────── */
-  formatRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  formatLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: K.textMuted,
-    letterSpacing: 0.5,
-  },
-  formatLabelActive: {
-    color: K.black,
-  },
-
-  /* ── Teams row ─────────────────────────────── */
+  /* ── Teams ─────────────────────────────────── */
   vsContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: K.surfaceLow,
-    borderRadius: 24,
-    padding: 6,
-    position: 'relative',
-    shadowColor: K.lime,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 15,
-    elevation: 4,
-    borderWidth: 1,
-    borderColor: K.surfaceHigh,
-    marginTop: 6,
-    marginBottom: 6,
+    // The gap is the VS badge's room, so a picked team's card stops short of it.
+    flexDirection: 'row', alignItems: 'stretch', gap: space['5xl'],
+    backgroundColor: c.surfaceLow, borderRadius: radius.xxl, padding: space.xs + 2,
+    borderWidth: 1, borderColor: c.surfaceHigh,
   },
   teamCard: {
-    flex: 1,
-    backgroundColor: 'transparent',
-    borderRadius: 20,
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 8,
-    minHeight: 88,
-    justifyContent: 'center',
-    gap: 5,
+    flex: 1, minHeight: 96, borderRadius: radius.xl,
+    alignItems: 'center', justifyContent: 'center',
+    paddingVertical: space.sm, paddingHorizontal: space.lg, gap: space.xs + 2,
   },
-  teamCardFilled: {
-    backgroundColor: K.surfaceHigh + '40',
-  },
-  teamCardAvatar: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: K.lime,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
-  },
-  teamCardAvatarAway: {
-    shadowColor: K.blue,
-  },
-  teamCardInitial: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: K.black,
-  },
-  teamCardName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: K.text,
-    textAlign: 'center',
-    marginTop: 4,
-  },
-  teamCardEmpty: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: K.surfaceHigh,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1.5,
-    borderColor: K.textMuted + '60',
-    borderStyle: 'dashed',
-  },
-  teamCardPlaceholder: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: K.textMuted,
-    textAlign: 'center',
-    marginTop: 4,
+  teamCardFilled: { backgroundColor: c.surfaceHigh },
+  teamEmpty: { alignItems: 'center', gap: space.xs + 2 },
+  plusDisc: {
+    width: 40, height: 40, borderRadius: radius.md, backgroundColor: c.surfaceHigh,
+    alignItems: 'center', justifyContent: 'center',
   },
   vsBadgeWrapper: {
-    position: 'absolute',
-    left: '50%',
-    top: '50%',
+    position: 'absolute', left: '50%', top: '50%',
     transform: [{ translateX: -22 }, { translateY: -22 }],
-    zIndex: 10,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: K.lime + '30',
-    justifyContent: 'center',
-    alignItems: 'center',
+    zIndex: 10, width: 44, height: 44, borderRadius: 22,
+    backgroundColor: c.tintAccent, justifyContent: 'center', alignItems: 'center',
   },
   vsBadge: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: K.lime,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: K.lime,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.6,
-    shadowRadius: 8,
-    elevation: 8,
+    width: 32, height: 32, borderRadius: 16, backgroundColor: c.lime,
+    justifyContent: 'center', alignItems: 'center',
   },
-  vsText: {
-    fontSize: 14,
-    fontWeight: '900',
-    color: K.bg,
-    fontStyle: 'italic',
-  },
-
-  /* ── Config card ───────────────────────────── */
-  // The same number in the same place, just not a text box: a format that
-  // owns its length should read as a fact, not as an empty invitation.
-  ballRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'flex-start',
-    flexShrink: 1,
-    gap: 6,
-  },
-  ballChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 9,
-    backgroundColor: K.surfaceHigh,
-    flexShrink: 0,
-  },
-  ballChipActive: {
-    backgroundColor: K.lime,
-  },
-  ballChipText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: K.textMuted,
-  },
-  ballChipTextActive: {
-    color: K.black,
-  },
-
-  /* ── Info banner ───────────────────────────── */
 
   /* ── Squad-required warning ────────────────── */
   squadWarn: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    marginTop: 16,
-    padding: 14,
-    borderRadius: 14,
-    borderWidth: 1,
+    flexDirection: 'row', alignItems: 'center', gap: space.sm,
+    marginTop: space.md, minHeight: 44, paddingHorizontal: space.md, paddingVertical: space.sm,
+    borderRadius: radius.md, borderWidth: 1, borderColor: c.warn,
   },
-  squadWarnText: { fontSize: 12.5, color: K.textVariant, lineHeight: 18 },
-  squadWarnBtnText: { color: K.lime, fontSize: 12.5, fontWeight: '800' },
 
   /* ── When (schedule) ───────────────────────── */
-  whenScroll: { flexGrow: 0, marginTop: 2 },
-  whenRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingRight: 4 },
-  whenChip: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: K.surfaceHigh, borderRadius: 12,
-    paddingHorizontal: 13, paddingVertical: 9,
-  },
-  whenChipActive: { backgroundColor: K.lime },
-  whenChipTxt: { color: K.textVariant, fontSize: 13, fontWeight: '700' },
-  whenChipTxtActive: { color: K.bg },
-  whenReadout: { color: K.lime, fontSize: 12.5, fontWeight: '700', marginTop: 10 },
-
-  /* ── Team Picker (modal) ───────────────────── */
-  pickerOverlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: K.overlay,
-  },
-  pickerSheet: {
-    backgroundColor: K.surfaceLow,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 20,
-    paddingBottom: 36,
-    maxHeight: '80%',
-  },
-  sheetHandle: {
-    width: 40,
-    height: 4,
-    borderRadius: 999,
-    backgroundColor: K.surfaceTop,
-    alignSelf: 'center',
-    marginVertical: 10,
-  },
-  pickerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  pickerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: K.text,
-  },
-
-  /* Search */
-  searchBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: K.surfaceHigh,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
-    marginBottom: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: '400',
-    color: K.text,
-    paddingVertical: 0,
-  },
-
-  /* Create team button */
-  createTeamBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: K.surfaceHigh,
-    borderRadius: 12,
-    padding: 12,
-    gap: 10,
-    marginBottom: 14,
-  },
-  createTeamIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: K.limeDim,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  createTeamLabel: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: K.lime,
-    flex: 1,
-  },
-
-  /* Loader / empty */
-  pickerLoader: {
-    alignItems: 'center',
-    paddingVertical: 40,
-    gap: 10,
-  },
-  pickerLoaderText: {
-    fontSize: 14,
-    fontWeight: '400',
-    color: K.textMuted,
-  },
-  pickerEmpty: {
-    alignItems: 'center',
-    paddingVertical: 40,
-    gap: 10,
-  },
-  pickerEmptyText: {
-    fontSize: 14,
-    fontWeight: '400',
-    color: K.textMuted,
-    textAlign: 'center',
-  },
-
-  /* Team rows */
-  teamRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
-    gap: 14,
-  },
-  teamRowAvatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: K.surfaceTop,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  teamRowInitial: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: K.text,
-  },
-  teamRowInfo: { flex: 1 },
-  teamRowName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: K.text,
-  },
-  teamRowSub: {
-    fontSize: 12,
-    fontWeight: '400',
-    color: K.textMuted,
-    marginTop: 2,
-  },
-  separator: {
-    height: 1,
-    backgroundColor: K.surfaceHigh,
-  },
-
-  /* Create form (inline) */
-  createForm: {
-    paddingTop: 8,
-    gap: 14,
-  },
-  createFormLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: K.textMuted,
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
-  },
-  createFormInput: {
-    backgroundColor: K.surfaceHigh,
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 15,
-    fontWeight: '400',
-    color: K.text,
-  },
-  createFormActions: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  cancelBtn: {
-    flex: 1,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-    backgroundColor: K.surfaceHigh,
-  },
-  cancelBtnText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: K.textVariant,
-  },
-  saveBtn: {
-    flex: 2,
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: K.lime,
-  },
-  saveBtnDisabled: {
-    opacity: 0.5,
-  },
-  saveBtnText: {
-    color: K.bg,
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 1.2
-  },
+  whenScroll: { flexGrow: 0, flexShrink: 0 },
+  whenRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingRight: space.xs },
 });
 
 export default StartMatchScreen;

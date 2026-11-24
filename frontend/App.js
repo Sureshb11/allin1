@@ -3,6 +3,7 @@ import {StatusBar, Linking, Text as RNText, TextInput as RNTextInput} from 'reac
 import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 // Clamp global font scaling. A large system font ("Display size" / accessibility
 // large text) would otherwise enlarge every label while fixed-height cards, chips
@@ -141,6 +142,10 @@ const Root = () => {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
+      {/* Above the sheet provider, so a sheet opened from inside another sheet
+          (Start match → team picker) still knows the safe-area insets: sheets
+          render in the provider's own layer, outside the navigators' provider. */}
+      <SafeAreaProvider>
       <BottomSheetModalProvider>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
@@ -192,6 +197,7 @@ const Root = () => {
       </NavigationContainer>
       <ToastHost />
       </BottomSheetModalProvider>
+      </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 };

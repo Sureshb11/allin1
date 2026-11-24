@@ -2,6 +2,7 @@
 //
 //   <SearchBar value={q} onChangeText={setQ} placeholder="Search teams" />
 //   <SearchBar onSearch={runQuery} debounce={300} />          fires after typing pauses
+//   <SearchBar inputComponent={BottomSheetTextInput} />       inside a bottom sheet, so it rises with the keyboard
 import React, { useEffect, useRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -9,7 +10,8 @@ import { useTheme } from '../../theme/ThemeContext';
 import { radius, space, type } from '../../theme/tokens';
 
 export default function SearchBar({
-  value, onChangeText, onSearch, debounce = 0, placeholder = 'Search', autoFocus = false, style, ...rest
+  value, onChangeText, onSearch, debounce = 0, placeholder = 'Search', autoFocus = false, style,
+  inputComponent: Input = TextInput, ...rest
 }) {
   const DS = useTheme().colors;
   const [text, setText] = useState(value ?? '');
@@ -32,7 +34,7 @@ export default function SearchBar({
       backgroundColor: DS.surfaceHigh, borderWidth: DS.mode === 'sunlight' ? 1.5 : 0, borderColor: DS.border,
     }, style]}>
       <Icon name="magnify" size={20} color={DS.textMuted} />
-      <TextInput
+      <Input
         value={text}
         onChangeText={change}
         placeholder={placeholder}

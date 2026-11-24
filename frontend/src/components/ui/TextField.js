@@ -9,7 +9,8 @@
 // Label above, helper or error below (errors are announced to screen readers),
 // an accent border while focused, 48pt minimum height, and a show/hide toggle
 // for secure fields. Put forms inside KeyboardSafe so the keyboard never covers
-// the field being typed in.
+// the field being typed in. Inside a bottom sheet pass
+// inputComponent={BottomSheetTextInput}, so the sheet rises with the keyboard.
 import React, { forwardRef, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -19,7 +20,8 @@ import AppText from './AppText';
 
 const TextField = forwardRef(function TextField({
   label, value, onChangeText, placeholder, helper, error, required = false, icon, secure = false,
-  multiline = false, maxLength, editable = true, style, inputStyle, onFocus, onBlur, ...rest
+  multiline = false, maxLength, editable = true, style, inputStyle, onFocus, onBlur,
+  inputComponent: Input = TextInput, ...rest
 }, ref) {
   const DS = useTheme().colors;
   const [focused, setFocused] = useState(false);
@@ -38,7 +40,7 @@ const TextField = forwardRef(function TextField({
         flexDirection: 'row', alignItems: multiline ? 'flex-start' : 'center', gap: space.sm,
       }}>
         {!!icon && <Icon name={icon} size={18} color={focused ? DS.lime : DS.textMuted} style={multiline ? { marginTop: space.md } : null} />}
-        <TextInput
+        <Input
           ref={ref}
           value={value}
           onChangeText={onChangeText}

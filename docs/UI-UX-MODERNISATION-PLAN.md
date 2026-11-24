@@ -305,6 +305,31 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   here: with fixed `snapPoints` its body fills the sheet, so a `Sheet.Scroll` with `flex: 1` takes the space
   between the title and the footer. Without that, the list collapsed.
 - **Not changed:** the compose and post-menu modals. They're full forms and get their own pass.
+
+**24 Nov 2026 — Start match** (`screens/StartMatchScreen.js`, the Create sheet's first choice):
+- **A step strip, Create · Toss · Openers · Score** (`ui/Steps`, `MATCH_STEPS`), under the title for cricket. The
+  toss and openers screens take the same strip next, so starting a match reads as one flow.
+- **The team picker is the shared `Sheet`** (80%, drag to close), stacked on the Create sheet. It used to be a
+  hand-built Modal with a spinner.
+  - Loading shows placeholder rows.
+  - A failed load says "Couldn't load teams" with Try again. It used to say "No teams yet".
+  - Rows are `ListRow` with the team's crest (`Avatar`) and "No players yet" for an empty squad.
+  - Search and the new-team name rise with the keyboard (`inputComponent={BottomSheetTextInput}`, new on
+    `SearchBar` and `TextField`).
+- **The form is on the design system.**
+  - Format, ball and start time are `Chip`s. Venue and custom overs are `TextField`s.
+  - Labels are 11pt (they were 9.5).
+  - The picked teams use `Avatar`, with names on two lines.
+  - The cards stop short of the VS badge and stay the same height.
+  - The squad warning reads "Add players" and has a screen-reader label.
+- **The pulse on empty team slots stops under Reduce Motion.** Custom overs accept digits only, three at most.
+- **Fixed in passing:** a sheet opened from inside another sheet crashed ("No safe area value"), because sheets
+  render outside the navigators' safe-area provider. `App.js` now has a `SafeAreaProvider` at the root.
+- **Unchanged:** creating, scheduling, the squad round-trip, and the discard guard. Swipe-down is off while there's
+  input, and the X asks "Discard this match?". These were checked in the simulator; Create itself wasn't tapped,
+  so no match was made.
+- **Still on the older create kit:** the drawer frame (`DrawerHeader`, `PrimaryButton`, `StickyFooter`). It's
+  shared with Create Tournament, Ground and Post, so it moves for all four together.
 ---
 
 ## 6. Screen by screen

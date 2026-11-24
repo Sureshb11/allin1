@@ -9,7 +9,7 @@ import { space, type, TYPE_ROLES } from '../theme/tokens';
 import ScreenHeader from '../components/ScreenHeader';
 import { showToast } from '../components/Toast';
 import {
-  AppText, Button, IconButton, Card, ListRow, Avatar, Chip, StatusPill, Skeleton, SearchBar, TextField, Tabs, Sheet,
+  AppText, Button, IconButton, Card, ListRow, Avatar, Chip, StatusPill, Skeleton, SearchBar, TextField, Tabs, Sheet, Steps,
 } from '../components/ui';
 
 function Section({ title, children }) {
@@ -85,6 +85,13 @@ export default function UiKitScreen({ navigation }) {
             <IconButton icon="bell-outline" label="Notifications" badge={5} />
             <IconButton icon="close" label="Close" variant="filled" />
             <IconButton icon="heart" label="Like" variant="tinted" selected />
+          </Pad>
+        </Section>
+
+        <Section title="Steps">
+          <Pad>
+            <Steps current={0} />
+            <Steps current={2} />
           </Pad>
         </Section>
 
