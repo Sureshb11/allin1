@@ -45,7 +45,9 @@ const Sheet = forwardRef(function Sheet({ title, subtitle, snapPoints, onDismiss
       handleIndicatorStyle={{ backgroundColor: DS.textMuted, width: 40, opacity: 0.5 }}
       accessibilityViewIsModal
     >
-      <BottomSheetView style={{ paddingBottom: Math.max(insets.bottom, space.lg) }}>
+      {/* With fixed snap points the body fills the sheet, so a Sheet.Scroll given
+          flex: 1 takes the space between the title and the footer. */}
+      <BottomSheetView style={[{ paddingBottom: Math.max(insets.bottom, space.lg) }, !dynamic && { flex: 1 }]}>
         {!!title && (
           <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.xl, paddingBottom: space.md, gap: space.md }}>
             <View style={{ flex: 1 }}>

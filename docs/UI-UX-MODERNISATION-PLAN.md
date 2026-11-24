@@ -288,6 +288,23 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   isn't the app's font. The stored text is correct (U+1F642). It needs checking on a real phone.
 - **Not done:** a VoiceOver / TalkBack pass on the scoring screen's reading order. It needs a person with the
   screen reader on.
+
+## Phase 2 progress
+
+**24 Nov 2026 — Cricket feed** (`components/FeedShared.js`, the feed for every match sport):
+- **Already in place from Phase 1:** live matches lead the rail with a pulsing dot (liveFirst), photos hold their
+  shape (AppImage), the action buttons are labelled, and double-tap shows the heart burst with a haptic.
+- **The rail has three states:**
+  - a placeholder card while loading. It used to say "No recent matches yet" during the load.
+  - "Couldn't load matches" with Try again when the request fails.
+  - an empty state with **Start a match** when there really are none.
+- **The posts list has the same three states.** A failed load no longer reads as "No posts yet", and the empty
+  state's **Share a moment** opens the composer.
+- **Comments moved to the shared `Sheet`.** It's 60% of the screen, drags down to close, the input sits on the
+  keyboard, and Post stays disabled until there's text. Close-then-reopen was checked. `ui/Sheet` gained one rule
+  here: with fixed `snapPoints` its body fills the sheet, so a `Sheet.Scroll` with `flex: 1` takes the space
+  between the title and the footer. Without that, the list collapsed.
+- **Not changed:** the compose and post-menu modals. They're full forms and get their own pass.
 ---
 
 ## 6. Screen by screen

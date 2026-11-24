@@ -32,7 +32,9 @@ import { getSport } from '../sports';
 import { sportColor } from '../sports/colors';
 import { teamNamePairStyle } from '../utils/teamNameSize';
 import { prefetchRatios } from '../utils/imageRatio';
-import { AppImage } from './ui';
+import { AppImage, Button, Sheet, Skeleton } from './ui';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
+import EmptyState from './EmptyState';
 
 import { fmtNumber } from '../utils/format';
 // Module scope, not inside the skeleton's render body. Declared there it was a
@@ -728,48 +730,50 @@ function CommentRow({ item, DS, cm }) {
 
 // ── Comments bottom sheet ───────────────────────────────────────────────────
 export function CommentsSheet({ post, onClose, onAdd }) {const DS = useTheme().colors;const cm = useThemedStyles(makeCm);
+  // On the shared Sheet (ui/Sheet): drag to dismiss, the theme's surface, and a
+  // keyboard-aware input. Opened and closed by `post`, the way callers already
+  // drive it; the last post stays rendered while the sheet slides away.
   const [text, setText] = useState('');
-  if (!post) return null;
+  const ref = useRef(null);
+  const last = useRef(post);
+  if (post) last.current = post;
+  const open = !!post;
+  useEffect(() => {
+    if (open) ref.current?.present(); else ref.current?.dismiss();
+  }, [open]);
+  const p = post || last.current;
+  const comments = p?.comments || [];
   const submit = () => {
     const t = text.trim();
-    if (!t) return;
-    onAdd(post.id, t);
+    if (!t || !p) return;
+    onAdd(p.id, t);
     setText('');
   };
   return (
-    <Modal visible animationType="slide" transparent onRequestClose={onClose}>
-      <View style={cm.backdrop}>
-        <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={onClose} />
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <View style={cm.sheet}>
-            <View style={cm.grab} />
-            <Text style={cm.title}>Comments</Text>
-            <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-              data={post.comments}
-              keyExtractor={(it) => it.id}
-              style={{ maxHeight: 320 }}
-              ListEmptyComponent={<Text style={cm.empty}>No comments yet. Be the first.</Text>}
-              renderItem={({ item }) => <CommentRow item={item} DS={DS} cm={cm} />
-              } />
-            
-            <View style={cm.inputRow}>
-              <TextInput
-                style={cm.input}
-                placeholder="Add a comment…"
-                placeholderTextColor={DS.textMuted}
-                value={text}
-                onChangeText={setText}
-                onSubmitEditing={submit}
-                returnKeyType="send" />
-              
-              <TouchableOpacity onPress={submit} disabled={!text.trim()}>
-                <Text style={[cm.post, { opacity: text.trim() ? 1 : 0.4 }]}>Post</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>);
+    // A fixed height: the sheet sizes itself to its content, and a scrolling
+    // list inside can't be measured (it opened with only the title on screen).
+    <Sheet ref={ref} title="Comments" onDismiss={onClose} snapPoints={['60%']}
+      subtitle={comments.length ? `${comments.length} comment${comments.length === 1 ? '' : 's'}` : undefined}
+      footer={
+        <View style={cm.inputRow}>
+          <BottomSheetTextInput
+            style={cm.input}
+            placeholder="Add a comment…"
+            placeholderTextColor={DS.textMuted}
+            value={text}
+            onChangeText={setText}
+            onSubmitEditing={submit}
+            returnKeyType="send"
+            accessibilityLabel="Add a comment" />
+          <Button label="Post" size="sm" disabled={!text.trim()} onPress={submit} />
+        </View>
+      }>
+      <Sheet.Scroll style={{ flex: 1 }} keyboardShouldPersistTaps="handled">
+        {comments.length
+          ? comments.map((item) => <CommentRow key={item.id} item={item} DS={DS} cm={cm} />)
+          : <Text style={cm.empty}>No comments yet. Be the first.</Text>}
+      </Sheet.Scroll>
+    </Sheet>);
 
 }
 
@@ -793,6 +797,8 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
   const [matches, setMatches] = useState([]);
   const [activity, setActivity] = useState([]);   // ActivityFeed highlight cards
   const [loading, setLoading] = useState(true);
+  // A failed fetch is not an empty feed. Per slice, and rows already on screen stay.
+  const [loadErr, setLoadErr] = useState({ matches: false, posts: false });
   const [refreshing, setRefreshing] = useState(false);
   const [activePost, setActivePost] = useState(null);
   const [topBarH, setTopBarH] = useState(116);
@@ -852,6 +858,7 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
     legendsApi.getPosts({ sport: sportId }),
     legendsApi.getFeed({ sport: sportId, limit: 12 }),
   ]).then(([mr, pr, fr]) => {
+    setLoadErr((e) => (e.matches === !mr?.success && e.posts === !pr?.success ? e : { matches: !mr?.success, posts: !pr?.success }));
     // How far back the rail looks. Only a LOWER bound, so scheduled matches in
     // the future always qualify — the rail is "current, recent and upcoming".
     // Was 7 days, which emptied the rail after a quiet week even when there was
@@ -1144,7 +1151,20 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
           [{ nativeEvent: { contentOffset: { x: scrollX } } }],
           { useNativeDriver: true }
         )}
-        ListEmptyComponent={<View style={s.railEmpty}><Text style={s.railEmptyTxt}>No recent matches yet</Text></View>}
+        ListEmptyComponent={
+          (loading || refreshing) ? <Skeleton width={MATCH_CARD_W} height={208} radius={22} />
+          : loadErr.matches ? (
+            <View style={s.railEmpty}>
+              <EmptyState compact icon="cloud-off-outline" title="Couldn't load matches"
+                action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} />
+            </View>
+          ) : (
+            <View style={s.railEmpty}>
+              <EmptyState compact icon={sportIcon} title="No matches in your circle yet"
+                subtitle="Start one, or follow teams to see theirs here."
+                action={{ label: 'Start a match', icon: 'plus', onPress: () => navigation.navigate('StartMatch') }} />
+            </View>
+          )}
         renderItem={({ item, index }) => {
           const inputRange = [
             (index - 1) * MATCH_CARD_W,
@@ -1255,11 +1275,12 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
         }
         ListEmptyComponent={(loading || refreshing) ?
           <FeedSkeleton DS={DS} />
-          : <View style={s.feedEmpty}>
-            <Icon name={sportIcon} size={40} color={DS.surfaceHighest} />
-            <Text style={s.feedEmptyTxt}>No posts yet</Text>
-            <Text style={s.feedEmptySub}>Be the first to share a {sportName.toLowerCase()} moment.</Text>
-          </View>
+          : loadErr.posts ?
+          <EmptyState icon="cloud-off-outline" title="Couldn't load posts" subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: onRefresh }} />
+          : <EmptyState icon={sportIcon} title="No posts yet"
+            subtitle={`Be the first to share a ${sportName.toLowerCase()} moment.`}
+            action={{ label: 'Share a moment', icon: 'pencil-outline', onPress: () => setComposeOpen(true) }} />
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} />}
         showsVerticalScrollIndicator={false}
@@ -1391,11 +1412,7 @@ const makeS = (DS) => StyleSheet.create({
 
   railContent: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 4, gap: CARD_GAP },
 
-  railEmpty: { width: MATCH_CARD_W, paddingVertical: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.line },
-  railEmptyTxt: { color: DS.textMuted, fontSize: 13 },
-  feedEmpty: { alignItems: 'center', paddingVertical: 40, gap: 6 },
-  feedEmptyTxt: { color: DS.textPrimary, fontSize: 15, fontWeight: '700', marginTop: 4 },
-  feedEmptySub: { color: DS.textMuted, fontSize: 13 },
+  railEmpty: { width: MATCH_CARD_W, minHeight: 208, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surface, borderRadius: 22, borderWidth: 1, borderColor: DS.line },
 
 
   fabText: { color: DS.onLime, fontWeight: '800', fontSize: 14, letterSpacing: 0.5 },
@@ -1570,18 +1587,13 @@ const makeP = (DS) => StyleSheet.create({
 });
 
 const makeCm = (DS) => StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: DS.overlay },
-  sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24 },
-  grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: DS.surfaceHighest, alignSelf: 'center', marginBottom: 10 },
-  title: { color: DS.textPrimary, fontSize: 16, fontWeight: '800', textAlign: 'center', marginBottom: 10 },
   empty: { color: DS.textMuted, fontSize: 13, textAlign: 'center', paddingVertical: 24 },
   commentRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 9 },
   commentUser: { color: DS.textPrimary, fontSize: 13, fontWeight: '800' },
   commentTxt: { color: DS.textVariant, fontSize: 13.5, marginTop: 1 },
-  inputRow: {
-    flexDirection: 'row', alignItems: 'center', marginTop: 8, gap: 12,
-    borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 12
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  input: {
+    flex: 1, minHeight: 40, color: DS.textPrimary, fontSize: 14,
+    backgroundColor: DS.surfaceHigh, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8,
   },
-  input: { flex: 1, color: DS.textPrimary, fontSize: 14, paddingVertical: 6 },
-  post: { color: DS.lime, fontSize: 14, fontWeight: '800' }
 });
