@@ -6,10 +6,12 @@
 import { Dimensions, Modal, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { roleLabel } from '../../utils/squadOrder';
+import { Steps } from '../../components/ui';
+import { space } from '../../theme/tokens';
 
 export function SetupScreen({ sc }) {
   const {
-    DS, battingTeamName, battingXI, bowlingTeamName, bowlingXI, canStart, currentBowler, inningsLabel,
+    DS, isInnings2, superOver, battingTeamName, battingXI, bowlingTeamName, bowlingXI, canStart, currentBowler, inningsLabel,
     isDark, navigation, nonStriker, setCurrentBowler, setNonStriker, setScoringReady, setSetupSelecting,
     setStriker, setup, setupSelecting, striker, styles,
   } = sc;
@@ -30,6 +32,10 @@ export function SetupScreen({ sc }) {
         </View>
 
         <ScrollView contentContainerStyle={setup.body}>
+          {/* Step 3 of starting a match — the strip Start match and Toss & XI
+              showed. Not for the second innings or a Super Over: that's a
+              restart mid-match, not the opening flow. */}
+          {!isInnings2 && !superOver && <Steps current={2} style={{ marginBottom: space.lg }} />}
           {/* Innings banner */}
           <View style={setup.inningsBanner}>
             <Icon name="cricket" size={16} color={DS.lime} />

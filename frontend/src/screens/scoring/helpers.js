@@ -30,3 +30,9 @@ export const GRID_BTN = (width - 48) / 3;
 // it costs no pixels. Vertical only; horizontally these are already wide, and
 // spreading sideways would overlap the neighbouring button's slop.
 export const EXTRA_HIT = { top: 6, bottom: 6, left: 0, right: 0 };
+
+// How far the phone's text size may grow text on the scoring surface. The
+// screen doesn't scroll and every pixel is a button, so the score and the run
+// numbers stay put, labels grow a little, and the crease rows a little more.
+// Sheets aren't capped: they scroll.
+export const CAP = { fixed: 1, label: 1.1, row: 1.15 };

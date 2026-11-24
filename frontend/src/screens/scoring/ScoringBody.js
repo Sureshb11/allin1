@@ -7,7 +7,7 @@ import { Image, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import MatchPhotos from '../../components/MatchPhotos';
 import PlayerAvatar from '../../components/PlayerAvatar';
-import { EXTRA_HIT } from './helpers';
+import { CAP, EXTRA_HIT } from './helpers';
 
 export function ScoringBody({ sc }) {
   const {
@@ -26,11 +26,11 @@ export function ScoringBody({ sc }) {
             {/* On-strike marker: bold name + a superscript asterisk after it
                 (cricket's "on strike" notation), instead of a leading star. */}
             {striker && <PlayerAvatar name={striker.name} avatarUrl={striker.avatarUrl} size={24} style={styles.creaseAvatar} />}
-            <Text style={[styles.creaseName, styles.creaseStriker]} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={CAP.row} style={[styles.creaseName, styles.creaseStriker]} numberOfLines={1}>
               {striker?.name || 'Select batter'}
-              {striker ? <Text style={styles.strikerMark}>*</Text> : null}
+              {striker ? <Text maxFontSizeMultiplier={CAP.row} style={styles.strikerMark}>*</Text> : null}
             </Text>
-            <Text style={[styles.creaseFig, styles.creaseFigLit]}>
+            <Text maxFontSizeMultiplier={CAP.row} style={[styles.creaseFig, styles.creaseFigLit]}>
               {striker ? (() => { const st = batStats[striker.id] || { runs: 0, balls: 0, fours: 0, sixes: 0 };
                 const sr = srOf(striker.id);
                 return `${st.runs} (${st.balls})${sr ? ` · SR ${sr}` : ''}  ${st.fours}×4 ${st.sixes}×6`; })() : '—'}
@@ -39,8 +39,8 @@ export function ScoringBody({ sc }) {
 
           <View style={[styles.creaseRow, styles.creaseRowDivider]}>
             {nonStriker && <PlayerAvatar name={nonStriker.name} avatarUrl={nonStriker.avatarUrl} size={24} style={styles.creaseAvatar} />}
-            <Text style={styles.creaseName} numberOfLines={1}>{nonStriker?.name || '—'}</Text>
-            <Text style={styles.creaseFig}>
+            <Text maxFontSizeMultiplier={CAP.row} style={styles.creaseName} numberOfLines={1}>{nonStriker?.name || '—'}</Text>
+            <Text maxFontSizeMultiplier={CAP.row} style={styles.creaseFig}>
               {nonStriker ? (() => { const st = batStats[nonStriker.id] || { runs: 0, balls: 0 };
                 const sr = srOf(nonStriker.id);
                 return `${st.runs} (${st.balls})${sr ? ` · SR ${sr}` : ''}`; })() : ''}
@@ -50,24 +50,24 @@ export function ScoringBody({ sc }) {
           {/* Current partnership — quiet strip between bat and bowl. */}
           {striker && nonStriker ? (
             <View style={styles.pnrRow}>
-              <Text style={styles.pnrLabel}>PARTNERSHIP</Text>
-              <Text style={styles.pnrFig}>{Math.max(0, currentScore.runs - pnrStartRuns)} <Text style={styles.pnrFigSub}>({pnrBalls})</Text></Text>
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.pnrLabel}>PARTNERSHIP</Text>
+              <Text maxFontSizeMultiplier={CAP.row} style={styles.pnrFig}>{Math.max(0, currentScore.runs - pnrStartRuns)} <Text maxFontSizeMultiplier={CAP.row} style={styles.pnrFigSub}>({pnrBalls})</Text></Text>
             </View>
           ) : null}
 
           {/* Current bowler — emphasised (larger + full ink), no swap control. */}
           <View style={[styles.creaseRow, styles.creaseBowlerRow]}>
             {currentBowler && <PlayerAvatar name={currentBowler.name} avatarUrl={currentBowler.avatarUrl} size={24} style={styles.creaseAvatar} />}
-            <Text style={[styles.creaseName, styles.creaseStriker]} numberOfLines={1}>{currentBowler?.name || 'Select bowler'}</Text>
-            <Text style={[styles.creaseFig, styles.creaseFigLit]}>{bowlerStats}</Text>
+            <Text maxFontSizeMultiplier={CAP.row} style={[styles.creaseName, styles.creaseStriker]} numberOfLines={1}>{currentBowler?.name || 'Select bowler'}</Text>
+            <Text maxFontSizeMultiplier={CAP.row} style={[styles.creaseFig, styles.creaseFigLit]}>{bowlerStats}</Text>
           </View>
 
           {/* Previous over's bowler — quieter row, for at-a-glance context. */}
           {prevBowler ? (
             <View style={styles.creaseRow}>
               <PlayerAvatar name={prevBowler.name} avatarUrl={prevBowler.avatarUrl} size={24} style={styles.creaseAvatar} />
-              <Text style={styles.creaseName} numberOfLines={1}>{prevBowler.name}</Text>
-              <Text style={styles.creaseFig}>{figFor(prevBowler.id)}</Text>
+              <Text maxFontSizeMultiplier={CAP.row} style={styles.creaseName} numberOfLines={1}>{prevBowler.name}</Text>
+              <Text maxFontSizeMultiplier={CAP.row} style={styles.creaseFig}>{figFor(prevBowler.id)}</Text>
             </View>
           ) : null}
         </View>
@@ -88,25 +88,25 @@ export function ScoringBody({ sc }) {
                   rather than shrinking it, which is how this label ended up
                   reading "UND" on some devices. The label is short and the box
                   is wide (flex 2) — one fixed size fits every case it has. */}
-              <Text style={[styles.extraBtnText, styles.undoBtnText]} numberOfLines={1}>
+              <Text maxFontSizeMultiplier={CAP.label} style={[styles.extraBtnText, styles.undoBtnText]} numberOfLines={1}>
                 UNDO{lastBall ? ` ${lastBall}` : ''}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.extraBtn} hitSlop={EXTRA_HIT} onPress={() => setExtraPrompt('wide')}
               accessibilityRole="button" accessibilityLabel="Wide, add runs">
-              <Text style={[styles.extraBtnText, { color: DS.coral }]}>WD +</Text>
+              <Text maxFontSizeMultiplier={CAP.label} style={[styles.extraBtnText, { color: DS.coral }]}>WD +</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.extraBtn} hitSlop={EXTRA_HIT} onPress={() => setExtraPrompt('noball')}
               accessibilityRole="button" accessibilityLabel="No ball, add runs">
-              <Text style={[styles.extraBtnText, { color: DS.coral }]}>NB +</Text>
+              <Text maxFontSizeMultiplier={CAP.label} style={[styles.extraBtnText, { color: DS.coral }]}>NB +</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.extraBtn} hitSlop={EXTRA_HIT} onPress={() => setExtraPrompt('bye')}
               accessibilityRole="button" accessibilityLabel="Byes, add runs">
-              <Text style={styles.extraBtnText}>BYE +</Text>
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.extraBtnText}>BYE +</Text>
             </TouchableOpacity>
             <TouchableOpacity style={styles.extraBtn} hitSlop={EXTRA_HIT} onPress={() => setExtraPrompt('legbye')}
               accessibilityRole="button" accessibilityLabel="Leg byes, add runs">
-              <Text style={styles.extraBtnText}>LB +</Text>
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.extraBtnText}>LB +</Text>
             </TouchableOpacity>
           </View>
         }
@@ -119,19 +119,19 @@ export function ScoringBody({ sc }) {
                 accessibilityRole="button"
                 accessibilityLabel="Dot ball, no run"
                 accessibilityHint="Hold for 5, 7 or more runs">
-                <Text style={styles.gridBtnNum}>0</Text><Text style={styles.gridBtnLabel}>DOT</Text>
+                <Text maxFontSizeMultiplier={CAP.fixed} style={styles.gridBtnNum}>0</Text><Text maxFontSizeMultiplier={CAP.label} style={styles.gridBtnLabel}>DOT</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.gridBtn, styles.gridBtnDot]} onPress={() => handleScore(1)} onLongPress={openOtherRuns}
                 accessibilityRole="button"
                 accessibilityLabel="One run"
                 accessibilityHint="Hold for 5, 7 or more runs">
-                <Text style={styles.gridBtnNum}>1</Text><Text style={styles.gridBtnLabel}>SINGLE</Text>
+                <Text maxFontSizeMultiplier={CAP.fixed} style={styles.gridBtnNum}>1</Text><Text maxFontSizeMultiplier={CAP.label} style={styles.gridBtnLabel}>SINGLE</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.gridBtn, styles.gridBtnDot]} onPress={() => handleScore(2)} onLongPress={openOtherRuns}
                 accessibilityRole="button"
                 accessibilityLabel="Two runs"
                 accessibilityHint="Hold for 5, 7 or more runs">
-                <Text style={styles.gridBtnNum}>2</Text><Text style={styles.gridBtnLabel}>DOUBLE</Text>
+                <Text maxFontSizeMultiplier={CAP.fixed} style={styles.gridBtnNum}>2</Text><Text maxFontSizeMultiplier={CAP.label} style={styles.gridBtnLabel}>DOUBLE</Text>
               </TouchableOpacity>
             </View>
             <View style={styles.gridRow}>
@@ -139,19 +139,19 @@ export function ScoringBody({ sc }) {
                 accessibilityRole="button"
                 accessibilityLabel="Three runs"
                 accessibilityHint="Hold for 5, 7 or more runs">
-                <Text style={styles.gridBtnNum}>3</Text><Text style={styles.gridBtnLabel}>TRIPLE</Text>
+                <Text maxFontSizeMultiplier={CAP.fixed} style={styles.gridBtnNum}>3</Text><Text maxFontSizeMultiplier={CAP.label} style={styles.gridBtnLabel}>TRIPLE</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.gridBtn, styles.gridBtnFour]} onPress={() => handleScore(4)} onLongPress={openOtherRuns}
                 accessibilityRole="button"
                 accessibilityLabel="Four"
                 accessibilityHint="Hold for 5, 7 or more runs">
-                <Text style={[styles.gridBtnNum, { color: DS.bg }]}>4</Text><Text style={[styles.gridBtnLabel, { color: DS.bg, opacity: 0.75 }]}>FOUR</Text>
+                <Text maxFontSizeMultiplier={CAP.fixed} style={[styles.gridBtnNum, { color: DS.bg }]}>4</Text><Text maxFontSizeMultiplier={CAP.label} style={[styles.gridBtnLabel, { color: DS.bg, opacity: 0.75 }]}>FOUR</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.gridBtn, styles.gridBtnSix]} onPress={() => handleScore(6)} onLongPress={openOtherRuns}
                 accessibilityRole="button"
                 accessibilityLabel="Six"
                 accessibilityHint="Hold for 5, 7 or more runs">
-                <Text style={[styles.gridBtnNum, { color: DS.bg }]}>6</Text><Text style={[styles.gridBtnLabel, { color: DS.bg, opacity: 0.75 }]}>SIX</Text>
+                <Text maxFontSizeMultiplier={CAP.fixed} style={[styles.gridBtnNum, { color: DS.bg }]}>6</Text><Text maxFontSizeMultiplier={CAP.label} style={[styles.gridBtnLabel, { color: DS.bg, opacity: 0.75 }]}>SIX</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -164,7 +164,7 @@ export function ScoringBody({ sc }) {
           accessibilityRole="button" accessibilityLabel="Record a wicket"
           onPress={() => freeHit ? openRunOut() : setWicketPrompt(true)}>
           <Image source={require('../../assets/icons/out.png')} style={[styles.wicketIcon, { tintColor: DS.onBlue }]} />
-          <Text style={styles.wicketBtnText}>WICKET{freeHit ? ' (RUN OUT ONLY)' : ''}</Text>
+          <Text maxFontSizeMultiplier={CAP.label} style={styles.wicketBtnText}>WICKET{freeHit ? ' (RUN OUT ONLY)' : ''}</Text>
         </TouchableOpacity>
         }
 
@@ -173,7 +173,7 @@ export function ScoringBody({ sc }) {
         {!matchComplete &&
         <TouchableOpacity style={styles.changeBowlerBtn} onPress={() => setMorePrompt(true)}>
           <Icon name="dots-horizontal" size={18} color={DS.lime} />
-          <Text style={styles.changeBowlerText}>MORE OPTIONS</Text>
+          <Text maxFontSizeMultiplier={CAP.label} style={styles.changeBowlerText}>MORE OPTIONS</Text>
         </TouchableOpacity>
         }
 
@@ -189,8 +189,8 @@ export function ScoringBody({ sc }) {
                 <View style={styles.mvpRow}>
                   <Icon name="star-circle" size={18} color={DS.lime} />
                   <Text style={styles.mvpText}>
-                    Player of the Match: <Text style={styles.mvpName}>{mvp.name}</Text>
-                    {'  '}<Text style={styles.mvpStat}>({mvp.runs} runs{mvp.wickets ? `, ${mvp.wickets} wkt${mvp.wickets > 1 ? 's' : ''}` : ''})</Text>
+                    Player of the Match: <Text maxFontSizeMultiplier={CAP.label} style={styles.mvpName}>{mvp.name}</Text>
+                    {'  '}<Text maxFontSizeMultiplier={CAP.label} style={styles.mvpStat}>({mvp.runs} runs{mvp.wickets ? `, ${mvp.wickets} wkt${mvp.wickets > 1 ? 's' : ''}` : ''})</Text>
                   </Text>
                 </View>
               }

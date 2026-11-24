@@ -6,6 +6,7 @@
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../../utils/haptics';
+import { CAP } from './helpers';
 
 export function Scoreboard({ sc }) {
   const {
@@ -23,13 +24,13 @@ export function Scoreboard({ sc }) {
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} onPress={() => setShowExitModal(true)}>
             <Icon name="chevron-left" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
-          <Text style={styles.topTeams} numberOfLines={1}>
-            <Text style={styles.topTeamActive}>{teamCodes(battingTeamName, bowlingTeamName)[0]}</Text>
-            <Text style={styles.topVs}>  v  </Text>
-            <Text style={styles.topTeamDim}>{teamCodes(battingTeamName, bowlingTeamName)[1]}</Text>
+          <Text maxFontSizeMultiplier={CAP.label} style={styles.topTeams} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={CAP.label} style={styles.topTeamActive}>{teamCodes(battingTeamName, bowlingTeamName)[0]}</Text>
+            <Text maxFontSizeMultiplier={CAP.label} style={styles.topVs}>  v  </Text>
+            <Text maxFontSizeMultiplier={CAP.label} style={styles.topTeamDim}>{teamCodes(battingTeamName, bowlingTeamName)[1]}</Text>
           </Text>
           {!matchComplete &&
-            <View style={styles.liveTag}><View style={styles.liveDot} /><Text style={styles.liveTagText}>LIVE</Text></View>}
+            <View style={styles.liveTag}><View style={styles.liveDot} /><Text maxFontSizeMultiplier={CAP.fixed} style={styles.liveTagText}>LIVE</Text></View>}
           <View style={{ flex: 1 }} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} style={styles.topBarBtn} onPress={shareScore}>
             <Icon name="share-variant" size={16} color={DS.textVariant} />
@@ -42,25 +43,25 @@ export function Scoreboard({ sc }) {
         <TouchableOpacity activeOpacity={0.85} style={styles.sbScoreRow}
           onPress={() => matchData?.id && navigation.navigate('Scorecard', { matchId: matchData.id })}>
           <View style={{ flex: 1 }}>
-            <Text style={styles.sbTeam} numberOfLines={1}>
+            <Text maxFontSizeMultiplier={CAP.label} style={styles.sbTeam} numberOfLines={1}>
               {battingTeamName || 'Batting'}{superOver ? <Text style={{ color: DS.lime }}>{`  ·  ${inningsLabel.toUpperCase()}`}</Text> : null}
             </Text>
             <View style={styles.scoreRow}>
-              <Text style={styles.scoreMain}>{currentScore.runs}<Text style={styles.scoreWkts}>/{currentScore.wickets}</Text></Text>
-              <Text style={styles.scoreOvers}> ({overStr}/{totalOvers})</Text>
+              <Text maxFontSizeMultiplier={CAP.fixed} style={styles.scoreMain}>{currentScore.runs}<Text maxFontSizeMultiplier={CAP.fixed} style={styles.scoreWkts}>/{currentScore.wickets}</Text></Text>
+              <Text maxFontSizeMultiplier={CAP.fixed} style={styles.scoreOvers}> ({overStr}/{totalOvers})</Text>
             </View>
             {isInnings2 && !matchComplete &&
               // The single most-watched number in a chase — give it a bold pill
               // (need · balls left · required rate) instead of a quiet line.
               <View style={styles.chaseStrip}>
-                <Text style={styles.chaseNeed}>NEED <Text style={styles.chaseBig}>{need}</Text></Text>
+                <Text maxFontSizeMultiplier={CAP.label} style={styles.chaseNeed}>NEED <Text maxFontSizeMultiplier={CAP.label} style={styles.chaseBig}>{need}</Text></Text>
                 <View style={styles.chaseSep} />
-                <Text style={styles.chaseMeta}><Text style={styles.chaseNum}>{ballsLeft}</Text> ball{ballsLeft !== 1 ? 's' : ''}</Text>
-                {rrr ? <><View style={styles.chaseSep} /><Text style={styles.chaseMeta}>RRR <Text style={styles.chaseNum}>{rrr}</Text></Text></> : null}
+                <Text maxFontSizeMultiplier={CAP.label} style={styles.chaseMeta}><Text maxFontSizeMultiplier={CAP.label} style={styles.chaseNum}>{ballsLeft}</Text> ball{ballsLeft !== 1 ? 's' : ''}</Text>
+                {rrr ? <><View style={styles.chaseSep} /><Text maxFontSizeMultiplier={CAP.label} style={styles.chaseMeta}>RRR <Text maxFontSizeMultiplier={CAP.label} style={styles.chaseNum}>{rrr}</Text></Text></> : null}
               </View>
             }
             {matchComplete &&
-              <View style={styles.resultPill}><Text style={styles.resultText}>{matchResult}</Text></View>}
+              <View style={styles.resultPill}><Text maxFontSizeMultiplier={CAP.label} style={styles.resultText}>{matchResult}</Text></View>}
           </View>
           <View style={styles.sbRatesCol}>
             <View style={styles.sbRates}>
@@ -68,10 +69,10 @@ export function Scoreboard({ sc }) {
                   Projected is 1st-innings only — in a chase the target is the
                   number that matters, and it's already in the pill. */}
               {projected != null &&
-                <Text style={styles.sbRate}>PROJ <Text style={styles.sbRateNum}>{projected}</Text></Text>}
-              <Text style={styles.sbRate}>CRR <Text style={styles.sbRateNumCrr}>{crr}</Text></Text>
+                <Text maxFontSizeMultiplier={CAP.label} style={styles.sbRate}>PROJ <Text maxFontSizeMultiplier={CAP.label} style={styles.sbRateNum}>{projected}</Text></Text>}
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.sbRate}>CRR <Text maxFontSizeMultiplier={CAP.label} style={styles.sbRateNumCrr}>{crr}</Text></Text>
             </View>
-            <Text style={styles.sbScorecardLink}>Scorecard ›</Text>
+            <Text maxFontSizeMultiplier={CAP.label} style={styles.sbScorecardLink}>Scorecard ›</Text>
           </View>
         </TouchableOpacity>
 
@@ -83,8 +84,8 @@ export function Scoreboard({ sc }) {
           <View style={styles.sbOverMeta}>
             <View style={styles.overLabelWrap}>
               <View style={styles.overAccentTick} />
-              <Text style={styles.overLabel} numberOfLines={1}>{betweenOvers ? 'LAST OVER' : 'THIS OVER'}</Text>
-              {freeHit && <View style={styles.freeHitPill}><Text style={styles.freeHitText}>FREE HIT</Text></View>}
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.overLabel} numberOfLines={1}>{betweenOvers ? 'LAST OVER' : 'THIS OVER'}</Text>
+              {freeHit && <View style={styles.freeHitPill}><Text maxFontSizeMultiplier={CAP.fixed} style={styles.freeHitText}>FREE HIT</Text></View>}
               {/* ── PER-BALL SYNC STATE ──────────────────────────────────────
                   SAVING while the write is in flight (which is also why taps are
                   being ignored), SYNCED once the server has the ball, and a
@@ -96,7 +97,7 @@ export function Scoreboard({ sc }) {
                   onPress={retryLastBall}
                   activeOpacity={0.75}>
                   <Icon name="cloud-alert" size={11} color={DS.coral} />
-                  <Text style={[styles.syncPillText, { color: DS.coral }]}>NOT SAVED · RETRY</Text>
+                  <Text maxFontSizeMultiplier={CAP.fixed} style={[styles.syncPillText, { color: DS.coral }]}>NOT SAVED · RETRY</Text>
                 </TouchableOpacity>
               ) : syncState.status !== 'idle' && (
                 <View style={[styles.syncPill, syncState.status === 'saving' ? styles.syncPillSaving : styles.syncPillOk]}>
@@ -104,7 +105,7 @@ export function Scoreboard({ sc }) {
                     name={syncState.status === 'saving' ? 'cloud-upload-outline' : 'cloud-check-outline'}
                     size={11}
                     color={syncState.status === 'saving' ? DS.textVariant : DS.lime} />
-                  <Text style={[styles.syncPillText, { color: syncState.status === 'saving' ? DS.textVariant : DS.lime }]}>
+                  <Text maxFontSizeMultiplier={CAP.fixed} style={[styles.syncPillText, { color: syncState.status === 'saving' ? DS.textVariant : DS.lime }]}>
                     {syncState.status === 'saving' ? 'SAVING' : 'SYNCED'}
                   </Text>
                 </View>
@@ -141,9 +142,9 @@ export function Scoreboard({ sc }) {
                 </TouchableOpacity>
               )}
             </View>
-            <Text style={styles.overSummary} numberOfLines={1}>
-              <Text style={styles.overSummaryRuns}>{overRunsSoFar}</Text>
-              <Text style={styles.overSummaryUnit}> {overRunsSoFar === 1 ? 'run' : 'runs'} · {displayOver.length} ball{displayOver.length !== 1 ? 's' : ''}</Text>
+            <Text maxFontSizeMultiplier={CAP.label} style={styles.overSummary} numberOfLines={1}>
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.overSummaryRuns}>{overRunsSoFar}</Text>
+              <Text maxFontSizeMultiplier={CAP.label} style={styles.overSummaryUnit}> {overRunsSoFar === 1 ? 'run' : 'runs'} · {displayOver.length} ball{displayOver.length !== 1 ? 's' : ''}</Text>
             </Text>
           </View>
           <ScrollView ref={overScrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.overBalls}>

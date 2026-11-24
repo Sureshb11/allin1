@@ -299,8 +299,12 @@ export function CatchSheets({ sc }) {
               style={[styles.confirmBtn, !pendingCatcher && styles.confirmBtnOff]}
               disabled={!pendingCatcher}
               onPress={commitCatch}>
-              <Text style={[styles.confirmBtnText, !pendingCatcher && styles.confirmBtnTextOff]}>
-                {pendingCatcher ? `Confirm wicket · ${catchNotation(pendingCatcher)}` : 'Pick who took the catch'}
+              {/* The action, then the scorecard line it writes underneath, rather than
+                  one long label that wrapped wherever it ran out of room. */}
+              <Text style={[styles.confirmBtnText, !pendingCatcher && styles.confirmBtnTextOff]} numberOfLines={3}>
+                {pendingCatcher
+                  ? <>Confirm wicket{'\n'}<Text style={styles.confirmBtnSub}>{catchNotation(pendingCatcher)}</Text></>
+                  : 'Pick who took the catch'}
               </Text>
             </TouchableOpacity>
           </View>

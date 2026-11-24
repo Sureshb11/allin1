@@ -384,6 +384,34 @@ lines to 2,214.
   - multi-option alerts as sheets;
   - haptics per ball and on wickets.
   - Also seen on the way: the catch sheet's confirm button wraps its long label onto a second line.
+
+**24 Nov 2026 — Scoring, step 2: the polish.**
+- **The step strip reaches step 3.** Choosing the openers now shows Create ✓ · Toss ✓ · Openers, so the four steps
+  of starting a match read as one flow. It's hidden for the second innings and Super Overs, which restart a match
+  rather than open one.
+- **An 11pt floor.** All 15 styles under 11pt now use the type scale's `micro`:
+  - the LIVE tag, the sync pill, FREE HIT and the over labels;
+  - DOT / SINGLE / DOUBLE and the other run labels;
+  - the momentum and over-complete labels, the field and slot labels.
+- **Text-scaling caps on the scoring surface** (`CAP` in `scoring/helpers.js`). The screen doesn't scroll and every
+  pixel is a button, so:
+  - the score and the run numbers stay fixed;
+  - labels grow up to 1.1×;
+  - the crease rows grow up to 1.15×;
+  - the sheets aren't capped, because they scroll.
+  - Nested text needs its own cap; without it, the wickets in "4/0" grew and were clipped at the largest size.
+  - Checked at the largest Dynamic Type: the pad, crease panel and score hold their layout.
+- **Haptics per ball:** an impact for runs, success for a four or six, a warning for a wicket. It used to be the
+  same light tick for everything except a wicket.
+- **The catch confirm button** now reads "Confirm wicket" with the scorecard line under it, centred. It used to be
+  one long label that wrapped wherever it ran out of room.
+- **Already in place:** every icon-only control has a label, from the accessibility pass. The three native alerts
+  left are all committing choices (end on the D/L par, transfer the scorer, and the kept "Could not start the
+  second innings"), so they stay alerts.
+- **Checked on a QA match,** deleted afterwards: openers with the strip, a four, the largest text size, and caught
+  to the new batter.
+- **Seen on the way (Start match):** with the keyboard up, the first tap on Create only dismisses it. That's a
+  follow-up for the create-kit drawer.
 ---
 
 ## 6. Screen by screen

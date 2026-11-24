@@ -30,7 +30,7 @@ import { LevelSheet, MoreOptionsSheet, SettingsSheets } from './scoring/MatchShe
 import { SetupScreen } from './scoring/SetupScreen';
 import { RainSheet } from './scoring/RainSheet';
 import { makeStyles, makeSetup } from './scoring/styles';
-import { runsInOver, isKeeperRole, SUN_KEY } from './scoring/helpers';
+import { runsInOver, isKeeperRole, SUN_KEY, CAP } from './scoring/helpers';
 import {
   resolveRunOut, resolveEnds, isWicketChip, ballChip,
   DELIVERY, RUNS, END,
@@ -1119,7 +1119,11 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
       milestones: copyMilestones(),
     };
     // Tactile feedback: a firm buzz on a wicket, a light tick on every other ball.
-    if (value === 'out') haptic.warn(); else haptic.tick();
+    // Felt, not just seen, so a scorer watching the field knows the tap landed:
+    // a wicket warns, a boundary celebrates, every other ball lands with an impact.
+    if (value === 'out') haptic.warn();
+    else if (value === 4 || value === 6) haptic.success();
+    else haptic.impact();
     let newScore = { ...currentScore };
     let newOver = [...currentOver];
     // Count strike changes (batsmen crossing on odd runs + changing ends at the end
@@ -1966,7 +1970,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     // clear confirmation of what went in.
     return (
       <View key={i} style={[styles.overBall, { backgroundColor: bg }, isLast && [styles.overBallLast, { borderColor: color }]]}>
-        <Text numberOfLines={1} style={[styles.overBallText, { color, fontSize: fs }]}>{label}</Text>
+        <Text numberOfLines={1} maxFontSizeMultiplier={CAP.fixed} style={[styles.overBallText, { color, fontSize: fs }]}>{label}</Text>
       </View>);
   };
 
