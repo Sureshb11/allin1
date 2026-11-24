@@ -639,6 +639,28 @@ lines to 2,214.
 - **Not done:** swipe actions, read receipts and image messages. The chat API has no mute, archive, per-message read
   state or attachments.
 - **Checked in the simulator:** the Chats list. No thread was opened, since opening one marks it read.
+
+**24 Nov 2026 — Team profile** (`screens/TeamProfileScreen.js`):
+- **The "8 spinners" weren't loading screens.** The screen already loads with a skeleton; the spinners were busy
+  states inside buttons.
+  - Follow / Request to join, both modals' Cancel / Save / Add, Add (a found player) and Add photo are now `Button`s
+    with their own loading state.
+  - Four remain, inside small icon buttons: the logo camera, Message, Add by name and Search.
+- **Members:** `Avatar` (photo or initials) replaces a hard-coded green circle. Each row reads as one sentence:
+  name, number, captain / vice-captain, owner / admin, role. The pencil says "Manage <name>".
+- **Labels:** cover and logo (the logo is only a control for an admin), tabs announced as tabs with counts, role chips
+  as radios, gallery photos as "Photo 2 of 9". The gallery delete button said "Close"; it now says "Remove photo".
+  17 of 25 touchables labelled (was 12 of 33).
+- **Tokens:**
+  - icons over the cover use `DS.white`, and its buttons `DS.overlay`;
+  - 0 hex (was 10);
+  - nothing under 11pt (was 7).
+
+  The photo viewer stays a fixed dark overlay on purpose.
+- **Kept:** the parallax cover header and the member-row layout. `ListRow` has no slot for the jersey number and
+  C / VC / Owner badges.
+- **Checked in the simulator:** Matches and Squad on D-Vigo-S XI, as its admin. Nothing was edited, and the camera
+  buttons weren't tapped.
 ---
 
 ## 6. Screen by screen

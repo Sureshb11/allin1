@@ -20,6 +20,8 @@ import { liveFirst } from '../utils/liveFirst';
 import {
   View, Text, StyleSheet, ScrollView, Image, TextInput, TouchableOpacity,
   ActivityIndicator, Modal, Dimensions, Alert, Switch, Animated, Linking, RefreshControl } from 'react-native';
+import { Avatar, Button } from '../components/ui';
+import { type } from '../theme/tokens';
 import Reanimated, { FadeInRight, FadeInLeft, useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -524,11 +526,12 @@ const TeamProfileScreen = ({ navigation, route }) => {
         {/* Floats over the cover: without it, hiding the navigator header would
             leave this screen with no way out. */}
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={styles.coverBackBtn} onPress={() => navigation.goBack()} hitSlop={8}>
-          <Icon name="arrow-left" size={22} color="#fff" />
+          <Icon name="arrow-left" size={22} color={DS.white} />
         </TouchableOpacity>
         {isAdmin && (
-          <TouchableOpacity style={styles.coverEditBtn} onPress={() => changeImage('coverUrl')} disabled={busy}>
-            <Icon name="camera" size={16} color="#fff" />
+          <TouchableOpacity style={styles.coverEditBtn} onPress={() => changeImage('coverUrl')} disabled={busy}
+            accessibilityRole="button" accessibilityLabel="Change cover photo">
+            <Icon name="camera" size={16} color={DS.white} />
             <Text style={styles.coverEditTxt}>Cover</Text>
           </TouchableOpacity>
         )}
@@ -538,13 +541,17 @@ const TeamProfileScreen = ({ navigation, route }) => {
         <TouchableOpacity
           activeOpacity={isAdmin ? 0.8 : 1}
           onPress={isAdmin ? () => changeImage('logoUrl') : undefined}
+          // Only a control for an admin; for everyone else it's the crest.
+          accessible={isAdmin}
+          accessibilityRole={isAdmin ? 'button' : undefined}
+          accessibilityLabel={isAdmin ? 'Change team logo' : undefined}
           style={styles.logoWrap}>
           {team.logoUrl
             ? <Image source={{ uri: team.logoUrl }} style={styles.logo} />
             : <View style={[styles.logo, styles.logoEmpty]}><Text style={styles.logoInitial}>{initials(team.name)}</Text></View>}
           {isAdmin && (
             <View style={styles.logoBadge}>
-              {busy ? <ActivityIndicator size="small" color="#fff" /> : <Icon name="camera" size={13} color="#fff" />}
+              {busy ? <ActivityIndicator size="small" color={DS.white} /> : <Icon name="camera" size={13} color={DS.white} />}
             </View>
           )}
         </TouchableOpacity>
@@ -645,20 +652,16 @@ const TeamProfileScreen = ({ navigation, route }) => {
       {/* ── Follow / Request-to-join (for people not on the team) ── */}
       {isOutsider && (
         <View style={styles.ctaRow}>
-          <TouchableOpacity style={[styles.ctaBtn, following && styles.ctaBtnActive]} onPress={toggleFollow}>
-            <Icon name={following ? 'heart' : 'heart-outline'} size={16} color={following ? DS.bg : DS.lime} />
-            <Text style={[styles.ctaTxt, following && { color: DS.bg }]}>{following ? 'Following' : 'Follow'}</Text>
-          </TouchableOpacity>
+          <Button label={following ? 'Following' : 'Follow'} icon={following ? 'heart' : 'heart-outline'}
+            variant={following ? 'primary' : 'secondary'} onPress={toggleFollow} style={{ flex: 1 }}
+            accessibilityState={{ selected: following }} />
           {joinStatus === 'pending' ? (
             <View style={[styles.ctaBtn, styles.ctaBtnMuted]}>
               <Icon name="clock-outline" size={16} color={DS.textMuted} />
               <Text style={[styles.ctaTxt, { color: DS.textMuted }]}>Requested</Text>
             </View>
           ) : (
-            <TouchableOpacity style={styles.ctaBtnPrimary} onPress={requestJoin} disabled={joining}>
-              {joining ? <ActivityIndicator size="small" color={DS.bg} />
-                : <><Icon name="account-plus" size={16} color={DS.bg} /><Text style={[styles.ctaTxt, { color: DS.bg }]}>Request to Join</Text></>}
-            </TouchableOpacity>
+            <Button label="Request to join" icon="account-plus" loading={joining} onPress={requestJoin} style={{ flex: 1 }} />
           )}
         </View>
       )}
@@ -689,6 +692,8 @@ const TeamProfileScreen = ({ navigation, route }) => {
           <TouchableOpacity
             key={key}
             onPress={() => setTab(key)}
+            accessibilityRole="tab" accessibilityState={{ selected: on }}
+            accessibilityLabel={count > 0 ? `${label}, ${count}` : label}
             onLayout={(e) => {
               const { x, width } = e.nativeEvent.layout;
               setTabLayout((m) => (m[key]?.x === x && m[key]?.width === width ? m : { ...m, [key]: { x, width } }));
@@ -778,12 +783,8 @@ const TeamProfileScreen = ({ navigation, route }) => {
               placeholderTextColor={DS.textMuted} value={award.note} multiline
               onChangeText={(t) => setAward({ ...award, note: t })} />
             <View style={styles.modalBtns}>
-              <TouchableOpacity style={styles.modalCancel} onPress={() => setAwardModal(false)}>
-                <Text style={styles.modalCancelTxt}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[styles.modalConfirm, savingAward && { opacity: 0.6 }]} onPress={saveAward} disabled={savingAward}>
-                <Text style={styles.modalConfirmTxt}>{savingAward ? 'Adding…' : 'Add'}</Text>
-              </TouchableOpacity>
+              <Button label="Cancel" variant="secondary" onPress={() => setAwardModal(false)} style={{ flex: 1 }} />
+              <Button label="Add" loading={savingAward} onPress={saveAward} style={{ flex: 1 }} />
             </View>
           </View>
         </View>
@@ -806,6 +807,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
             <View style={styles.chipWrap}>
               {(getFind(sport)?.roles || []).map((r) => (
                 <TouchableOpacity key={r} onPress={() => setManageForm((f) => ({ ...f, role: r }))}
+                  accessibilityRole="radio" accessibilityState={{ checked: manageForm.role === r }}
                   style={[styles.roleChip, manageForm.role === r && styles.roleChipOn]}>
                   <Text style={[styles.roleChipTxt, manageForm.role === r && styles.roleChipTxtOn]}>{r}</Text>
                 </TouchableOpacity>
@@ -836,12 +838,8 @@ const TeamProfileScreen = ({ navigation, route }) => {
             </View>
 
             <View style={styles.modalBtns}>
-              <TouchableOpacity style={styles.modalCancel} onPress={closeManage}>
-                <Text style={styles.modalCancelTxt}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={styles.modalConfirm} onPress={saveMember} disabled={savingMember}>
-                {savingMember ? <ActivityIndicator size="small" color={DS.bg} /> : <Text style={styles.modalConfirmTxt}>Save</Text>}
-              </TouchableOpacity>
+              <Button label="Cancel" variant="secondary" onPress={closeManage} style={{ flex: 1 }} />
+              <Button label="Save" loading={savingMember} onPress={saveMember} style={{ flex: 1 }} />
             </View>
 
             {/* Secondary admin actions */}
@@ -933,17 +931,12 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
 
         {foundUser && (
           <View style={styles.foundCard}>
-            <View style={styles.memberAvatar}>
-              {foundUser.avatarUrl ? <Image source={{ uri: foundUser.avatarUrl }} style={styles.reqAvatarImg} />
-                : <Text style={styles.memberInitial}>{initials(`${foundUser.firstName || ''} ${foundUser.lastName || ''}`)}</Text>}
-            </View>
+            <Avatar name={`${foundUser.firstName || ''} ${foundUser.lastName || ''}`.trim() || 'Player'} uri={foundUser.avatarUrl} size={40} />
             <View style={{ flex: 1 }}>
               <Text style={styles.memberName}>{`${foundUser.firstName || ''} ${foundUser.lastName || ''}`.trim() || 'Player'}</Text>
               <Text style={styles.memberRole}>{foundUser.phone}</Text>
             </View>
-            <TouchableOpacity style={[styles.addBtn, { width: 'auto', paddingHorizontal: 16 }]} onPress={addFoundMember} disabled={addingMember}>
-              {addingMember ? <ActivityIndicator size="small" color={DS.bg} /> : <Text style={{ color: DS.bg, fontWeight: '800' }}>Add</Text>}
-            </TouchableOpacity>
+            <Button label="Add" size="sm" loading={addingMember} onPress={addFoundMember} />
           </View>
         )}
       </View>
@@ -951,14 +944,14 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
     {members.length === 0 && <Text style={styles.emptyTxt}>No members yet.</Text>}
     {members.map((m) => (
       <View key={m.id} style={styles.memberRow}>
-        <TouchableOpacity style={styles.memberMain} onPress={() => onOpenMember(m)} activeOpacity={0.7}>
+        <TouchableOpacity style={styles.memberMain} onPress={() => onOpenMember(m)} activeOpacity={0.7}
+          accessibilityRole="button"
+          accessibilityLabel={[m.name, m.jerseyNumber != null ? `number ${m.jerseyNumber}` : null,
+            m.isCaptain ? 'captain' : m.isViceCaptain ? 'vice-captain' : null,
+            m.isOwner ? 'owner' : m.isAdmin ? 'admin' : null, roleLabel(m.role) || null].filter(Boolean).join(', ')}>
           <View style={styles.memberAvatar}>
-            {/* The face when there is one, the initials when there isn't — the
-                join-request rows above have always done this, and the squad
-                looked oddly anonymous underneath them. */}
-            {m.avatarUrl
-              ? <Image source={{ uri: m.avatarUrl }} style={styles.memberAvatarImg} />
-              : <Text style={styles.memberInitial}>{initials(m.name)}</Text>}
+            {/* The face when there is one, the initials when there isn't. */}
+            <Avatar name={m.name} uri={m.avatarUrl} size={40} />
             {m.jerseyNumber != null && (
               <View style={styles.jerseyBadge}><Text style={styles.jerseyTxt}>{m.jerseyNumber}</Text></View>
             )}
@@ -981,7 +974,7 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
           </View>
         </TouchableOpacity>
         {isAdmin && (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Edit" onPress={() => onManage(m)}
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Manage ${m.name}`} onPress={() => onManage(m)}
             hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }} style={styles.memberAction}>
             <Icon name="pencil-outline" size={19} color={DS.textMuted} />
           </TouchableOpacity>
@@ -1192,21 +1185,20 @@ const GalleryTab = ({ photos, isAdmin, styles, DS, onAdd, onRemove, busy }) => {
   return (
     <View>
       {isAdmin && (
-        <TouchableOpacity style={styles.galleryAdd} onPress={onAdd} disabled={busy}>
-          {busy ? <ActivityIndicator size="small" color={DS.lime} />
-            : <><Icon name="image-plus" size={18} color={DS.lime} /><Text style={styles.galleryAddTxt}>Add photo</Text></>}
-        </TouchableOpacity>
+        <Button label="Add photo" icon="image-plus" variant="secondary" loading={busy} onPress={onAdd} fullWidth
+          style={{ marginBottom: 12 }} />
       )}
       {photos.length === 0 && <Text style={styles.emptyTxt}>No photos yet.</Text>}
       <View style={styles.galleryGrid}>
         {photos.map((p, i) => (
           <View key={p.id} style={{ width: size, height: size, marginBottom: GALLERY_GAP }}>
-            <TouchableOpacity activeOpacity={0.85} onPress={() => setViewer(i)} style={{ flex: 1 }}>
+            <TouchableOpacity activeOpacity={0.85} onPress={() => setViewer(i)} style={{ flex: 1 }}
+              accessibilityRole="imagebutton" accessibilityLabel={`Photo ${i + 1} of ${photos.length}${p.caption ? `: ${p.caption}` : ''}`}>
               <Image source={{ uri: p.url }} style={styles.galleryImg} />
             </TouchableOpacity>
             {isAdmin && (
-              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.galleryDel} onPress={() => onRemove(p)}>
-                <Icon name="close" size={13} color="#fff" />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel="Remove photo" hitSlop={8} style={styles.galleryDel} onPress={() => onRemove(p)}>
+                <Icon name="close" size={13} color={DS.white} />
               </TouchableOpacity>
             )}
           </View>
@@ -1217,7 +1209,7 @@ const GalleryTab = ({ photos, isAdmin, styles, DS, onAdd, onRemove, busy }) => {
       <Modal visible={viewer !== null} transparent animationType="fade" onRequestClose={() => setViewer(null)}>
         <View style={styles.viewerOverlay}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" style={styles.viewerClose} onPress={() => setViewer(null)} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Icon name="close" size={26} color="#fff" />
+            <Icon name="close" size={26} color={DS.white} />
           </TouchableOpacity>
           <ScrollView
             horizontal pagingEnabled showsHorizontalScrollIndicator={false}
@@ -1246,7 +1238,7 @@ const makeStyles = (DS) => StyleSheet.create({
     width: 36, height: 36, borderRadius: 18,
     alignItems: 'center', justifyContent: 'center',
     // Dark scrim so the arrow reads on a light cover photo too.
-    backgroundColor: 'rgba(0,0,0,0.45)',
+    backgroundColor: DS.overlay,
   },
   cover: { width: '100%', height: 150 },
   coverEmpty: { backgroundColor: DS.surfaceHigh },
@@ -1254,9 +1246,9 @@ const makeStyles = (DS) => StyleSheet.create({
   // bar, over the clock/battery, and fought it for taps.
   coverEditBtn: {
     position: 'absolute', right: 12, top: 48, height: 36, flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: 'rgba(0,0,0,0.55)', paddingHorizontal: 12, borderRadius: 18,
+    backgroundColor: DS.overlay, paddingHorizontal: 12, borderRadius: 18,
   },
-  coverEditTxt: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  coverEditTxt: { color: DS.white, fontSize: type.caption.fontSize, fontWeight: '700' },
 
   identityRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, marginTop: -34 },
   logoWrap: { width: 84, height: 84 },
@@ -1274,7 +1266,7 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6,
     backgroundColor: DS.surfaceHighest, borderWidth: 1, borderColor: DS.border,
   },
-  shortTagTxt: { fontSize: 10, fontWeight: '900', color: DS.textVariant, letterSpacing: 0.8 },
+  shortTagTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textVariant, letterSpacing: 0.8 },
   teamSite: { fontSize: 12, fontWeight: '700', color: DS.lime, marginTop: 3 },
   teamName: { fontSize: 21, fontWeight: '900', color: DS.textPrimary, flexShrink: 1 },
   teamMeta: { fontSize: 13, color: DS.textMuted, marginTop: 2 },
@@ -1341,30 +1333,30 @@ const makeStyles = (DS) => StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
   memberAvatar: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: '#0a5227',
+    width: 40, height: 40, borderRadius: 20,
     alignItems: 'center', justifyContent: 'center', marginRight: 12,
     // The photo fills this circle absolutely, so it has to be clipped to it —
     // and the jersey badge sits outside, which is why it stays visible.
     overflow: 'visible',
   },
   memberAvatarImg: { width: 40, height: 40, borderRadius: 20 },
-  memberInitial: { color: '#fff', fontWeight: '800', fontSize: 14 },
+  memberInitial: { color: DS.white, fontWeight: '800', fontSize: type.callout.fontSize },
   jerseyBadge: {
     position: 'absolute', bottom: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 3,
     backgroundColor: DS.surfaceHighest, borderWidth: 1.5, borderColor: DS.bg, alignItems: 'center', justifyContent: 'center',
   },
-  jerseyTxt: { fontSize: 10, fontWeight: '900', color: DS.textPrimary },
+  jerseyTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textPrimary },
   capBadge: { width: 18, height: 18, borderRadius: 9, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
-  capTxt: { fontSize: 10, fontWeight: '900', color: DS.bg },
+  capTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg },
   viceBadge: { paddingHorizontal: 5, height: 18, borderRadius: 9, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
-  viceTxt: { fontSize: 9, fontWeight: '900', color: DS.lime },
+  viceTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.lime },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   memberName: { color: DS.textPrimary, fontSize: 15, fontWeight: '600' },
   memberRole: { color: DS.textMuted, fontSize: 12, marginTop: 2 },
   teamMetaLink: { color: DS.lime, fontWeight: '700' },
   memberAction: { paddingLeft: 10 },
   roleBadge: { backgroundColor: DS.surfaceHighest, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
-  roleBadgeTxt: { fontSize: 9, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
+  roleBadgeTxt: { fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
   leaveBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     marginTop: 20, paddingVertical: 13, borderRadius: 12,
@@ -1385,13 +1377,13 @@ const makeStyles = (DS) => StyleSheet.create({
   thNum: { width: 46, textAlign: 'center', fontSize: 11, fontWeight: '800', color: DS.textMuted },
   tdRank: { width: 26, fontSize: 14, fontWeight: '800', color: DS.textPrimary },
   tableGap: { alignItems: 'center', paddingVertical: 2 },
-  tableGapText: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 1.4 },
+  tableGapText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1.4 },
   tdLogo: {
     width: 22, height: 22, borderRadius: 11, marginRight: 8,
     backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   tdLogoImg: { width: 22, height: 22 },
-  tdLogoText: { fontSize: 10, fontWeight: '800', color: DS.textVariant },
+  tdLogoText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textVariant },
   tdLogoSpacer: { width: 22, marginRight: 8 },
   tdTeam: { flex: 1, fontSize: 14, color: DS.textPrimary },
   tdTeamActive: { fontWeight: '900', color: DS.lime },
@@ -1423,7 +1415,7 @@ const makeStyles = (DS) => StyleSheet.create({
   galleryImg: { width: '100%', height: '100%', borderRadius: 10, backgroundColor: DS.surfaceHigh },
   galleryDel: {
     position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11,
-    backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center',
   },
   viewerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center' },
   viewerClose: {
@@ -1432,7 +1424,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   viewerPage: { width: SCREEN_W, alignItems: 'center', justifyContent: 'center' },
   viewerImg: { width: SCREEN_W, height: '80%' },
-  viewerCaption: { position: 'absolute', bottom: 60, color: '#fff', fontSize: 14, paddingHorizontal: 24, textAlign: 'center' },
+  viewerCaption: { position: 'absolute', bottom: 60, color: DS.white, fontSize: type.callout.fontSize, paddingHorizontal: 24, textAlign: 'center' },
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
