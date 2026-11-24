@@ -439,6 +439,28 @@ lines to 2,214.
   which opens the player.
 - **Checked in the simulator** on a live match (spectator view, read-only): LIVE scroll and the header crossfade,
   the Scorecard and Squads tabs.
+
+**24 Nov 2026 — My Matches** (`screens/MyMatchesScreen.js`, and its `MatchCard`, shared with the Cricket tab's list):
+- **A compact two-row card.**
+  - It has a meta line (status pill, date, venue, format), then one row per side: crest (`Avatar`), name on up to
+    two lines, and the score right-aligned in tabular figures with the overs beside it.
+  - On a finished match, the winner is bold and the other side grey, with the result underneath.
+  - About five fit on a screen. The old card was ~280pt (hexagons, scores stacked under the names, a breathing
+    border), so three fitted.
+- **Live now first.** On "All", live matches get their own "Live now · N" section, then "All matches". It replaces
+  the black live ticker above the search, which used hard-coded greys and showed the same matches twice.
+- **The floating "+" is gone.** The dock creates. An empty list offers **Start a match** instead.
+- **Scorer actions** (Resume scoring / Transfer / Start match) are `Button`s beside the card's touchable, not inside
+  it. Nested, they couldn't be reached with VoiceOver. The card reads as one sentence: both scores, status, date,
+  venue, result.
+- **The standard `ScreenHeader`** replaces the brand bar, which had a fixed 48pt top padding. Search is `SearchBar`,
+  and loading uses `Skeleton.List` cards (`MatchSkeleton`).
+- **Removed** ~250 lines of dead styles, the ticker, the pulse and the team-colour hex.
+- **Checked in the simulator:** the live section, live cards with scorer actions, an upcoming card's Start match,
+  and finished cards with the winner bold.
+- **Not checked by eye:** the Cricket tab's own Matches list (`HomeScreen`) uses the same card.
+- **Data note:** the 8 matches still marked live from July and August fill "Live now". They were started and
+  never finished.
 ---
 
 ## 6. Screen by screen

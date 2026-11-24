@@ -1,37 +1,23 @@
 import React, { useEffect, useMemo, useState, useLayoutEffect, useRef, useCallback } from 'react';
-import { liveFirst } from '../utils/liveFirst';
-import { StatusPill } from '../components/ui';
+import { View, StyleSheet, Pressable, FlatList, RefreshControl } from 'react-native';
+import Reanimated from 'react-native-reanimated';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { GestureDetector } from 'react-native-gesture-handler';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import {
-  View, Text, StyleSheet, TextInput, TouchableOpacity, Pressable,
-  FlatList, RefreshControl, Animated, LayoutAnimation, UIManager, Platform
-} from 'react-native';
-import Reanimated, { useSharedValue, useAnimatedStyle, withRepeat, withTiming, Easing, runOnJS, SlideInRight, SlideInLeft } from 'react-native-reanimated';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
-import HexAvatar from '../components/HexAvatar';
-import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
+import { radius, space } from '../theme/tokens';
+import { makeControls } from '../theme/controls';
+import { liveFirst } from '../utils/liveFirst';
 import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
 import { getSport } from '../sports';
-import BrandLogo from '../components/BrandLogo';
-import { teamNamePairStyle } from '../utils/teamNameSize';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
-import { makeControls } from '../theme/controls';
-import { GestureDetector } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
-
+import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
 import { useTransferScorer } from '../components/TransferScorerSheet';
+import { AppText, Avatar, Button, SearchBar, Skeleton, StatusPill } from '../components/ui';
 import { fmtDate } from '../utils/format';
-// Single-accent: team avatars are the deep green (white initials read on it),
-// matching the hexagons on the home feed.
-const getTeamColor = () => '#0a5227';
-
-if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
-  UIManager.setLayoutAnimationEnabledExperimental(true);
-}
 
 // Split a score into its runs part and an overs part so the overs can render
 // smaller: "217/4 (11.0)" + total 20 → { main: '217/4', ov: '(11.0/20)' }.
@@ -42,87 +28,10 @@ export const splitScore = (score, overs) => {
   return { main: m[1].trim(), ov: `(${overs ? `${m[2]}/${overs}` : m[2]})` };
 };
 
-
-// Module scope, not inside the skeleton's render body. Declared there it was a
-// new component type every render, so React remounted every bar instead of
-// updating it — which restarts the shimmer, so the one continuous sweep this
-// is meant to be was stuttering back to the start.
-const Bar = ({ w, h, r = 6, mt = 0, DS, opacity }) => (
-  <Animated.View style={{ width: w, height: h, borderRadius: r, backgroundColor: DS.surface, opacity, marginTop: mt }} />
-);
-
-function TopGlow({ color }) {
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <Svg height="300" width="100%">
-        <Defs>
-          <RadialGradient id="glow" cx="50%" cy="0%" rx="80%" ry="100%" fx="50%" fy="0%">
-            <Stop offset="0%" stopColor={color} stopOpacity="0.25" />
-            <Stop offset="100%" stopColor={color} stopOpacity="0" />
-          </RadialGradient>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#glow)" />
-      </Svg>
-    </View>
-  );
+/** A list of match cards loading: placeholder cards shaped like the compact card. */
+export function MatchSkeleton() {
+  return <Skeleton.List card rows={5} avatar={0} />;
 }
-// ── Animated Pulse ────────────────────────────────────────────────────────
-const AnimatedPulse = ({ children, style }) => {
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  useEffect(() => {
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, { toValue: 1.15, duration: 1200, useNativeDriver: true }),
-        Animated.timing(pulseAnim, { toValue: 1, duration: 1200, useNativeDriver: true }),
-      ])
-    );
-    anim.start();
-    return () => anim.stop();
-  }, [pulseAnim]);
-  return <Animated.View style={[{ transform: [{ scale: pulseAnim }] }, style]}>{children}</Animated.View>;
-};
-
-// ── Shimmer Skeleton ────────────────────────────────────────────────────────
-export function MatchSkeleton({ DS }) {
-  const shimmer = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(shimmer, { toValue: 1, duration: 1000, useNativeDriver: true }),
-        Animated.timing(shimmer, { toValue: 0, duration: 1000, useNativeDriver: true }),
-      ])
-    ).start();
-  }, [shimmer]);
-  const opacity = shimmer.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.7] });
-  return (
-    <View style={{ padding: 16, paddingTop: 4, gap: 14 }}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={{ backgroundColor: DS.surface, borderRadius: 16, padding: 14 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
-            <Bar DS={DS} opacity={opacity} w={50} h={18} r={4} />
-            <Bar DS={DS} opacity={opacity} w={30} h={18} r={4} />
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Bar DS={DS} opacity={opacity} w={36} h={36} r={18} />
-              <View style={{ gap: 6 }}><Bar DS={DS} opacity={opacity} w={60} h={12} /><Bar DS={DS} opacity={opacity} w={40} h={16} /></View>
-            </View>
-            <Bar DS={DS} opacity={opacity} w={20} h={12} />
-            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, justifyContent: 'flex-end' }}>
-              <View style={{ gap: 6, alignItems: 'flex-end' }}><Bar DS={DS} opacity={opacity} w={60} h={12} /><Bar DS={DS} opacity={opacity} w={40} h={16} /></View>
-              <Bar DS={DS} opacity={opacity} w={36} h={36} r={18} />
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-             <Bar DS={DS} opacity={opacity} w={80} h={20} r={8} />
-             <Bar DS={DS} opacity={opacity} w={80} h={20} r={8} />
-          </View>
-        </View>
-      ))}
-    </View>
-  );
-}
-
 
 // One way to read a side's display name off a match. The API returns team1/team2
 // sometimes as a Team OBJECT and sometimes as a plain string, and individual
@@ -135,6 +44,14 @@ export const sideName = (m, n) => (
     : (m?.[`team${n}`]?.name || (typeof m?.[`team${n}`] === 'string' ? m[`team${n}`] : 'TBD'))
 );
 
+const isLiveMatch = (m) => m?.status === 'live' || m?.status === 'break';
+
+/* ─── MatchCard — the compact two-row card ────────────────────
+   The old card was ~280pt: hexagon avatars, scores stacked under the names,
+   a breathing border. Three fitted on a screen. This is the scorecard-list
+   shape — a meta line, then one row per side with its score right-aligned in
+   tabular figures — so five or six fit, and the eye runs down one column of
+   scores. Shared by My Matches and the Cricket tab. */
 export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
@@ -142,127 +59,76 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
   // straight away rather than leaving buttons that would now be refused.
   const [handedOver, setHandedOver] = useState(false);
   const transfer = useTransferScorer(() => setHandedOver(true));
-  const t1Name = sideName(m, 1);
-  const t2Name = sideName(m, 2);
-    
-  const nameFit = teamNamePairStyle(t1Name, t2Name);
-  const t1Init = (t1Name || 'T')[0]?.toUpperCase();
-  const t2Init = (t2Name || 'T')[0]?.toUpperCase();
-  const t1Color = getTeamColor();
-  const t2Color = getTeamColor();
 
-  
-  const breathing = useSharedValue(0.2);
-  useEffect(() => {
-    if (m.status === 'live') {
-      breathing.value = withRepeat(
-        withTiming(0.8, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
-        -1,
-        true
-      );
-    }
-  }, [m.status]);
-
-  const breathingStyle = useAnimatedStyle(() => {
-    if (m.status !== 'live') return {};
-    return {
-      borderColor: DS.live,
-      borderWidth: 2,
-      shadowColor: DS.live,
-      shadowOpacity: breathing.value,
-      shadowRadius: 15,
-      elevation: 6
-    };
+  const live = isLiveMatch(m);
+  // An abandoned match is stored as completed with "abandoned" in its result.
+  const pill = m.status === 'completed' && /abandon/i.test(m.result || '') ? 'abandoned' : (m.status || 'scheduled');
+  const when = m.date || m.createdAt;
+  const meta = [when ? fmtDate(when) : null, m.venue, m.matchType || 'T20'].filter(Boolean).join(' · ');
+  const sides = [1, 2].map((n) => {
+    const raw = m.participantType === 'PLAYER' ? m[`player${n}`] : m[`team${n}`];
+    const obj = raw && typeof raw === 'object' ? raw : null;
+    const sc = splitScore(m[`score${n}`], m.overs);
+    const has = !!sc.main && sc.main !== '-';
+    return { n, name: sideName(m, n), logo: obj?.logoUrl || obj?.avatarUrl, main: has ? sc.main : '—', ov: has ? sc.ov : '', has };
   });
-  // The transfer sheet sits BESIDE the Pressable, not inside it: Pressable takes
-  // a render-function child only when it's the only child.
+  // Both rows keep the overs column when either side has overs, so the scores line up.
+  const anyOv = sides.some((s) => s.ov);
+  // The result names the winner first ("X won by…", "X won the Super Over…").
+  const winner = m.status === 'completed' && m.result
+    ? sides.find((s) => m.result.toLowerCase().startsWith(String(s.name).toLowerCase()))?.n
+    : null;
+  const showActions = isScorer && !handedOver && (m.status === 'scheduled' || m.status === 'live');
+  const a11y = [
+    `${sides[0].name} ${sides[0].has ? sides[0].main : 'no score'}`,
+    `${sides[1].name} ${sides[1].has ? sides[1].main : 'no score'}`,
+    pill, meta, m.result,
+  ].filter(Boolean).join('. ');
+
   return (
     <>
-    <Pressable onPress={() => onPress(m)}>
-      {({ pressed }) => (
-        <Reanimated.View style={[styles.card, m.status === 'live' ? breathingStyle : {}, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
-          <View style={styles.cardHeader}>
-            {/* An abandoned match is stored as completed with "abandoned" in its result. */}
-            <StatusPill size="sm" status={m.status === 'completed' && /abandon/i.test(m.result || '') ? 'abandoned' : (m.status || 'scheduled')} />
-            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-              {m.date || m.createdAt ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                  <Icon name="calendar-outline" size={10} color={DS.textMuted} />
-                  <Text style={{ fontSize: 9, color: DS.textMuted }} numberOfLines={1}>
-                    {fmtDate(m.date || m.createdAt)}
-                  </Text>
-                </View>
-              ) : null}
-              {m.venue ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
-                  <Icon name="map-marker-outline" size={10} color={DS.textMuted} />
-                  <Text style={{ fontSize: 9, color: DS.textMuted, maxWidth: 60 }} numberOfLines={1}>{m.venue}</Text>
-                </View>
-              ) : null}
-              <Text style={styles.formatText}>{m.matchType || 'T20'}</Text>
-            </View>
+      <View style={[styles.card, live && styles.cardLive]}>
+        {/* The card opens the match. Resume and Transfer sit beside this, not
+            inside it: a touchable is one screen-reader element, so buttons
+            nested in it can't be reached with VoiceOver. */}
+        <Pressable onPress={() => onPress(m)} accessibilityRole="button" accessibilityLabel={a11y}
+          style={({ pressed }) => [styles.cardMain, pressed && { opacity: 0.8 }]}>
+          <View style={styles.cardTop}>
+            <StatusPill size="sm" status={pill} />
+            <AppText variant="caption" tone="muted" numberOfLines={1} style={{ flex: 1 }}>{meta}</AppText>
+            <Icon name="chevron-right" size={18} color={DS.textMuted} />
           </View>
-
-          <View style={[styles.broadcastLayout, { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: 8, paddingHorizontal: 10 }]}>
-            <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-              <HexAvatar size={28} color={t1Color}><Text style={[styles.teamAvatarText, { fontSize: 10 }]}>{t1Init}</Text></HexAvatar>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: DS.textPrimary, textAlign: 'center' }} numberOfLines={2}>{t1Name}</Text>
-              <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: 14, fontWeight: '900', color: DS.textPrimary }}>{splitScore(m.score1, m.overs).main || '-'}</Text>
-                {splitScore(m.score1, m.overs).ov ? <Text style={{ fontSize: 10, fontWeight: '700', color: DS.textMuted }}>{splitScore(m.score1, m.overs).ov}</Text> : null}
-              </View>
+          {sides.map((s) => (
+            <View key={s.n} style={styles.sideRow}>
+              <Avatar name={s.name} uri={s.logo} size={24} shape={m.participantType === 'PLAYER' ? 'circle' : 'rounded'} />
+              <AppText variant="subhead" numberOfLines={2} style={{ flex: 1 }}
+                weight={winner === s.n ? '800' : '600'} tone={winner && winner !== s.n ? 'secondary' : 'primary'}>
+                {s.name}
+              </AppText>
+              <AppText variant="subhead" weight="800" tabular tone={s.has ? 'primary' : 'muted'}>{s.main}</AppText>
+              {anyOv && <AppText variant="caption" tone="muted" tabular style={styles.ov}>{s.ov}</AppText>}
             </View>
-            
-            <View style={{ paddingHorizontal: 8, paddingTop: 16 }}>
-              <View style={{ backgroundColor: DS.surfaceLow, paddingHorizontal: 6, paddingVertical: 3, borderRadius: 10, borderWidth: 1, borderColor: DS.border }}>
-                <Text style={{ fontSize: 9, fontWeight: '900', color: DS.textMuted, fontStyle: 'italic' }}>VS</Text>
-              </View>
-            </View>
-
-            <View style={{ flex: 1, alignItems: 'center', gap: 2 }}>
-              <HexAvatar size={28} color={t2Color}><Text style={[styles.teamAvatarText, { fontSize: 10 }]}>{t2Init}</Text></HexAvatar>
-              <Text style={{ fontSize: 11, fontWeight: '700', color: DS.textPrimary, textAlign: 'center' }} numberOfLines={2}>{t2Name}</Text>
-              <View style={{ alignItems: 'center' }}>
-                <Text style={{ fontSize: 14, fontWeight: '900', color: DS.textPrimary }}>{splitScore(m.score2, m.overs).main || '-'}</Text>
-                {splitScore(m.score2, m.overs).ov ? <Text style={{ fontSize: 10, fontWeight: '700', color: DS.textMuted }}>{splitScore(m.score2, m.overs).ov}</Text> : null}
-              </View>
-            </View>
-          </View>
-
-          {m.result ? (
-            <View style={styles.resultBanner}>
-              <Text style={[styles.resultBannerText, { textAlign: 'center' }]} numberOfLines={2}>{m.result}</Text>
-            </View>
-          ) : null}
-
-          {isScorer && !handedOver && (m.status === 'scheduled' || m.status === 'live') && (
-            <View style={{ padding: 12, paddingTop: 4, flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity 
-                onPress={() => m.status === 'live' ? onResume(m) : onStart(m)} 
-                style={[{ flex: 1, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 8 }, m.status === 'live' ? { backgroundColor: DS.lime } : { backgroundColor: DS.surfaceHigh }]}
-              >
-                <Icon name={m.status === 'live' ? 'play' : 'play-circle'} size={16} color={m.status === 'live' ? DS.onLime : DS.textPrimary} />
-                <Text style={{ fontSize: 12, fontWeight: '800', color: m.status === 'live' ? DS.onLime : DS.textPrimary, letterSpacing: 0.5 }}>
-                  {m.status === 'live' ? 'RESUME SCORING' : 'START MATCH'}
-                </Text>
-              </TouchableOpacity>
-              {m.status === 'live' && (
-                <TouchableOpacity
-                  onPress={() => transfer.open(m.id)}
-                  disabled={transfer.busy}
-                  accessibilityRole="button" accessibilityLabel="Transfer scoring to another player"
-                  style={{ paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 6, borderRadius: 8, backgroundColor: 'transparent', borderWidth: 1, borderColor: DS.faint }}
-                >
-                  <Icon name="swap-horizontal" size={16} color={DS.textMuted} />
-                  <Text style={{ fontSize: 12, fontWeight: '700', color: DS.textMuted }}>Transfer</Text>
-                </TouchableOpacity>
-              )}
-            </View>
+          ))}
+          {!!m.result && (
+            <AppText variant="footnote" weight="700" tone="accent" numberOfLines={2} style={styles.result}>{m.result}</AppText>
           )}
-        </Reanimated.View>
-      )}
-    </Pressable>
-    {transfer.sheet}
+        </Pressable>
+        {showActions && (
+          <View style={styles.actions}>
+            <Button size="sm" style={{ flex: 1 }}
+              label={m.status === 'live' ? 'Resume scoring' : 'Start match'}
+              icon={m.status === 'live' ? 'play' : 'play-circle-outline'}
+              variant={m.status === 'live' ? 'primary' : 'secondary'}
+              onPress={() => (m.status === 'live' ? onResume(m) : onStart(m))} />
+            {m.status === 'live' && (
+              <Button size="sm" variant="secondary" label="Transfer" icon="swap-horizontal"
+                accessibilityLabel="Transfer scoring to another player"
+                disabled={transfer.busy} onPress={() => transfer.open(m.id)} />
+            )}
+          </View>
+        )}
+      </View>
+      {transfer.sheet}
     </>
   );
 }
@@ -271,58 +137,23 @@ export const FILTERS = ['all', 'live', 'upcoming', 'completed'];
 const FILTER_ICONS = { all: 'view-grid', live: 'circle-slice-8', upcoming: 'calendar-clock', completed: 'check-circle' };
 export const FILTER_STATUS_MAP = { all: 'all', live: 'live', upcoming: 'scheduled', completed: 'completed' };
 
-function LiveScoreTicker({ matches }) {
-  // Every hook runs before any early return — bailing out first made useTheme
-  // conditional, so the hook order changed the moment a match went live.
-  const DS = useTheme().colors;
-  const liveMatches = matches.filter(m => m.status === 'live');
-  if (!liveMatches.length) return null;
-
-  return (
-    <View style={{ backgroundColor: '#111', borderBottomWidth: 2, borderBottomColor: DS.live }}>
-      <FlatList
-        data={liveMatches}
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={m => m.id}
-        contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 12, gap: 16 }}
-        renderItem={({ item: m }) => (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: '#222', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: DS.live, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, gap: 4 }}>
-              <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: '#fff' }} />
-              <Text style={{ fontSize: 10, fontWeight: '900', color: '#fff', letterSpacing: 0.5 }}>LIVE</Text>
-            </View>
-            <Text style={{ fontSize: 13, fontWeight: '800', color: '#fff', fontVariant: ['tabular-nums'] }}>
-              {sideName(m, 1)} <Text style={{ color: DS.live }}>{splitScore(m.score1, m.overs).main || '-'}</Text>
-              <Text style={{ color: '#666', fontWeight: '500' }}>   VS   </Text>
-              {sideName(m, 2)} <Text style={{ color: DS.live }}>{splitScore(m.score2, m.overs).main || '-'}</Text>
-            </Text>
-          </View>
-        )}
-      />
-    </View>
-  );
-}
+const nameOf = (t) => (typeof t === 'object' ? t?.name : t);
+const matchesQuery = (m, q) => !q || [nameOf(m.team1), nameOf(m.team2), m.venue, m.matchType].join(' ').toLowerCase().includes(q);
 
 export default function MyMatchesScreen({ navigation, route }) {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
-  // Search + filters come from the shared control language, so this screen,
-  // My Teams and Tournaments switch their lists with the same control instead
-  // of three that each look like a different app (theme/controls.js).
+  // Filters come from the shared control language, so this screen, My Teams
+  // and Tournaments switch their lists with the same control (theme/controls.js).
   const C = useThemedStyles(makeControls);
   const hideTabBar = useHideTabBarOnScroll();
   const tabClear = useTabBarClearance();
   const [query, setQuery]       = useState('');
   const [status, setStatus]     = useState('all');
-  // Swipe steps All → Live → Upcoming → Completed. The live ticker's own
-  // horizontal rail sits above the list, outside this gesture, so the two don't
-  // compete.
+  // Swipe steps All → Live → Upcoming → Completed.
   const swipeDir = useRef(1);
   const handleSetStatus = (s) => {
-    const idx = FILTERS.indexOf(s);
-    const currIdx = FILTERS.indexOf(status);
-    swipeDir.current = idx > currIdx ? 1 : -1;
+    swipeDir.current = FILTERS.indexOf(s) > FILTERS.indexOf(status) ? 1 : -1;
     setStatus(s);
   };
   const filterSwipe = useFilterSwipe(FILTERS, status, handleSetStatus);
@@ -332,17 +163,14 @@ export default function MyMatchesScreen({ navigation, route }) {
   const [loadError, setLoadError] = useState(false);
 
   useLayoutEffect(() => {
-    // Hide the native stack header — this screen has its own branded top bar
-    // (logo + Toss & Play + search). Showing both stacked a duplicate "My Matches"
-    // header above it. Back lives in the brand bar instead.
+    // The in-screen ScreenHeader carries the back button and title.
     navigation.setOptions({ headerShown: false });
   }, [navigation]);
 
   const loadMatches = async () => {
     try {
-      // "My Matches" = matches involving the user's own teams (owned / played / followed),
-      // across every sport — not every match in the database.
-      // Scope to the active sport — cricket matches must not list under football.
+      // "My Matches" = matches involving the user's own teams (owned / played /
+      // followed), scoped to the active sport.
       const res = await legendsApi.getCircleMatches({ sport: getSelectedSport().sport?.id });
       // A failed load read as "No matches found" — tell the two apart.
       setLoadError(!res.success);
@@ -389,114 +217,79 @@ export default function MyMatchesScreen({ navigation, route }) {
 
   const onRefresh = async () => { setRefreshing(true); await loadMatches(); setRefreshing(false); };
 
+  const q = query.trim().toLowerCase();
   const filtered = useMemo(() => {
-    const mappedStatus = FILTER_STATUS_MAP[status];
+    const want = FILTER_STATUS_MAP[status];
     // Live first, then today's — the app-wide match order (utils/liveFirst).
     return liveFirst(matches)
-      .filter(m => mappedStatus === 'all' || (m.status || '') === mappedStatus)
-      .filter(m => {
-        const q = query.trim().toLowerCase();
-        if (!q) return true;
-        const t1 = typeof m.team1 === 'object' ? m.team1?.name : m.team1;
-        const t2 = typeof m.team2 === 'object' ? m.team2?.name : m.team2;
-        return [t1, t2, m.venue, m.matchType].join(' ').toLowerCase().includes(q);
-      })
-      .map(m => ({
-        ...m,
-        team1: typeof m.team1 === 'object' ? m.team1?.name : m.team1,
-        team2: typeof m.team2 === 'object' ? m.team2?.name : m.team2,
-      }));
-  }, [matches, status, query]);
+      .filter((m) => want === 'all' || (m.status || '') === want)
+      .filter((m) => matchesQuery(m, q));
+  }, [matches, status, q]);
 
-  // What each chip would show if you tapped it — counted after the search, so
-  // the numbers describe the list you'd actually get rather than the whole
-  // collection. These are one player's own matches, so counting them is cheap.
+  // On "All", live matches get a section of their own at the top: the thing
+  // you opened this list for, with its own heading rather than a black ticker
+  // above the search that showed the same matches a second time.
+  const rows = useMemo(() => {
+    if (status !== 'all') return filtered;
+    const liveRows = filtered.filter(isLiveMatch);
+    if (!liveRows.length) return filtered;
+    const rest = filtered.filter((m) => !isLiveMatch(m));
+    return [
+      { kind: 'head', id: 'h-live', label: 'Live now', count: liveRows.length, live: true },
+      ...liveRows,
+      ...(rest.length ? [{ kind: 'head', id: 'h-rest', label: 'All matches', count: rest.length }] : []),
+      ...rest,
+    ];
+  }, [filtered, status]);
+
+  // What each chip would show if you tapped it — counted after the search.
   const counts = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const searched = matches.filter((m) => {
-      if (!q) return true;
-      const t1 = typeof m.team1 === 'object' ? m.team1?.name : m.team1;
-      const t2 = typeof m.team2 === 'object' ? m.team2?.name : m.team2;
-      return [t1, t2, m.venue, m.matchType].join(' ').toLowerCase().includes(q);
-    });
+    const searched = matches.filter((m) => matchesQuery(m, q));
     return FILTERS.reduce((acc, f) => {
       const want = FILTER_STATUS_MAP[f];
       acc[f] = want === 'all' ? searched.length : searched.filter((m) => (m.status || '') === want).length;
       return acc;
     }, {});
-  }, [matches, query]);
+  }, [matches, q]);
 
-  if (loading) {
-    return (
-      <View style={styles.container}>
-        <View style={styles.brandBar}>
-          <View style={styles.brandLeft}>
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-              <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-            </TouchableOpacity>
-            <BrandLogo scale={0.8} />
-          </View>
-        </View>
+  const individual = getSport(getSelectedSport().sport?.id)?.individual;
 
-        <MatchSkeleton DS={DS} />
-      </View>
-    );
-  }
+  const renderItem = ({ item }) => (item.kind === 'head' ? (
+    <View style={styles.sectionHead} accessibilityRole="header">
+      {item.live && <View style={styles.liveDot} />}
+      <AppText variant="micro" weight="800" upper tone={item.live ? 'live' : 'muted'}>{item.label}</AppText>
+      <AppText variant="micro" tone="muted" tabular>{item.count}</AppText>
+    </View>
+  ) : (
+    <MatchCard
+      m={item}
+      isScorer={!!item.isScorer}
+      onPress={() => navigation.navigate('Scorecard', { matchId: item.id })}
+      onStart={startMatch}
+      onResume={(m) => navigation.navigate('Scoring', { resume: true, matchId: m.id })}
+    />
+  ));
 
   return (
     <View style={styles.container}>
-      <TopGlow color={DS.blue} />
-      {/* Brand bar */}
-      <View style={styles.brandBar}>
-        <View style={styles.brandLeft}>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-          </TouchableOpacity>
-          <BrandLogo scale={0.8} />
-        </View>
-      </View>
-      
-      <LiveScoreTicker matches={matches} />
+      <ScreenHeader title="My Matches" subtitle="Matches your teams play" />
 
-      {/* Search */}
-      <View style={[C.searchField, styles.searchRow]}>
-        <Icon name="magnify" size={18} color={DS.textMuted} />
-        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-          style={C.searchFieldInput}
-          placeholder={`Search ${getSport(getSelectedSport().sport?.id)?.individual ? 'players' : 'teams'}, venue, type...`}
-          placeholderTextColor={DS.faint}
-          value={query}
-          onChangeText={setQuery}
-        />
-        {query.length > 0 && (
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setQuery('')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Icon name="close-circle" size={18} color={DS.faint} />
-          </TouchableOpacity>
-        )}
-      </View>
+      <SearchBar value={query} onChangeText={setQuery} style={styles.search}
+        placeholder={`Search ${individual ? 'players' : 'teams'}, venue, type`} />
 
-      {/* Filters. Was a row of solid pills that inverted to a black fill — a
-          third control doing the job My Teams did with a green segment and
-          Tournaments did with this underline. The count moved onto the chip;
-          the separate "N matches" line under the bar said the same thing a
-          second time. */}
       <View style={[C.filterBar, { flexDirection: 'row' }]}>
         {FILTERS.map((f) => {
           const on = status === f;
-          const n = counts[f];
           return (
-            <TouchableOpacity
-              key={f}
-              style={[C.filterChip, on && C.filterChipActive]}
-              onPress={() => handleSetStatus(f)}
-              activeOpacity={0.8}
-            >
+            <Pressable key={f} style={[C.filterChip, on && C.filterChipActive]} onPress={() => handleSetStatus(f)}
+              accessibilityRole="tab" accessibilityState={{ selected: on }}
+              accessibilityLabel={`${f[0].toUpperCase() + f.slice(1)}, ${counts[f]} matches`}>
               <Icon name={FILTER_ICONS[f]} size={13} color={on ? DS.lime : DS.textMuted} />
-              <Text style={[C.filterText, on && C.filterTextActive]}>{f[0].toUpperCase() + f.slice(1)}</Text>
+              <AppText style={[C.filterText, on && C.filterTextActive]}>{f[0].toUpperCase() + f.slice(1)}</AppText>
               <View style={[C.filterCount, on && C.filterCountOn]}>
-                <Text style={[C.filterCountText, on && C.filterCountTextOn]}>{n}</Text>
+                <AppText style={[C.filterCountText, on && C.filterCountTextOn]} tabular>{counts[f]}</AppText>
               </View>
-            </TouchableOpacity>
+            </Pressable>
           );
         })}
       </View>
@@ -505,306 +298,56 @@ export default function MyMatchesScreen({ navigation, route }) {
           as Home, My Teams and Tournaments. */}
       <GestureDetector gesture={filterSwipe}>
         <Reanimated.View style={[{ flex: 1 }, filterSwipe.contentStyle]}>
-        <Reanimated.View 
-          key={status}
-          style={{ flex: 1 }}
-          entering={filterEntering(swipeDir.current)}
-        >
-          <FlatList
-            {...hideTabBar}
-            data={filtered}
-            keyExtractor={(item, i) => item.id || String(i)}
-            contentContainerStyle={[styles.list, { paddingBottom: tabClear }]}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={DS.lime}
-                colors={[DS.lime]}
-              />
-        }
-        renderItem={({ item }) => (
-          <MatchCard
-            m={item}
-            isScorer={!!item.isScorer}
-            onPress={() => navigation.navigate('Scorecard', { matchId: item.id })}
-            onStart={startMatch}
-            onResume={(m) => navigation.navigate('Scoring', { resume: true, matchId: m.id })}
-          />
-        )}
-        ListEmptyComponent={
-          loadError && matches.length === 0 ? (
-            <EmptyState icon="cloud-off-outline" title="Couldn't load matches" subtitle="Check your connection and try again."
-              action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); loadMatches(); } }} />
-          ) : (
-            <EmptyState icon="cricket" title="No matches found" subtitle={query ? 'Try a different search' : 'Matches your teams play will show up here'} />
-          )
-        }
-      />
-        </Reanimated.View>
+          <Reanimated.View key={status} style={{ flex: 1 }} entering={filterEntering(swipeDir.current)}>
+            <FlatList
+              {...hideTabBar}
+              data={loading ? [] : rows}
+              keyExtractor={(item, i) => item.id || String(i)}
+              contentContainerStyle={[styles.list, { paddingBottom: tabClear + space.lg }]}
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
+              renderItem={renderItem}
+              ListEmptyComponent={
+                loading ? <MatchSkeleton />
+                  : loadError && matches.length === 0 ? (
+                    <EmptyState icon="cloud-off-outline" title="Couldn't load matches" subtitle="Check your connection and try again."
+                      action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); loadMatches(); } }} />
+                  ) : (
+                    <EmptyState icon="cricket" title={q ? 'No matches found' : 'No matches yet'}
+                      subtitle={q ? 'Try a different search' : 'Matches your teams play will show up here'}
+                      action={q ? undefined : { label: 'Start a match', onPress: () => navigation.navigate('StartMatch') }} />
+                  )
+              }
+            />
+          </Reanimated.View>
         </Reanimated.View>
       </GestureDetector>
-
-      {/* Floating Action Button for Quick Match */}
-      <AnimatedPulse style={[styles.fabContainer, { bottom: 24 + tabClear }]}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} 
-          style={styles.fab} 
-          activeOpacity={0.9}
-          onPress={() => navigation.navigate('StartMatch')}
-        >
-          <Icon name="plus" size={24} color={DS.onLime} />
-        </TouchableOpacity>
-      </AnimatedPulse>
     </View>
   );
 }
 
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.bg },
+  search: { marginHorizontal: space.lg, marginTop: space.sm },
+  list: { padding: space.md, paddingTop: space.xs, gap: space.sm },
 
-  /* Brand bar */
-  brandBar: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingTop: 48, paddingBottom: 12, paddingHorizontal: 16,
-    backgroundColor: 'transparent',
+  sectionHead: {
+    flexDirection: 'row', alignItems: 'center', gap: space.xs + 2,
+    paddingHorizontal: space.xs, paddingTop: space.sm,
   },
-  brandLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  brandTitle: {
-    fontSize: 16, fontWeight: '900', color: DS.textPrimary,
-    letterSpacing: 2,
-  },
-  profileIcon: {
-    width: 34, height: 34, borderRadius: 17,
-    backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.faint,
-    alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 2,
-  },
-
-  /* Search — the box itself is C.searchField; this is only where it sits. */
-  searchRow: { marginHorizontal: 16, marginTop: 8 },
-
-  /* List */
-  list: { padding: 12, paddingTop: 4, gap: 8 },
+  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
 
   /* Card */
   card: {
-    backgroundColor: DS.surface, borderRadius: 16,
-    borderWidth: 1, borderColor: DS.faint,
-    shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 6 }, elevation: 2,
+    backgroundColor: DS.surface, borderRadius: radius.lg,
+    borderWidth: 1, borderColor: DS.border, overflow: 'hidden',
   },
-  cardHeader: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 12, paddingTop: 10, paddingBottom: 2,
+  cardLive: { borderColor: DS.live, borderWidth: 1.5 },
+  cardMain: { paddingHorizontal: space.md, paddingVertical: space.sm + 2, gap: space.xs },
+  cardTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm, marginBottom: space.xxs },
+  sideRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 26 },
+  ov: { minWidth: 52, textAlign: 'right' },
+  result: { marginTop: space.xxs },
+  actions: {
+    flexDirection: 'row', gap: space.sm, paddingHorizontal: space.md, paddingBottom: space.md,
   },
-  formatText: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
-
-  
-  /* Live Drawer */
-  liveDrawer: {
-    backgroundColor: '#111827',
-    padding: 16,
-    marginHorizontal: 12,
-    marginBottom: 12,
-    borderRadius: 12,
-    overflow: 'hidden',
-  },
-  liveDrawerHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-  },
-  liveDrawerTitle: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#9ca3af',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  livePlayerText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#f9fafb',
-  },
-  ballCircle: {
-    width: 22, height: 22,
-    borderRadius: 11,
-    backgroundColor: '#374151',
-    alignItems: 'center', justifyContent: 'center',
-  },
-  ballCircleText: {
-    fontSize: 10,
-    fontWeight: '800',
-    color: '#d1d5db',
-  },
-  liveDrawerBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: DS.lime + '11',
-    paddingVertical: 10,
-    borderRadius: 8,
-    gap: 6,
-  },
-  liveDrawerBtnText: {
-    fontSize: 11,
-    fontWeight: '900',
-    color: DS.lime,
-    letterSpacing: 1,
-  },
-
-  /* New layout additions */
-  tossPlayBanner: {},
-  
-  // FAB
-  fabContainer: {
-    position: 'absolute',
-    bottom: 24,
-    right: 24,
-    zIndex: 999,
-  },
-  fab: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: DS.lime,
-    elevation: 8,
-    zIndex: 999,
-    shadowColor: DS.lime,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-  },
-
-  broadcastLayout: { paddingHorizontal: 16, paddingVertical: 12, gap: 16 },
-  teamRowBroadcast: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  teamLeftBroadcast: { flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 },
-  teamNameBroadcast: { fontSize: 18, fontWeight: '700', color: DS.textPrimary, flex: 1 },
-  scoreRightBroadcast: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
-  scoreMainBroadcast: { fontSize: 24, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
-  oversBroadcast: { fontSize: 13, fontWeight: '700', color: DS.textMuted },
-  teamSideVertical: { alignItems: 'center', flex: 1, gap: 6 },
-  teamNameVertical: { fontSize: 13, fontWeight: '700', color: DS.textPrimary, textAlign: 'center', minHeight: 17 },
-  teamScoreVertical: { fontSize: 20, fontWeight: '900', color: DS.textPrimary, textAlign: 'center', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
-  teamScoreOvers: { fontSize: 12, fontWeight: '700', color: DS.textMuted, letterSpacing: 0, fontVariant: ['tabular-nums'] },
-  vsVerticalBlock: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  vsTextVertical: { fontSize: 13, fontWeight: '900', color: DS.blueSoft, fontStyle: 'italic' },
-  
-  resultBanner: {
-    backgroundColor: DS.success + '14', paddingVertical: 4, paddingHorizontal: 10,
-    alignItems: 'center', marginHorizontal: 12, borderRadius: 6, marginBottom: 8,
-  },
-  resultBannerText: { fontSize: 13, fontWeight: '800', color: DS.success },
-
-  bottomStatsRow: { flexDirection: 'row', gap: 12, marginBottom: 24 },
-  statCard: {
-    flex: 1, borderRadius: 12, padding: 16,
-    justifyContent: 'space-between', minHeight: 120,
-  },
-  statCardSub: { fontSize: 11, fontWeight: '700', color: DS.textMuted },
-  statCardTitle: { fontSize: 16, fontWeight: '900', color: DS.textPrimary, marginTop: 2, marginBottom: 2 },
-  statCardValBlue: { fontSize: 14, fontWeight: '800', color: DS.blue },
-  statCardValGreen: { fontSize: 14, fontWeight: '800', color: DS.lime },
-
-  scoreBtnBlack: {
-    backgroundColor: '#000', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingHorizontal: 18, paddingVertical: 12, borderRadius: 8
-  },
-  
-  actionBlock: { flexShrink: 0 },
-
-  /* Teams */
-  teamsRow: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 16, paddingVertical: 14,
-  },
-  teamSide: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  teamSideRight: { justifyContent: 'flex-end' },
-  teamAvatarContainer: {
-    shadowOpacity: 0.5, shadowRadius: 8, shadowOffset: { width: 0, height: 0 }, elevation: 4,
-  },
-  teamAvatar: {
-    width: 30, height: 30, borderRadius: 15,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  teamAvatarText: { fontSize: 12, fontWeight: '900', color: DS.white },
-  teamInfo: { flex: 1, gap: 2 },
-  teamInfoRight: { flex: 1, gap: 2, alignItems: 'flex-end' },
-  teamName: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
-  teamScore: { fontSize: 18, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
-  vsBlock: { paddingHorizontal: 8 },
-  vsText: {
-    fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 1.5,
-  },
-
-  /* Details row */
-  detailsRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1,
-  },
-  detailChip: {
-    flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: DS.surfaceLow, borderRadius: 8,
-    borderWidth: 1, borderColor: DS.faint,
-    paddingHorizontal: 8, paddingVertical: 4,
-  },
-  detailChipText: { fontSize: 11, color: DS.textMuted },
-
-  /* Footer */
-  cardFooter: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 16, paddingBottom: 12, gap: 10,
-    borderTopWidth: 1, borderTopColor: DS.faint,
-    paddingTop: 12,
-  },
-  resultWrap: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  resultText: { flex: 1, fontSize: 12, fontWeight: '600', color: DS.lime },
-  scoreBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: DS.blueDeep, borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 9,
-  },
-  scoreBtnText: { fontSize: 13, fontWeight: '800', color: DS.white },
-  startBtn: { backgroundColor: DS.blueDeep },   // scheduled → solid-blue START
-
-  /* Promo card */
-  promoCard: {
-    backgroundColor: DS.surfaceHigh, borderRadius: 20,
-    shadowColor: DS.lime, shadowOpacity: 0.15, shadowRadius: 16, shadowOffset: { width: 0, height: 4 }, elevation: 5,
-    marginTop: 8, marginBottom: 24, overflow: 'hidden',
-  },
-  promoContent: {
-    flexDirection: 'row', alignItems: 'center', gap: 14,
-    padding: 16, paddingBottom: 10,
-  },
-  promoTextWrap: { flex: 1 },
-  promoTitle: {
-    fontSize: 13, fontWeight: '900', color: DS.textPrimary,
-    letterSpacing: 0.8, marginBottom: 3,
-  },
-  promoSub: { fontSize: 12, color: DS.textMuted },
-  // Primary "Action-Taker" CTA — solid blue = commit action per the color rule.
-  promoCta: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    backgroundColor: DS.blueDeep, marginHorizontal: 16, marginBottom: 16,
-    borderRadius: 12, paddingVertical: 12,
-  },
-  promoCtaText: { fontSize: 13, fontWeight: '800', color: DS.white },
-
-  /* Empty */
-  empty: { alignItems: 'center', paddingTop: 80, gap: 10 },
-  emptyCta: {
-    flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 10,
-    backgroundColor: DS.blueDeep, borderRadius: 12, paddingHorizontal: 20, paddingVertical: 13,
-  },
-  emptyCtaText: { color: DS.white, fontSize: 14, fontWeight: '800' },
-  emptyIconWrap: {
-    width: 80, height: 80, borderRadius: 40,
-    backgroundColor: DS.surfaceLow, borderWidth: 1, borderColor: DS.faint,
-    alignItems: 'center', justifyContent: 'center',
-    marginBottom: 4,
-  },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: DS.textVariant },
-  emptySub: { fontSize: 13, color: DS.textMuted },
 });
