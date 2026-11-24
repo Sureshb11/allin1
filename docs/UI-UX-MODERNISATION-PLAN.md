@@ -263,10 +263,12 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
   1.91:1. Wider images are now cropped slightly at the sides instead of showing as thin strips.
 - **Marketplace thumbnails, product photos, ground cards and ground covers** use `AppImage`. They used to flash
   blank, and a broken link showed nothing.
-- **Ball art:** only two of the eleven PNGs in `assets/ball/` are bundled, `ball_layer_green` (0.8 MB) and
-  `ring_layer_green` (0.6 MB). The ball draws at up to 260 pt, so these can't shrink in size, but lossy PNG
-  compression would cut them about 70%. That needs a tool this Mac doesn't have (pngquant or Pillow), and was not
-  done.
+- **Ball art:** only two of the eleven PNGs in `assets/ball/` are bundled. The ball draws at up to 260 pt, so the
+  pixel size stays; they were compressed with pngquant 3.0.3 instead, with dimensions and alpha unchanged:
+  - `ball_layer_green`: 824 KB → 228 KB, at quality 75–95;
+  - `ring_layer_green`: 622 KB → 271 KB, at quality 85–98.
+  Side-by-side crops of the seam, the soft edge and the glow showed no visible difference. The dock was checked in
+  the simulator. To redo it: `pngquant --quality=75-95 --speed 1 --strip`.
 - **Left:** avatars and logos. Small and already sized, they move to `Avatar` screen by screen.
 ---
 
