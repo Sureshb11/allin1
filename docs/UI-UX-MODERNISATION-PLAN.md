@@ -685,6 +685,28 @@ lines to 2,214.
   - On the live data "Open 9" became Open 1 · Upcoming 8.
 - **Checked in the simulator:** the list, including two cards now reading UPCOMING. Also, by the way, the Cricket
   tab's Matches list on the shared `MatchCard` (the My Matches follow-up), which renders correctly.
+
+**24 Nov 2026 — Teams** (`screens/TeamManagementScreen.js`, the Cricket tab → Teams):
+- **The role tag tells the truth.** Every card under My Teams said CAPTAIN, hard-coded on that tab. It now shows
+  OWNER, CAPTAIN or VICE-CAPTAIN from the team's owner and your own player row, and nothing for an ordinary member.
+- **Crests use the team's logo** through `Avatar`; they were always initials.
+- **Squad / Stats / Follow are `Button`s**, in sentence case. Follow carries its selected state.
+- **Each card reads as one sentence:** name, members, your role, record. The tilt-on-press is off under Reduce
+  Motion. The tabs are announced as tabs.
+- **Facepile:**
+  - one initial in a 30pt hex (two letters at the 11pt floor spilled out of a 28pt hex);
+  - faces overlap by 4pt, so C / VC / WK tags no longer cover each other;
+  - the badges don't scale with text size.
+- **Tokens:**
+  - losses bar in `DS.danger`;
+  - the two unused colour palettes removed;
+  - the search placeholder in `DS.textMuted` (was `DS.faint`, nearly invisible);
+  - nothing under 11pt;
+  - 1 hex left (a shadow).
+- **Data note:** every card shows 0 W · 0 L · 0 D, including teams with finished matches. The local
+  `GET /teams/categorized` sends a computed `record`, so the deployed API most likely predates it. Check after the
+  next deploy.
+- **Checked in the simulator:** My Teams (OWNER tags, the D-Vigo-S logo, the facepile tags) and Followed.
 ---
 
 ## 6. Screen by screen

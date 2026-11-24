@@ -31,6 +31,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetBackdrop, BottomSheetFooter } from '@gorhom/bottom-sheet';
 import { pickAndUploadImage } from '../utils/imageUpload';
 import { getCurrentUser } from '../utils/currentUser';
+import { Avatar, Button } from '../components/ui';
+import useReducedMotion from '../utils/useReducedMotion';
+import { space, type } from '../theme/tokens';
 import {
   DrawerHeader, SectionCard, TextField, TextArea, Toggle, ImagePickerField,
   PrimaryButton, StickyFooter, ValidationMessage, useCreateStyles, useDiscardGuard, SPACE,
@@ -70,7 +73,6 @@ const MiniRadarChart = ({ w, l, d, DS }) => {
   );
 };
 
-const AVATAR_COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f39c12', '#9b59b6', '#1abc9c', '#e67e22', '#e91e63'];
 
 const AnimatedPulse = ({ children, style }) => {
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -87,7 +89,8 @@ const AnimatedPulse = ({ children, style }) => {
   return <Animated.View style={[style, { transform: [{ scale: pulseAnim }] }]}>{children}</Animated.View>;
 };
 
-const Pressable3D = ({ children, style, onPress }) => {
+const Pressable3D = ({ children, style, onPress, accessibilityLabel }) => {
+  const reduceMotion = useReducedMotion();
   const rotateX = useSharedValue(0);
   const rotateY = useSharedValue(0);
   const scale = useSharedValue(1);
@@ -104,7 +107,10 @@ const Pressable3D = ({ children, style, onPress }) => {
   return (
     <Pressable
       onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       onPressIn={(e) => {
+        if (reduceMotion) return;   // no tilt under Reduce Motion
         const { locationX, locationY } = e.nativeEvent;
         // Map touch coords to tilt angles. Card is approx 350x150.
         const rx = (locationY - 75) / -5; 
@@ -263,6 +269,7 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
     facepile: t.facepile || [],
     squadSize: t.squadSize ?? (t.players ? t.players.length : 0),
     ownerId: t.ownerId,
+    logoUrl: t.logoUrl || null,
     // The real record (GET /teams/categorized sends it since the W/L/D fix);
     // these were hard-coded 0s, so every card read 0 / 0 / 0.
     matches: t.record?.matches ?? 0,
@@ -333,16 +340,20 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
   };
 
   // Single-accent: all avatars are the deep green (white initials read on both themes).
-  const getAvatarColor = () => '#0a5227';
+  const getAvatarColor = () => DS.limeDark;
 
-  const getRoleColor = (role) => {
-    switch ((role || '').toLowerCase()) {
-      case 'batsman':return '#3498db';
-      case 'bowler':return '#e74c3c';
-      case 'all-rounder':return DS.lime;
-      case 'wicket-keeper':return '#2ecc71';
-      default:return DS.textMuted;
-    }
+  // What YOU are on this team. Every card under My Teams said CAPTAIN,
+  // whatever your role: it was hard-coded on that tab. Owner first (the
+  // account that made it), then the captaincy marks on your own player row.
+  // An ordinary member gets no tag at all.
+  const myRole = (team) => {
+    const me = getCurrentUser()?.id;
+    if (!me) return null;
+    if (team.ownerId && team.ownerId === me) return 'Owner';
+    const mine = (team.playersList || []).find((p) => p.userId === me);
+    if (mine?.isCaptain) return 'Captain';
+    if (mine?.isViceCaptain) return 'Vice-captain';
+    return null;
   };
 
   const toggleFollow = async (team) => {
@@ -373,28 +384,29 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
   // markup into this render instead, where there is no component identity to
   // churn and nothing to thread.
   const honeycombPreview = ({ facepile = [], squadSize = 0 }) => {
-    const size = 28;
+    // 30, one initial: two letters at the 11pt floor spilled out of a 28pt hex.
+    const size = 30;
     if (!facepile.length) return null;
     const rest = Math.max(0, squadSize - facepile.length);
     return (
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {facepile.map((p, i) => (
-          <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -10, zIndex: 10 - i }}>
+          <View key={p.id} style={{ marginLeft: i === 0 ? 0 : -4, zIndex: 10 - i }}>
             <HexAvatar size={size} color={getAvatarColor(p.name)} style={{ borderWidth: 1, borderColor: DS.surface }}>
               {p.avatarUrl
                 ? <Image source={{ uri: p.avatarUrl }} style={{ width: size, height: size }} />
-                : <Text style={{ fontSize: 9, fontWeight: '700', color: '#fff' }}>{getInitials(p.name)}</Text>}
+                : <Text style={{ fontSize: type.micro.fontSize, fontWeight: '700', color: DS.white }} allowFontScaling={false}>{getInitials(p.name).slice(0, 1)}</Text>}
             </HexAvatar>
             {!!p.tag && (
               <View style={styles.pileTag}>
-                <Text style={styles.pileTagText}>{p.tag}</Text>
+                <Text style={styles.pileTagText} allowFontScaling={false}>{p.tag}</Text>
               </View>
             )}
           </View>
         ))}
         {rest > 0 && (
-          <View style={[styles.pileMore, { marginLeft: -10 }]}>
-            <Text style={styles.pileMoreText}>+{rest}</Text>
+          <View style={[styles.pileMore, { marginLeft: -4 }]}>
+            <Text style={styles.pileMoreText} allowFontScaling={false}>+{rest}</Text>
           </View>
         )}
       </View>
@@ -418,9 +430,12 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
     const draws = item.draws ?? 0;
     const isFollowed = followedIds.has(item.id);
     const mineTab = tab === 'mine';
+    const role = mineTab && !indiv ? myRole(item) : null;
     return (
       <Pressable3D
         style={styles.teamCard}
+        accessibilityLabel={[item.name, `${item.players} ${item.players === 1 ? 'member' : 'members'}`, role,
+          item.matches ? `${item.wins} won, ${losses} lost${draws ? `, ${draws} drawn` : ''}` : 'no matches yet'].filter(Boolean).join(', ')}
         // One team screen, whoever is looking. Tapping an opponent used to open
         // TeamInsights — a second, thinner stats screen (win rate, form, top
         // five batters and bowlers) while your own teams opened the full
@@ -429,15 +444,14 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
         // its Stats tab is a superset of everything TeamInsights drew.
         onPress={() => navigation.navigate('TeamProfile', { teamId: item.id })}>
         <View style={styles.teamCardTop}>
-          <HexAvatar size={40} color={getAvatarColor(item.name)} style={{ marginRight: 10 }}>
-            <Text style={styles.teamAvatarText}>{getInitials(item.name)}</Text>
-          </HexAvatar>
+          {/* The team's own crest when it has one; it was always initials. */}
+          <Avatar name={item.name} uri={item.logoUrl} size={40} shape="rounded" style={{ marginRight: space.md }} />
           <View style={styles.teamInfo}>
             <Text numberOfLines={1} style={styles.teamName}>{item.name}</Text>
             <Text style={styles.teamSubtitle}>
               <Text style={styles.memberCount}>{item.players} {item.players === 1 ? 'member' : 'members'}</Text>
             </Text>
-            {mineTab && <Text style={styles.roleTag}>CAPTAIN</Text>}
+            {!!role && <Text style={styles.roleTag}>{role.toUpperCase()}</Text>}
           </View>
           <View style={{ flex: 1, alignItems: 'flex-end', justifyContent: 'center' }}>
              {honeycombPreview({ facepile: item.facepile, squadSize: item.squadSize })}
@@ -467,31 +481,21 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
         {item.matches > 0 && (
           <View style={styles.winRateBar}>
             <View style={[styles.winRateFill, { width: `${(item.wins / item.matches) * 100}%`, backgroundColor: DS.success }]} />
-            <View style={[styles.winRateFill, { width: `${(losses / item.matches) * 100}%`, backgroundColor: '#ef4444' }]} />
+            <View style={[styles.winRateFill, { width: `${(losses / item.matches) * 100}%`, backgroundColor: DS.danger }]} />
             <View style={[styles.winRateFill, { width: `${(draws / item.matches) * 100}%`, backgroundColor: DS.textMuted }]} />
           </View>
         )}
         <View style={styles.actionRow}>
           {mineTab && !indiv ? (
-            <TouchableOpacity style={styles.actionChip}
-              onPress={() => navigation.navigate('TeamProfile', { teamId: item.id, initialTab: 'squad' })}>
-              <Icon name="account-group" size={14} color={DS.white} />
-              <Text style={styles.actionChipText}>SQUAD</Text>
-            </TouchableOpacity>
+            <Button label="Squad" icon="account-group" size="sm"
+              onPress={() => navigation.navigate('TeamProfile', { teamId: item.id, initialTab: 'squad' })} />
           ) : !mineTab ? (
-            <TouchableOpacity
-              style={[styles.actionChip, isFollowed && styles.actionChipActive]}
-              onPress={() => toggleFollow(item)}>
-              <Icon name={isFollowed ? 'heart' : 'heart-outline'} size={14} color={isFollowed ? DS.onLime : DS.bg} />
-              <Text style={[styles.actionChipText, isFollowed && { color: DS.onLime }]}>{isFollowed ? 'FOLLOWING' : 'FOLLOW'}</Text>
-            </TouchableOpacity>
+            <Button label={isFollowed ? 'Following' : 'Follow'} icon={isFollowed ? 'heart' : 'heart-outline'} size="sm"
+              variant={isFollowed ? 'primary' : 'secondary'} onPress={() => toggleFollow(item)}
+              accessibilityState={{ selected: isFollowed }} />
           ) : null}
-          <TouchableOpacity
-            style={styles.statsChip}
-            onPress={() => navigation.navigate('TeamProfile', { teamId: item.id, initialTab: 'form' })}>
-            <Icon name="chart-line" size={14} color={DS.textPrimary} />
-            <Text style={styles.statsChipText}>STATS</Text>
-          </TouchableOpacity>
+          <Button label="Stats" icon="chart-line" size="sm" variant="secondary"
+            onPress={() => navigation.navigate('TeamProfile', { teamId: item.id, initialTab: 'form' })} />
         </View>
       </Pressable3D>
     );
@@ -605,7 +609,7 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
               <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
                 style={C.searchFieldInput}
                 placeholder="Search teams..."
-                placeholderTextColor={DS.faint}
+                placeholderTextColor={DS.textMuted}
                 value={teamSearchQuery}
                 onChangeText={setTeamSearchQuery}
               />
@@ -621,6 +625,7 @@ const TeamManagementScreen = ({ navigation, route, inline, onFilterOverflow, ent
                 const on = tab === key;
                 return (
                   <TouchableOpacity key={key} style={[C.filterChip, on && C.filterChipActive]}
+                    accessibilityRole="tab" accessibilityState={{ selected: on }}
                                     onPress={() => handleSetTab(key)} activeOpacity={0.8}>
                     <Icon name={icon} size={13} color={on ? DS.lime : DS.textMuted} />
                     <Text style={[C.filterText, on && C.filterTextActive]}>{label}</Text>
@@ -784,7 +789,7 @@ const makeStyles = (DS) => StyleSheet.create({
     alignItems: 'center'
   },
   hubLabel: {
-    fontSize: 10,
+    fontSize: type.micro.fontSize,
     fontWeight: '700',
     color: DS.textMuted,
     letterSpacing: 2,
@@ -838,16 +843,18 @@ const makeStyles = (DS) => StyleSheet.create({
   // The C / VC / WK badge on a face, and the "+N" that closes the pile.
   pileTag: {
     position: 'absolute', bottom: -3, alignSelf: 'center',
-    paddingHorizontal: 3, borderRadius: 4,
+    // Faces overlap by 4, not 10, so an 11pt "VC" fits under its own face
+    // without covering the next one's tag.
+    paddingHorizontal: 2, borderRadius: 4,
     backgroundColor: DS.lime,
   },
-  pileTagText: { fontSize: 7, fontWeight: '900', color: DS.onLime, letterSpacing: 0.2 },
+  pileTagText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0 },
   pileMore: {
     width: 28, height: 28, borderRadius: 14,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.surface,
     alignItems: 'center', justifyContent: 'center',
   },
-  pileMoreText: { fontSize: 10, fontWeight: '800', color: DS.textVariant },
+  pileMoreText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textVariant },
   teamInfo: {
     flex: 1
   },
@@ -866,7 +873,7 @@ const makeStyles = (DS) => StyleSheet.create({
     fontWeight: '600'
   },
   roleTag: {
-    fontSize: 10,
+    fontSize: type.micro.fontSize,
     fontWeight: '800',
     color: DS.blueDeep,
     letterSpacing: 1.5,
