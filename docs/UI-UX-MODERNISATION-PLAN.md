@@ -617,6 +617,28 @@ lines to 2,214.
   - `ScoringScreen.endMatch` also runs once per match.
   - Matches finished before the deploy keep the duplicates they already sent.
 - **Checked in the simulator:** your 51 unread, in This week and Earlier. No row was tapped.
+
+**24 Nov 2026 — Chats and Chat** (`screens/ChatsScreen.js`, `screens/ChatScreen.js`):
+- **Already in place:** previews, unread badges, a skeleton and a failed state on the list. In a thread: day
+  separators, grouping by sender within 5 minutes, a real sending status (clock, tick, or failed with Retry), a jump
+  to the latest with a count, and a composer that stays above the keyboard.
+- **Chats list:**
+  - the standard `ScreenHeader` with "N unread" replaces the bespoke bar;
+  - times through the shared `fmtAgo()`;
+  - rows on `AppText`, each one sentence to screen readers;
+  - group heads announced as headers;
+  - unread badges don't scale with text size;
+  - 0 raw colours or sizes.
+- **Chat:**
+  - a light haptic on send, and a warning buzz if a message fails;
+  - each bubble is one screen-reader element ("Karthick B, 6:40 pm: Hlo. Not sent");
+  - poll options are radios or checkboxes with their checked state;
+  - Retry, the jump button, mentions and the poll's backdrop have labels (11 of 13 touchables, was 5);
+  - nothing under 11pt;
+  - the poll overlay uses `DS.overlay`.
+- **Not done:** swipe actions, read receipts and image messages. The chat API has no mute, archive, per-message read
+  state or attachments.
+- **Checked in the simulator:** the Chats list. No thread was opened, since opening one marks it read.
 ---
 
 ## 6. Screen by screen

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -7,10 +7,12 @@ import { useCurrentUser } from '../utils/currentUser';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import PlayerAvatar from '../components/PlayerAvatar';
 import { useDockLock } from '../components/AutoHideTabBar';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EmptyState from '../components/EmptyState';
-import { Skeleton } from '../components/ui';
+import { AppText, Skeleton } from '../components/ui';
+import ScreenHeader from '../components/ScreenHeader';
+import { radius, space } from '../theme/tokens';
+import { fmtAgo } from '../utils/format';
 // Rooms are grouped by where the conversation came from. ChatRoom.type carries
 // it: 'scout' for a Scout connection, 'team' for a squad room, 'tournament' for
 // a tournament entry. Anything else falls into Direct.
@@ -25,18 +27,6 @@ const GROUPS = [
   { key: 'direct', label: 'Direct', icon: 'message-outline' },
 ];
 
-const timeAgo = (iso) => {
-  if (!iso) return '';
-  const secs = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (secs < 90) return 'now';
-  if (secs < 3600) return `${Math.round(secs / 60)}m`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h`;
-  const days = Math.floor(secs / 86400);
-  if (days < 7) return `${days}d`;
-  if (days < 35) return `${Math.floor(days / 7)}w`;
-  return `${Math.floor(days / 30)}mo`;
-};
-
 export default function ChatsScreen({ navigation }) {
   // The dock stands down here: the chat list is its own screen with its own tabs,
   // opened from the header rather than from the dock.
@@ -50,7 +40,6 @@ export default function ChatsScreen({ navigation }) {
   const DS = useTheme().colors;
   // Measured, not the hardcoded 52 this header used to clear the status bar
   // with — see the same fix in ChatScreen.
-  const insets = useSafeAreaInsets();
   const styles = useThemedStyles(makeStyles);
   const me = useCurrentUser();
   const [rooms, setRooms] = useState([]);
@@ -104,10 +93,11 @@ export default function ChatsScreen({ navigation }) {
   const renderItem = ({ item }) => {
     if (item.kind === 'header') {
       return (
-        <View style={styles.groupHead}>
+        <View style={styles.groupHead} accessibilityRole="header"
+          accessibilityLabel={`${item.label}, ${item.count}${item.unread ? `, ${item.unread} unread` : ''}`}>
           <Icon name={item.icon} size={14} color={DS.textMuted} />
-          <Text style={styles.groupLabel}>{item.label}</Text>
-          <Text style={styles.groupCount}>{item.count}</Text>
+          <AppText variant="micro" tone="muted" upper>{item.label}</AppText>
+          <AppText variant="micro" tone="muted" tabular style={{ flex: 1 }}>{item.count}</AppText>
           {item.unread > 0 && <View style={styles.groupDot} />}
         </View>
       );
@@ -125,23 +115,25 @@ export default function ChatsScreen({ navigation }) {
       <TouchableOpacity
         style={styles.row}
         activeOpacity={0.85}
+        accessibilityRole="button"
+        accessibilityLabel={`${name}${unread ? `, ${unread} unread` : ''}. ${preview}. ${fmtAgo(r.lastActivityAt)}`}
         onPress={() => navigation.navigate('Chat', { chatId: r.id, chatName: name, chatType: r.type })}>
         <PlayerAvatar name={name || '?'} avatarUrl={other?.avatarUrl} size={44} />
         <View style={styles.rowMain}>
           <View style={styles.rowTop}>
-            <Text style={[styles.rowName, unread > 0 && styles.rowNameUnread]} numberOfLines={1}>{name}</Text>
-            <Text style={styles.rowTime}>{timeAgo(r.lastActivityAt)}</Text>
+            <AppText variant="subhead" weight={unread > 0 ? '800' : '600'} numberOfLines={1} style={{ flex: 1 }}>{name}</AppText>
+            <AppText variant="caption" tone={unread > 0 ? 'accent' : 'muted'} tabular>{fmtAgo(r.lastActivityAt)}</AppText>
           </View>
           {/* A Scout room is named after the listing, so when the row already
               shows the person, the room name is the context line. */}
           {other && r.name && r.name !== name
-            ? <Text style={styles.rowContext} numberOfLines={1}>{r.name}</Text>
+            ? <AppText variant="caption" tone="muted" numberOfLines={1}>{r.name}</AppText>
             : null}
-          <Text style={[styles.rowPreview, unread > 0 && styles.rowPreviewUnread]} numberOfLines={1}>{preview}</Text>
+          <AppText variant="footnote" tone={unread > 0 ? 'primary' : 'secondary'} weight={unread > 0 ? '600' : undefined} numberOfLines={1}>{preview}</AppText>
         </View>
         {unread > 0 && (
           <View style={styles.badge}>
-            <Text style={styles.badgeText}>{unread > 99 ? '99+' : unread}</Text>
+            <AppText variant="micro" weight="900" color={DS.onLime} allowFontScaling={false}>{unread > 99 ? '99+' : unread}</AppText>
           </View>
         )}
       </TouchableOpacity>
@@ -150,20 +142,8 @@ export default function ChatsScreen({ navigation }) {
 
   const totalUnread = rooms.reduce((n, r) => n + (r.unreadCount || 0), 0);
 
-  const header = (
-    // Drawn here, not by the navigator: this stack sets headerShown:false
-    // everywhere else and each screen supplies its own, so the default header
-    // would have been a light system bar sitting in a dark app.
-    <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
-        <Icon name="arrow-left" size={22} color={DS.textPrimary} />
-      </TouchableOpacity>
-      <Text style={styles.heroTitle}>Chats</Text>
-      {totalUnread > 0 && (
-        <View style={styles.heroBadge}><Text style={styles.heroBadgeText}>{totalUnread}</Text></View>
-      )}
-    </View>
-  );
+  // The standard header (was a bespoke bar with its own back button and badge).
+  const header = <ScreenHeader title="Chats" subtitle={totalUnread > 0 ? `${totalUnread} unread` : undefined} />;
 
   if (loading && !rooms.length) {
     return (
@@ -182,7 +162,7 @@ export default function ChatsScreen({ navigation }) {
       data={data}
       keyExtractor={(i) => i.id}
       renderItem={renderItem}
-      contentContainerStyle={[styles.list, { paddingBottom: 16 }]}
+      contentContainerStyle={[styles.list, { paddingBottom: space.lg }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
       ListEmptyComponent={
         loadError ? (
@@ -199,46 +179,14 @@ export default function ChatsScreen({ navigation }) {
 
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-  // Matches the other in-stack screens' own headers (see ChatScreen's hero).
-  hero: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 14, paddingHorizontal: 16,
-    borderBottomWidth: 1, borderBottomColor: DS.surfaceHigh,
-  },
-  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  heroTitle: { flex: 1, fontSize: 17, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.3 },
-  heroBadge: {
-    minWidth: 24, height: 24, borderRadius: 12, paddingHorizontal: 7,
-    backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
-  },
-  heroBadgeText: { fontSize: 12, fontWeight: '900', color: DS.onLime },
-  list: { paddingHorizontal: 14, paddingTop: 8 },
-
-  groupHead: {
-    flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingTop: 18, paddingBottom: 8,
-  },
-  groupLabel: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.9, textTransform: 'uppercase' },
-  groupCount: { flex: 1, fontSize: 11, fontWeight: '800', color: DS.textMuted },
-  groupDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: DS.lime },
-
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
+  list: { paddingHorizontal: space.lg, paddingTop: space.sm },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, paddingTop: space.lg + 2, paddingBottom: space.sm },
+  groupDot: { width: 7, height: 7, borderRadius: radius.full, backgroundColor: DS.lime },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md - 1, minHeight: 64 },
   rowMain: { flex: 1, minWidth: 0, gap: 2 },
-  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rowName: { flex: 1, fontSize: 15, fontWeight: '600', color: DS.textPrimary },
-  rowNameUnread: { fontWeight: '800' },
-  rowTime: { fontSize: 11, fontWeight: '700', color: DS.textMuted },
-  rowContext: { fontSize: 11, color: DS.textMuted, fontWeight: '600' },
-  rowPreview: { fontSize: 13, color: DS.textVariant },
-  rowPreviewUnread: { color: DS.textPrimary, fontWeight: '600' },
-
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   badge: {
-    minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6,
+    minWidth: 22, height: 22, borderRadius: radius.full, paddingHorizontal: space.xs + 2,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
   },
-  badgeText: { fontSize: 11, fontWeight: '900', color: DS.onLime },
-
-  empty: { alignItems: 'center', paddingTop: 90, paddingHorizontal: 32 },
-  emptyText: { fontSize: 16, fontWeight: '700', color: DS.textVariant, marginTop: 12 },
-  emptySub: { fontSize: 13, color: DS.textMuted, marginTop: 4, textAlign: 'center' },
 });

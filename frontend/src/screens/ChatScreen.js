@@ -14,6 +14,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import EmptyState from '../components/EmptyState';
 import { fmtDate, fmtTime } from '../utils/format';
+import { haptic } from '../utils/haptics';
+import { type } from '../theme/tokens';
 const POLL_MS = 3000;
 // Two messages from the same person inside this window read as one turn in the
 // conversation, so only the first carries an avatar and a name.
@@ -80,7 +82,9 @@ function PollBody({ item, mine, onVote, styles, DS }) {
         // and "3 votes" underneath is what carries the turnout.
         const pct = total ? Math.round((count / total) * 100) : 0;
         return (
-          <TouchableOpacity key={i} activeOpacity={0.8} onPress={() => onVote(item, i)} style={styles.pollOpt}>
+          <TouchableOpacity key={i} activeOpacity={0.8} onPress={() => onVote(item, i)} style={styles.pollOpt}
+            accessibilityRole={item.poll?.multi ? 'checkbox' : 'radio'} accessibilityState={{ checked: picked }}
+            accessibilityLabel={`${opt}, ${pct} percent`}>
             <View style={[styles.pollFill, { width: `${pct}%` }, picked && styles.pollFillOn,
               count === leader && count > 0 && styles.pollFillLead]} />
             <View style={styles.pollOptRow}>
@@ -166,7 +170,13 @@ function ChatBubble({ item, mine, showMeta, onRetry, onVote, members, styles, DS
         ? <PlayerAvatar name={getSenderName(item, false)} avatarUrl={item.sender?.avatarUrl} size={28} />
         : <View style={{ width: 28 }} />)}
 
-      <View style={[
+      <View
+        // One element for a screen reader: who, when, what, and whether it
+        // landed. A poll stays open so its options can be reached.
+        accessible={item.kind !== 'poll'}
+        accessibilityLabel={item.kind === 'poll' ? undefined
+          : `${getSenderName(item, mine)}, ${getTime(item)}: ${item.text}${pending ? '. Sending' : failed ? '. Not sent' : ''}`}
+        style={[
         styles.bubble,
         mine ? styles.bubbleMine : styles.bubbleOther,
         failed && styles.bubbleFailed,
@@ -193,7 +203,8 @@ function ChatBubble({ item, mine, showMeta, onRetry, onVote, members, styles, DS
       </View>
 
       {failed && (
-        <TouchableOpacity style={styles.retryBtn} onPress={() => onRetry(item)} hitSlop={8}>
+        <TouchableOpacity style={styles.retryBtn} onPress={() => onRetry(item)} hitSlop={8}
+          accessibilityRole="button" accessibilityLabel="Retry sending this message">
           <Icon name="refresh" size={15} color={DS.coral} />
           <Text style={styles.retryText}>Retry</Text>
         </TouchableOpacity>
@@ -305,6 +316,7 @@ const ChatScreen = ({ route, navigation }) => {
         ? { ...res.data, id: res.data?.id || m.id, status: 'sent' }
         : { ...m, status: 'failed' };
     }));
+    if (!res.success) haptic.warn();   // it didn't send — the bubble now offers Retry
     if (res.success && res.data?.createdAt) lastTimestampRef.current = res.data.createdAt;
   };
 
@@ -422,6 +434,7 @@ const ChatScreen = ({ route, navigation }) => {
       createdAt: new Date().toISOString(),
       status: 'pending',
     };
+    haptic.tick();   // the tap landed; the bubble appears at once
     setMessages((prev) => [...prev, draft]);
     setNewMessage('');
     setMentionQuery(null);
@@ -541,7 +554,8 @@ const ChatScreen = ({ route, navigation }) => {
 
         {/* Jump back down, with a count of what arrived while you were reading up. */}
         {!atBottom && (
-          <TouchableOpacity style={styles.jumpBtn} onPress={() => scrollToEnd(true)} activeOpacity={0.85}>
+          <TouchableOpacity style={styles.jumpBtn} onPress={() => scrollToEnd(true)} activeOpacity={0.85}
+            accessibilityRole="button" accessibilityLabel={unseen ? `${unseen} new messages. Jump to latest` : 'Jump to latest'}>
             <Icon name="chevron-down" size={18} color={DS.onLime} />
             {unseen > 0 && <Text style={styles.jumpCount}>{unseen > 99 ? '99+' : unseen}</Text>}
           </TouchableOpacity>
@@ -555,6 +569,7 @@ const ChatScreen = ({ route, navigation }) => {
       {pollOpen && (
         <View style={styles.pollSheetWrap}>
           <TouchableOpacity style={StyleSheet.absoluteFill} activeOpacity={1}
+            accessibilityRole="button" accessibilityLabel="Close the poll"
             onPress={() => { setPollOpen(false); resetPoll(); }} />
           <View style={styles.pollSheet}>
             <View style={styles.pollSheetHead}>
@@ -599,7 +614,8 @@ const ChatScreen = ({ route, navigation }) => {
               </TouchableOpacity>
             )}
 
-            <TouchableOpacity style={styles.pollMultiRow} onPress={() => setPollMulti((v) => !v)} activeOpacity={0.8}>
+            <TouchableOpacity style={styles.pollMultiRow} onPress={() => setPollMulti((v) => !v)} activeOpacity={0.8}
+              accessibilityRole="checkbox" accessibilityState={{ checked: pollMulti }}>
               <Icon name={pollMulti ? 'checkbox-marked' : 'checkbox-blank-outline'} size={19}
                 color={pollMulti ? DS.lime : DS.textMuted} />
               <Text style={styles.pollMultiTxt}>Allow more than one answer</Text>
@@ -623,6 +639,7 @@ const ChatScreen = ({ route, navigation }) => {
         <View style={styles.mentionBar}>
           {mentionMatches.map((m) => (
             <TouchableOpacity key={m.userId} style={styles.mentionRow} activeOpacity={0.8}
+              accessibilityRole="button" accessibilityLabel={`Mention ${m.name}`}
               onPress={() => insertMention(m.name)}>
               <PlayerAvatar name={m.name} avatarUrl={m.avatarUrl} size={26} />
               <Text style={styles.mentionName} numberOfLines={1}>{m.name}</Text>
@@ -677,7 +694,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   // ── Poll, in the thread ──
   pollHead: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
-  pollKicker: { fontSize: 10, fontWeight: '800', letterSpacing: 0.6, color: DS.lime, textTransform: 'uppercase' },
+  pollKicker: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 0.6, color: DS.lime, textTransform: 'uppercase' },
   pollKickerMine: { color: DS.onLime, opacity: 0.85 },
   pollQuestion: { fontSize: 15, fontWeight: '700', color: DS.textPrimary, marginBottom: 2 },
   pollOpt: {
@@ -698,7 +715,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   // ── Poll composer ──
   pollBtn: { paddingHorizontal: 6, paddingVertical: 8 },
-  pollSheetWrap: { ...StyleSheet.absoluteFillObject, backgroundColor: '#000000aa', justifyContent: 'flex-end', zIndex: 20 },
+  pollSheetWrap: { ...StyleSheet.absoluteFillObject, backgroundColor: DS.overlay, justifyContent: 'flex-end', zIndex: 20 },
   pollSheet: {
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: 20, borderTopRightRadius: 20,
     padding: 18, paddingBottom: 26, gap: 10,
@@ -758,7 +775,7 @@ const makeStyles = (DS) => StyleSheet.create({
   msgText: { fontSize: 15, color: DS.textPrimary, lineHeight: 22 },
   msgTextMine: { color: DS.onLime },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 },
-  msgTime: { fontSize: 10, color: DS.textMuted },
+  msgTime: { fontSize: type.micro.fontSize, color: DS.textMuted },
   // Was a hardcoded rgba() tuned for the dark theme — invisible in light mode.
   msgTimeMine: { color: DS.onLime, opacity: 0.6 },
 
