@@ -16,6 +16,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import React, { useState, useEffect, useCallback, useLayoutEffect, useRef } from 'react';
+import { liveFirst } from '../utils/liveFirst';
 import {
   View, Text, StyleSheet, ScrollView, Image, TextInput, TouchableOpacity,
   ActivityIndicator, Modal, Dimensions, Alert, Switch, Animated, Linking, RefreshControl } from 'react-native';
@@ -1004,8 +1005,10 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
 const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
   if (matches.length === 0) return <Text style={styles.emptyTxt}>No matches yet.</Text>;
 
+  // Live first, then today's (utils/liveFirst). Groups take the order of their
+  // first match, so a tournament with a live game comes to the top too.
   const grouped = {};
-  for (const m of matches) {
+  for (const m of liveFirst(matches)) {
     const t = m.tournamentName || 'OTHER MATCHES';
     if (!grouped[t]) grouped[t] = [];
     grouped[t].push(m);

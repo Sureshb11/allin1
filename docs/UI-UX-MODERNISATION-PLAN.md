@@ -154,8 +154,21 @@ Rough size: about a week. Primitives come with before/after screenshots of one a
 - **Kept on purpose:** the in-screen "+" on Teams, Tournaments and Pavilion. Each adds to the list you're looking at.
 - **Fixed in passing:** Start Match built its "In 1 hr / Today 6 PM" slots once at app load, so they went stale.
   They are now built each time the screen opens.
-- **Next slices:** live first, lists (skeletons, FlatList), filters, forms, feedback, text that fits, images,
-  accessibility.
+- **Next slices:** lists (skeletons, FlatList), filters, forms, feedback, text that fits, images, accessibility.
+
+**Status, 24 Nov 2026 — Phase 1, slice 2: live first (done).**
+- `utils/liveFirst.js` is the one match order. Live (and break) matches come first, then today's scheduled ones,
+  soonest first. The rest keep the server's order: the sort is stable.
+- **Used in:**
+  - the feed's "From Your Circle" rail;
+  - My Matches;
+  - the Cricket tab's Matches list;
+  - a team's Matches tab, where a tournament with a live game also moves to the top.
+- **Match cards** (`MatchCard`, shared by My Matches and the Cricket tab) now use `StatusPill`. A completed match
+  whose result says "abandoned" shows ABANDONED rather than FINAL.
+- **Not changed:** tournament fixtures stay in round order, because the round is the point of that list.
+- **Data note:** there are 8 matches still marked live from July–August. They were started and never finished,
+  and they now sit at the top of "All". To clear them, finish or abandon them; there is no auto-close.
 ---
 
 ## 6. Screen by screen

@@ -16,6 +16,7 @@ import { SPORTS, getDashboard } from '../sports/dashboard';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
 import { MatchCard, FILTERS, FILTER_STATUS_MAP, MatchSkeleton } from './MyMatchesScreen';
+import { liveFirst } from '../utils/liveFirst';
 import EmptyState from '../components/EmptyState';
 import TeamManagementScreen from './TeamManagementScreen';
 import TournamentsScreen from './TournamentsScreen';
@@ -224,7 +225,8 @@ export default function HomeScreen({ navigation }) {
 
   const filteredMatches = useMemo(() => {
     const mappedStatus = FILTER_STATUS_MAP[status];
-    return liveMatches
+    // Live first, then today's — the app-wide match order (utils/liveFirst).
+    return liveFirst(liveMatches)
       .filter(m => mappedStatus === 'all' || (m.status || '') === mappedStatus)
       .filter(m => {
         const q = query.trim().toLowerCase();

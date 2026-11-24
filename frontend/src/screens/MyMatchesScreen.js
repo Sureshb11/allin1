@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState, useLayoutEffect, useRef, useCallback } from 'react';
 import { liveFirst } from '../utils/liveFirst';
+import { StatusPill } from '../components/ui';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import {
@@ -41,11 +42,6 @@ export const splitScore = (score, overs) => {
   return { main: m[1].trim(), ov: `(${overs ? `${m[2]}/${overs}` : m[2]})` };
 };
 
-const makeStatusMeta = (DS) => ({
-  live:      { color: DS.live,      bg: DS.live + '20',  label: 'LIVE', glow: DS.live },
-  completed: { color: DS.success,   bg: DS.success + '1A', label: 'FINAL', glow: DS.success },
-  scheduled: { color: DS.blue,      bg: DS.blue + '1A', label: 'UPCOMING', glow: DS.blue },
-});
 
 // Module scope, not inside the skeleton's render body. Declared there it was a
 // new component type every render, so React remounted every bar instead of
@@ -142,8 +138,6 @@ export const sideName = (m, n) => (
 export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
-  const STATUS_META = makeStatusMeta(DS);
-  const meta = STATUS_META[m.status] || STATUS_META.scheduled;
   // Once handed over you're no longer the scorer: drop the Resume/Transfer row
   // straight away rather than leaving buttons that would now be refused.
   const [handedOver, setHandedOver] = useState(false);
@@ -158,16 +152,9 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
   const t2Color = getTeamColor();
 
   
-  const pulse = useRef(new Animated.Value(1)).current;
   const breathing = useSharedValue(0.2);
   useEffect(() => {
     if (m.status === 'live') {
-      Animated.loop(
-        Animated.sequence([
-          Animated.timing(pulse, { toValue: 0.4, duration: 800, useNativeDriver: true }),
-          Animated.timing(pulse, { toValue: 1, duration: 800, useNativeDriver: true })
-        ])
-      ).start();
       breathing.value = withRepeat(
         withTiming(0.8, { duration: 1500, easing: Easing.inOut(Easing.ease) }),
         -1,
@@ -195,10 +182,8 @@ export function MatchCard({ m, onPress, onStart, onResume, isScorer }) {
       {({ pressed }) => (
         <Reanimated.View style={[styles.card, m.status === 'live' ? breathingStyle : {}, { transform: [{ scale: pressed ? 0.97 : 1 }] }]}>
           <View style={styles.cardHeader}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-              {m.status === 'live' && <Animated.View style={[styles.liveDot, { opacity: pulse }]} />}
-              <Text style={[styles.statusText, { color: meta.color }]}>{meta.label}</Text>
-            </View>
+            {/* An abandoned match is stored as completed with "abandoned" in its result. */}
+            <StatusPill size="sm" status={m.status === 'completed' && /abandon/i.test(m.result || '') ? 'abandoned' : (m.status || 'scheduled')} />
             <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
               {m.date || m.createdAt ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 2 }}>
@@ -611,10 +596,6 @@ const makeStyles = (DS) => StyleSheet.create({
   cardHeader: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 12, paddingTop: 10, paddingBottom: 2,
-  },
-  statusText: { fontSize: 11, fontWeight: '900', letterSpacing: 1.2, textTransform: 'uppercase' },
-  liveDot: {
-    width: 8, height: 8, borderRadius: 4, backgroundColor: DS.live,
   },
   formatText: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
 

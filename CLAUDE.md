@@ -179,6 +179,8 @@ new columns, or the deployed API 500s until it lands.
   Team → `TeamManagement` with `{ create: Date.now() }`, the rest push their screens on the current tab.
   - A new "create X" goes in that sheet, not into a header "+" or a screen-level floating button.
   - An in-screen "+" that adds to the list you're looking at (Teams, Tournaments) is fine.
+- **Live first.** Any list of matches goes through `liveFirst()` (`src/utils/liveFirst.js`): live, then today's,
+  then the rest in server order. Show the state with `StatusPill`.
 - Secondary features (Marketplace, News, Ground Booking, Quiz, Video Analysis, Coaching, Umpires,
   Premium) are reached from the **Explore** sheet — the grid button in `AppHeader`, defined in
   `src/components/ExploreMenu.js` (`EXPLORE_SECTIONS`). A new screen that isn't a tab, a section or
