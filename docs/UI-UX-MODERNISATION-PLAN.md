@@ -486,6 +486,24 @@ lines to 2,214.
 - **Checked in the simulator:** the hero with the new actions, Performance and Settings, scrolled to the end above
   the dock.
 - **Not tapped:** the cover and avatar camera buttons, which write to the live account, and Log out.
+
+**24 Nov 2026 — Edit profile** (`screens/EditPlayerProfileScreen.js`):
+- **Already in place:** `FormScreen` (scrolls, keeps the field above the keyboard, pins Save) and the unsaved-changes
+  guard.
+- **Every input is a `TextField`:** label, accent border on focus, 48pt tall, read by screen readers. Email and phone
+  have the right keyboard and autofill types.
+- **Grouped:** About you · How you play · Where you play · Bio. Email and phone are full width: side by side, an
+  email address didn't fit.
+- **Errors go under the field.** A missing name or role shows under it, the form scrolls to it and a warning haptic
+  plays; it used to be an "Almost there" toast. Every sport now needs a name, not just cricket.
+- **A failed load can't wipe the profile.** The form used to open blank after a failed load, and Save then wrote
+  blanks over the real profile. Now it shows a skeleton while loading, and "Couldn't load your profile" with Try
+  again if the load fails.
+- **Photo:** an `Avatar` with a labelled button ("Change profile photo") and a note that a new photo saves at once.
+  City suggestions are `ListRow`s; other sports' roles are `Chip`s.
+- **ux:audit:** 0 raw sizes (was 8), labels on all tappables.
+- **Checked in the simulator:** opened with the real values, scrolled to the end, left without saving. Not checked:
+  the keyboard (the simulator had the hardware keyboard on) and a real save.
 ---
 
 ## 6. Screen by screen
