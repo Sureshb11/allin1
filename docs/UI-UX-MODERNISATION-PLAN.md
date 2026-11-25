@@ -1084,6 +1084,24 @@ Video Analysis):
 - **Checked in the simulator:** Explore → Scorer board shows the failed state with Try again. The live API answers
   404 for `/scorers/leaderboard` even signed out, so the route (commit 5e46ad7) isn't deployed yet. Rows weren't
   seen.
+
+**25 Nov 2026 — News** (`screens/NewsFeedScreen.js`, Explore → News):
+- **Bug: no story could be read.** The body was fetched and never shown, and nothing was tappable. Cards showed a
+  snippet that always ended in "…", even when the text was shorter.
+  - Tapping a card now opens the full story in place, and tapping again closes it.
+  - The animation is skipped under Reduce Motion, and the chevron shows open or closed.
+  - Screen readers hear the state ("expanded") and a hint.
+  - "…" appears only when the summary really is cut.
+- **Sport-aware:** the title said "Cricket News" on every sport. It now reads "Football news" and so on, and so
+  does the empty copy.
+- **Primitives and tokens:**
+  - the category pills used raw hex (`#c4b5fd`, `#7dd3fc`) at 10pt with dark text on bright fills. They are now
+    one tinted pill at micro size;
+  - the 9pt author initial is now `Avatar`;
+  - times use `fmtAgo`, and reading time counts words properly.
+- **No hero image:** stories have no image field, so the plan's "fixed image ratio" doesn't apply yet.
+- **Checked in the simulator:** Explore → News shows "Cricket news · 8 stories". Tapping the first story opens its
+  full text, with the chevron flipped.
 ---
 
 ## 6. Screen by screen
