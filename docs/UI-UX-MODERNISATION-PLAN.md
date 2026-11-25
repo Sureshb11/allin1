@@ -1417,7 +1417,16 @@ Video Analysis):
     security, please sign in again."
 - **Checked in the simulator:** the test device, whose sign-in had expired, relaunched straight onto Login with the
   toast. Both bundles build.
-- **Still open:** a refresh token so active users aren't signed out every 7 days. That's a backend change.
+- **Sliding session (same day), so active users stay signed in:**
+  - backend `POST /auth/refresh` (`routes/auth.js`, behind `authMiddleware`) re-reads the user and returns a fresh
+    7-day token;
+  - the app's `legendsApi.refreshSession()` calls it on launch and on return to the foreground when the token is
+    over a day old (read from its `iat`);
+  - so anyone who opens the app at least weekly is never signed out, and a week away still means signing in again.
+  - No migration is needed.
+  - Tested against the local API: a 3-day-old token returns 200 and a new 7-day token for the same user; an expired
+    token, a deleted user and no token all return 401. `npm test` is 123/123.
+  - **Needs the backend deploy.** Until then the app's refresh gets a 404 and quietly keeps the current token.
 
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 

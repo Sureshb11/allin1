@@ -1,5 +1,5 @@
 import React, {useState, useEffect} from 'react';
-import {StatusBar, Linking, Text as RNText, TextInput as RNTextInput} from 'react-native';
+import {StatusBar, Linking, AppState, Text as RNText, TextInput as RNTextInput} from 'react-native';
 import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
@@ -78,7 +78,7 @@ const Root = () => {
       setReady(true);
       // Returning user: hand this device's FCM token to the backend so match
       // and award pushes reach it. Fire-and-forget — never blocks start-up.
-      if (token) registerForPush();
+      if (token) { registerForPush(); legendsApi.refreshSession(); }
     });
     // Hydrate the polymorphic sport rules from the DB (SportConfiguration).
     // Fire-and-forget: bundled config is the fallback if this fails or the
@@ -86,6 +86,12 @@ const Root = () => {
     legendsApi.getSportConfigs().then((res) => {
       if (res.success) applyServerConfigs(res.data);
     }).catch(() => {});
+  }, []);
+
+  // Sliding session: back in the foreground → refresh a day-old sign-in.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (st) => { if (st === 'active') legendsApi.refreshSession(); });
+    return () => sub.remove();
   }, []);
 
   // Expired sign-in → the same clean-up as Log out, then Login with a note.

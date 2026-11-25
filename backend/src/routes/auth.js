@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { publicUser } from '../lib/publicUser.js';
-import { signToken } from '../lib/auth.js';
+import { signToken, authMiddleware } from '../lib/auth.js';
 
 const router = Router();
 
@@ -121,6 +121,27 @@ router.post('/verify-otp', async (req, res) => {
     });
   } catch (e) {
     res.status(400).json({ error: e.message });
+  }
+});
+
+// Sliding session. Sign-ins last 7 days; an app that's in use calls this with
+// its still-valid token (on launch / return to foreground, at most daily) and
+// gets a fresh 7-day one, so active people are never signed out. An expired
+// token can't refresh — after a week away you sign in again. The user is
+// re-read, so a deleted account can't refresh and a changed admin flag lands.
+router.post('/refresh', authMiddleware, async (req, res) => {
+  try {
+    const user = await prisma.user.findUnique({
+      where: { id: req.user.sub },
+      select: { id: true, email: true, phone: true, isAdmin: true },
+    });
+    if (!user) return res.status(401).json({ error: 'Account not found' });
+    const claims = { sub: user.id, isAdmin: user.isAdmin };
+    if (req.user.phone || user.phone) claims.phone = req.user.phone || user.phone;
+    else if (user.email) claims.email = user.email;
+    res.json({ token: signToken(claims) });
+  } catch (e) {
+    res.status(500).json({ error: 'Could not refresh the session' });
   }
 });
 

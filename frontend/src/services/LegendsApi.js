@@ -86,6 +86,36 @@ class LegendsApi {
     await this.setToken(null);
   }
 
+  // Seconds since the saved token was issued (its JWT `iat`), or null.
+  _tokenAge() {
+    try {
+      const part = String(this.token || '').split('.')[1];
+      if (!part) return null;
+      const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+      const padded = b64 + '==='.slice((b64.length + 3) % 4);
+      const json = typeof global.atob === 'function' ? global.atob(padded) : global.Buffer?.from(padded, 'base64').toString('utf8');
+      const iat = JSON.parse(json)?.iat;
+      return iat ? Date.now() / 1000 - iat : null;
+    } catch { return null; }
+  }
+
+  // Sliding session (POST /auth/refresh): swap a token over a day old for a
+  // fresh 7-day one, so anyone who opens the app weekly stays signed in. Called
+  // on launch and on return to the foreground. Quiet on failure: an older API
+  // without the route (404) or no signal just leaves the current token; an
+  // expired one gets the 401 → signed-out path in request().
+  async refreshSession() {
+    if (!this.token || this._refreshing) return;
+    const age = this._tokenAge();
+    if (age != null && age < 24 * 3600) return;
+    this._refreshing = true;
+    try {
+      const json = await this.request('/auth/refresh', { method: 'POST', retries: 0 });
+      if (json?.token) await this.setToken(json.token);
+    } catch { /* keep the current token */ }
+    finally { this._refreshing = false; }
+  }
+
   // Internal fetch helper with 15s timeout + 1 auto-retry on network error
   async request(path, { method = 'GET', headers = {}, body, retries = 1 } = {}) {
     const url = `${this.baseURL}${path}`;
@@ -114,7 +144,8 @@ class LegendsApi {
         if (!res.ok) {
           // A 401 to a request that carried our token means the session is over
           // (expired or revoked). Not for /auth/* — a wrong OTP is also a 401.
-          if (res.status === 401 && finalHeaders.Authorization && !path.startsWith('/auth/')
+          if (res.status === 401 && finalHeaders.Authorization
+              && (!path.startsWith('/auth/') || path === '/auth/refresh')
               && !this._expiring && this._onSessionExpired) {
             this._expiring = true;
             Promise.resolve().then(() => this._onSessionExpired());
