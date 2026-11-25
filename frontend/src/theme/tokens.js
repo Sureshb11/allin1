@@ -131,3 +131,17 @@ export const motion = {
 
 // ── Layering ──────────────────────────────────────────────────────────────────
 export const layer = { base: 0, raised: 10, sticky: 20, dock: 30, sheet: 40, toast: 50 };
+
+// Colours that are the same in every theme ON PURPOSE — not palette colours.
+// Shadows are black whatever the theme; text and scrims that sit on a photo or
+// on a saturated hero card are white / black for the photo's sake, not the
+// theme's. Naming them here keeps raw hex out of screens and says why.
+// (Anything that SHOULD follow the theme belongs in ThemeContext's palettes.)
+export const fixed = {
+  shadow: '#000000',
+  white: '#ffffff',
+  black: '#000000',
+  whatsapp: '#25D366',                                   // WhatsApp share buttons, by their brand
+  whiteA: (a) => `rgba(255,255,255,${a})`,               // white at an alpha (text / hairlines on photos)
+  blackA: (a) => `rgba(0,0,0,${a})`,                     // scrims and shades over photos
+};

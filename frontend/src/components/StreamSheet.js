@@ -16,7 +16,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { showToast } from './Toast';
 import legendsApi from '../services/LegendsApi';
 import { overlayLink, streamKind, STREAM_ICON, STREAM_NAME } from '../utils/streamLinks';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
   const DS = useTheme().colors;
@@ -72,7 +72,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
               {/* The phone itself as camera + encoder, score burned in. */}
               <TouchableOpacity style={s.goLive} accessibilityRole="button"
                 onPress={() => { onClose?.(); navigation.navigate('GoLive', { matchId }); }}>
-                <View style={s.goLiveIcon}><Icon name="video-wireless-outline" size={22} color="#fff" /></View>
+                <View style={s.goLiveIcon}><Icon name="video-wireless-outline" size={22} color={fixed.white} /></View>
                 <View style={{ flex: 1 }}>
                   <Text style={s.goLiveTitle}>Go live from this phone</Text>
                   <Text style={s.goLiveSub}>One tap — fans watch in the app, with the score on the video</Text>
@@ -135,7 +135,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: fixed.blackA(0.55) },
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34, maxHeight: '90%' },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.border, marginBottom: 14 },
   title: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
@@ -143,7 +143,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 14, borderRadius: radiusScale.lg,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
   },
-  goLiveIcon: { width: 42, height: 42, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff4d4d' },
+  goLiveIcon: { width: 42, height: 42, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.live },
   goLiveTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
   goLiveSub: { fontSize: typeScale.caption.fontSize, color: DS.textSecondary, marginTop: 2 },
   sub: { fontSize: typeScale.footnote.fontSize, color: DS.textSecondary, marginTop: 6, lineHeight: 18 },

@@ -31,7 +31,7 @@ import BrandLogo from '../components/BrandLogo';
 import useReducedMotion from '../utils/useReducedMotion';
 import useScreenReader from '../utils/useScreenReader';
 import { AppText } from '../components/ui';
-import { radius, space, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { radius, space, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const { width: SW } = Dimensions.get('window');
@@ -698,7 +698,7 @@ export default function SportPickerScreen({ navigation }) {
           <Svg width={320} height={68} viewBox="0 0 320 68">
             <Defs>
               <LinearGradient id="arenaType" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0" stopColor={isDark ? mixHex(moodColor, '#ffffff', 0.55) : mixHex(moodInk, '#ffffff', 0.18)} />
+                <Stop offset="0" stopColor={isDark ? mixHex(moodColor, fixed.white, 0.55) : mixHex(moodInk, fixed.white, 0.18)} />
                 <Stop offset="1" stopColor={moodInk} />
               </LinearGradient>
             </Defs>
@@ -768,7 +768,7 @@ export default function SportPickerScreen({ navigation }) {
           <Defs>
             <RadialGradient id="vignette" cx="50%" cy="42%" r="72%">
               <Stop offset="0.5" stopColor={A.navy0} stopOpacity={0} />
-              <Stop offset="1" stopColor={isDark ? '#000000' : A.ink} stopOpacity={isDark ? 0.38 : 0.07} />
+              <Stop offset="1" stopColor={isDark ? fixed.black : A.ink} stopOpacity={isDark ? 0.38 : 0.07} />
             </RadialGradient>
           </Defs>
           <Rect x="0" y="0" width={dim.w} height={dim.h} fill="url(#vignette)" />
@@ -938,7 +938,7 @@ const makeS = (A) => StyleSheet.create({
     shadowColor: A.blueDeep, shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35, shadowRadius: 14, elevation: 8
   },
-  startSolidTxt: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: '#ffffff', letterSpacing: 3 },
+  startSolidTxt: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: fixed.white, letterSpacing: 3 },
   // Not-yet-shipped sport: a quiet outlined slab instead of the loud solid CTA,
   // so it reads as unavailable at a glance rather than as a broken button.
   startSoon: {

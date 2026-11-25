@@ -1,6 +1,6 @@
 import React, { useLayoutEffect, useState, useRef, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StatusBar, useWindowDimensions, ScrollView, Animated as RNAnimated } from 'react-native';
-import { space, type, radius as radiusScale } from '../theme/tokens';
+import { space, type, radius as radiusScale, fixed } from '../theme/tokens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -365,7 +365,7 @@ const makeStyles = (DS) => StyleSheet.create({
     borderRadius: radiusScale.full,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
+    shadowColor: fixed.shadow,
     shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.28,
     shadowRadius: 14,

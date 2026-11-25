@@ -27,7 +27,7 @@ import AnimatedCricketBall from './CricketBall/AnimatedBall';
 import { sportColor as sportColorFor } from '../sports/colors';
 import { getSport } from '../sports';
 import CreateSheet from './CreateSheet';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 
 // Full-screen routes the dock must NOT overlay. The pre-match setup screens
@@ -102,7 +102,7 @@ export default function GlassDock({
   // The dock wears the active sport, so the whole app reads as that arena.
   // Cricket resolves to the brand green, i.e. unchanged.
   const accent = sportColorFor(sportId, isDark);
-  const idle = isDark ? '#9aa1af' : DS.textMuted;
+  const idle = isDark ? DS.textSecondary : DS.textMuted;
   const s = makeStyles(isDark, DS);
 
   // Measure the capsule so the SVG gloss fills it exactly (percentage sizes on
@@ -205,10 +205,10 @@ const makeStyles = (isDark, DS) => StyleSheet.create({
   capsule: {
     width: '92%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 14, paddingTop: 8, paddingBottom: 7, borderRadius: radiusScale.xxl,
-    backgroundColor: isDark ? DS.surfaceHigh : '#ffffff',
-    borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
-    borderTopWidth: isDark ? 0.5 : 1, borderTopColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.06)',
-    shadowColor: isDark ? DS.lime : '#000', shadowOpacity: isDark ? 0.25 : 0.15, shadowRadius: isDark ? 20 : 16,
+    backgroundColor: isDark ? DS.surfaceHigh : fixed.white,
+    borderWidth: 1, borderColor: isDark ? fixed.whiteA(0.1) : fixed.blackA(0.06),
+    borderTopWidth: isDark ? 0.5 : 1, borderTopColor: isDark ? fixed.whiteA(0.15) : fixed.blackA(0.06),
+    shadowColor: isDark ? DS.lime : fixed.black, shadowOpacity: isDark ? 0.25 : 0.15, shadowRadius: isDark ? 20 : 16,
     shadowOffset: { width: 0, height: isDark ? 0 : 8 }, elevation: 12,
   },
   item: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
@@ -227,7 +227,7 @@ const makeStyles = (isDark, DS) => StyleSheet.create({
   plusBtn: {
     width: 46, height: 46, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
-    backgroundColor: isDark ? 'rgba(255,255,255,0.10)' : DS.surfaceHigh,
+    backgroundColor: isDark ? fixed.whiteA(0.1) : DS.surfaceHigh,
   },
   ballLift: { marginTop: -30 },
 });

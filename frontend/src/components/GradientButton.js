@@ -16,7 +16,7 @@ import Svg, { Defs, LinearGradient as SvgGrad, Stop, Rect } from 'react-native-s
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 export default function GradientButton({
   label,
@@ -37,10 +37,10 @@ export default function GradientButton({
   const [size, setSize] = useState({ w: 0, h: height });
 
   const blue = variant === 'blue';
-  const from = blue ? (c.blueDeep || '#0041c8') : (c.lime || '#abd600');
-  const to = blue ? (c.blueDeep || '#0041c8') : (c.limeBright || '#c4f82a');
-  const fallbackInk = c.mode === 'dark' ? '#000000' : '#ffffff';
-  const ink = blue ? (c.onBlue || '#ffffff') : (c.onLime || fallbackInk);
+  const from = blue ? c.blueDeep : c.lime;
+  const to = blue ? c.blueDeep : c.limeBright;
+  const fallbackInk = c.mode === 'dark' ? fixed.black : fixed.white;
+  const ink = blue ? (c.onBlue || fixed.white) : (c.onLime || fallbackInk);
 
   const IconEl = icon ? <Icon name={icon} size={20} color={ink} /> : null;
 

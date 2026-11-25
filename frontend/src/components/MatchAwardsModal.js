@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, ActivityIn
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import HexAvatar from './HexAvatar';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 const initials = (name = '') => name.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '?';
 
@@ -198,7 +198,7 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)', justifyContent: 'center', padding: 20 },
+  overlay: { flex: 1, backgroundColor: fixed.blackA(0.55), justifyContent: 'center', padding: 20 },
   sheet: { backgroundColor: DS.surface, borderRadius: radiusScale.xxl, padding: 20, borderWidth: 1, borderColor: DS.faint },
   header: { alignItems: 'center', marginBottom: 16 },
   trophyRing: {

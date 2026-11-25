@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet, PanResponder, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // Choose which part of a wide cover stays visible when it is cropped short.
 //
@@ -107,7 +107,7 @@ export default function CoverFocusPicker({ uri, focus, onChange, height = 110 })
           <View style={[s.guide, { aspectRatio: CARD_ASPECT }]} />
         </View>
         <View pointerEvents="none" style={s.hint}>
-          <Icon name="cursor-move" size={12} color="#fff" />
+          <Icon name="cursor-move" size={12} color={fixed.white} />
           <Text style={s.hintText}>Drag to reposition</Text>
         </View>
       </View>
@@ -130,11 +130,11 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1.5, borderColor: DS.lime,
   },
   guideWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  guide: { width: '92%', borderWidth: 1.5, borderColor: '#ffffffcc', borderRadius: radiusScale.sm },
+  guide: { width: '92%', borderWidth: 1.5, borderColor: fixed.whiteA(0.8), borderRadius: radiusScale.sm },
   hint: {
     position: 'absolute', bottom: 6, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#00000099', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radiusScale.full,
+    backgroundColor: fixed.blackA(0.6), paddingHorizontal: 8, paddingVertical: 3, borderRadius: radiusScale.full,
   },
-  hintText: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: '#fff' },
+  hintText: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: fixed.white },
   note: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 6 },
 });

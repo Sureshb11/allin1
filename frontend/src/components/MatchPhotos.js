@@ -15,7 +15,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { pickAndUploadImage, captureAndUploadImage } from '../utils/imageUpload';
 import legendsApi from '../services/LegendsApi';
 import { showToast } from './Toast';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 export default function MatchPhotos({ matchId, style }) {
   const { colors: DS } = useTheme();
@@ -97,7 +97,7 @@ const makeStyles = (DS) => StyleSheet.create({
   btnText: { color: DS.onLime, fontSize: typeScale.footnote.fontSize, fontWeight: '800', letterSpacing: 0.5 },
   count: {
     minWidth: 20, height: 20, borderRadius: radiusScale.full, paddingHorizontal: 5,
-    backgroundColor: 'rgba(0,0,0,0.22)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: fixed.blackA(0.22), alignItems: 'center', justifyContent: 'center',
   },
   countTxt: { color: DS.onLime, fontSize: typeScale.micro.fontSize, fontWeight: '900' },
   strip: { marginTop: 10 },

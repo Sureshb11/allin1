@@ -1517,6 +1517,27 @@ unchanged):
   "island" colours, not new ones, and they belong to the hard-coded-colour item (69 left).
 - **Not checked by eye:** signed-in screens, because the test device is signed out.
 
+**25 Nov 2026 — Hard-coded colour sweep** (35 files, plus targeted fixes):
+- **New `fixed` set in `theme/tokens.js`** for colours that are the same in every theme on purpose: `shadow`,
+  `white`, `black`, `whatsapp`, `whiteA(a)` and `blackA(a)`. It's for shadows, text on photos and saturated hero
+  cards, and scrims.
+  - 135 raw values were replaced mechanically: 33 shadows, 36 whites, 12 blacks, 52 translucent
+    whites and blacks, and 2 WhatsApp greens.
+  - They render identically; the change makes the intent explicit.
+- **Real fixes:**
+  - avatar fallbacks in TeamStats used the light theme's `#0a5227` on every theme; they're now `DS.limeDark`;
+  - the Go Live icon's raw `#ff4d4d` is now `DS.live`;
+  - the dock's idle `#9aa1af` is now `DS.textSecondary`;
+  - removed dead `DS.live || '#EF4444'` and `c.blueDeep || '#0041c8'` fallbacks, whose tokens always exist.
+- **Named and marked, not themed, because they're designs:** the career card's green and gold, the team hero
+  gradient, the milestone card, the in-app video player's dark chrome (`PLAYER`, like the camera UI), and the feed
+  avatar fill, which is set in data mapping where no theme is in scope. The Explore tile accents, the cap colours
+  (orange, purple, green) and the bat art were already named.
+- **Result:**
+  - hard-coded colours in screens 69 → 8, all the named bat art (target ≤ 20 ✓);
+  - the camera UI and Ball Lab (23) are now reported on their own line;
+  - `ui:guard` errors 44 → 0, lint shows 0 errors, and both bundles build.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

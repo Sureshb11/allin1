@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmptyState from '../components/EmptyState';
 import { fmtDate, fmtTime } from '../utils/format';
 import { haptic } from '../utils/haptics';
-import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 const POLL_MS = 3000;
 // Two messages from the same person inside this window read as one turn in the
 // conversation, so only the first carries an avatar and a name.
@@ -739,7 +739,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: DS.surfaceLow, paddingBottom: 12, paddingHorizontal: 16,
     borderBottomWidth: 1, borderBottomColor: DS.surfaceHigh,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 4, zIndex: 10
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 4, zIndex: 10
   },
   backBtn: { padding: 4 },
   chatAvatarWrap: {
@@ -762,7 +762,7 @@ const makeStyles = (DS) => StyleSheet.create({
   bubbleWrapTight: { marginTop: -6 },
   bubble: {
     maxWidth: '78%', borderRadius: radiusScale.xl, paddingHorizontal: 14, paddingVertical: 10,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.15, shadowRadius: 2, elevation: 1.5,
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.15, shadowRadius: 2, elevation: 1.5,
   },
   bubbleMine: { backgroundColor: DS.lime, borderBottomRightRadius: 4 },
   bubbleOther: {
@@ -787,7 +787,7 @@ const makeStyles = (DS) => StyleSheet.create({
     position: 'absolute', right: 16, bottom: 16,
     flexDirection: 'row', alignItems: 'center', gap: 4,
     backgroundColor: DS.lime, borderRadius: radiusScale.xl, paddingHorizontal: 12, height: 36,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 6, elevation: 5,
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 6, elevation: 5,
   },
   jumpCount: { fontSize: typeScale.caption.fontSize, fontWeight: '900', color: DS.onLime },
 

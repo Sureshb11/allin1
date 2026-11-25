@@ -15,7 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 export const EXPLORE_SECTIONS = [
   {
@@ -112,7 +112,7 @@ export default function ExploreMenu({ visible, onClose }) {
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: fixed.blackA(0.55) },
   sheet: {
     backgroundColor: DS.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: 20, paddingTop: 10,

@@ -11,7 +11,7 @@ import BrandLogo from './BrandLogo';
 import HexAvatar from './HexAvatar';
 import ExploreMenu from './ExploreMenu';
 import { Text } from 'react-native';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // Unread badges: wide enough for their digits, and not scaled with the text
 // size — a 17pt pill holding "51" at 1.2× read "5…". The bell's and the chat
@@ -48,7 +48,7 @@ export default function AppHeader({ transparent = false }) {
       borderBottomWidth: isDark ? 0 : 1,
       backgroundColor: transparent ? 'transparent' : DS.surfaceLow,
       ...(isDark && !transparent ? {
-        shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8,
+        shadowColor: fixed.shadow, shadowOpacity: 0.4, shadowRadius: 8,
         shadowOffset: { width: 0, height: 4 }, elevation: 6,
       } : {}),
     }]}>
@@ -89,7 +89,7 @@ export default function AppHeader({ transparent = false }) {
           {/* Conversations waiting, not messages: twenty in one room is still
               one room to open. Same badge as the bell beside it. */}
           {unreadChats > 0 && (
-            <View style={[styles.badge, badgeWidth(unreadChats), { backgroundColor: DS.live || '#EF4444', borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
+            <View style={[styles.badge, badgeWidth(unreadChats), { backgroundColor: DS.live, borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
               <Text style={styles.badgeTxt} allowFontScaling={false}>{badgeLabel(unreadChats)}</Text>
             </View>
           )}
@@ -103,7 +103,7 @@ export default function AppHeader({ transparent = false }) {
           accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}>
           <Icon name="bell-outline" size={24} color={DS.textPrimary} />
           {unread > 0 && (
-            <View style={[styles.badge, badgeWidth(unread), { backgroundColor: DS.live || '#EF4444', borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
+            <View style={[styles.badge, badgeWidth(unread), { backgroundColor: DS.live, borderColor: transparent ? 'transparent' : DS.surfaceLow }]}>
               <Text style={styles.badgeTxt} allowFontScaling={false}>{badgeLabel(unread)}</Text>
             </View>
           )}
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
     minWidth: 19, height: 19, borderRadius: radiusScale.full, borderWidth: 2,
     paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center',
   },
-  badgeTxt: { color: '#fff', fontSize: typeScale.micro.fontSize, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  badgeTxt: { color: fixed.white, fontSize: typeScale.micro.fontSize, fontWeight: '900', fontVariant: ['tabular-nums'] },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',

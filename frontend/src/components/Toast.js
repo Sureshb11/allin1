@@ -9,7 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Text, StyleSheet, Animated, Easing, TouchableOpacity, PanResponder, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../utils/haptics';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // Colours come from the active palette (accent green / semantic red / neutral),
 // so a toast reads correctly in dark, light and sunlight — the old fixed lime
@@ -139,7 +139,7 @@ const makeS = (C) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: C.surface, borderRadius: radiusScale.xl, paddingVertical: 13, paddingHorizontal: 16,
     borderWidth: 1, maxWidth: 520, width: '100%',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 12
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 12
   },
   title: { color: C.ink, fontSize: typeScale.callout.fontSize, fontWeight: '800', marginBottom: 1 },
   msg: { flex: 1, color: C.ink, fontSize: typeScale.callout.fontSize, fontWeight: '600', lineHeight: 19 }

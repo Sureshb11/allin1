@@ -21,7 +21,7 @@ import {
   View, Text, StyleSheet, ScrollView, Image, TextInput, TouchableOpacity,
   ActivityIndicator, Modal, Dimensions, Alert, Switch, Animated, Linking, RefreshControl } from 'react-native';
 import { Avatar, Button } from '../components/ui';
-import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import Reanimated, { FadeInRight, FadeInLeft, useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -1437,10 +1437,10 @@ const makeStyles = (DS) => StyleSheet.create({
     position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: radiusScale.full,
     backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center',
   },
-  viewerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center' },
+  viewerOverlay: { flex: 1, backgroundColor: fixed.blackA(0.95), justifyContent: 'center' },
   viewerClose: {
     position: 'absolute', top: 44, right: 20, zIndex: 10, width: 40, height: 40, borderRadius: radiusScale.full,
-    backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: fixed.whiteA(0.15), alignItems: 'center', justifyContent: 'center',
   },
   viewerPage: { width: SCREEN_W, alignItems: 'center', justifyContent: 'center' },
   viewerImg: { width: SCREEN_W, height: '80%' },

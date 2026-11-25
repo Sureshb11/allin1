@@ -14,7 +14,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Modal, Pressable, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // Each field: where its choices come from, and how a choice reads.
 // `id` fields hold an object ({ id, name }) and store the id.
@@ -125,7 +125,7 @@ export default function StatsFilterSheet({
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { flex: 1, backgroundColor: fixed.blackA(0.6) },
   sheet: {
     backgroundColor: DS.surface,
     borderTopLeftRadius: 24, borderTopRightRadius: 24,

@@ -20,7 +20,7 @@ import { haptic } from '../utils/haptics';
 
 
 import EmptyState from '../components/EmptyState';
-import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import { fmtNumber } from '../utils/format';
 // ── Shimmer Skeleton ────────────────────────────────────────────────────────
 // Module scope, not inside the skeleton's render body. Declared there it was a
@@ -363,7 +363,7 @@ const DynamicIsland = React.forwardRef((props, ref) => {
 
   return (
     <Reanimated.View style={[
-      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: radiusScale.xxl, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
+      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: fixed.black, borderRadius: radiusScale.xxl, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: fixed.shadow, shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
       {/* the island is always black; a light-mode green vanishes on it */}
@@ -1072,7 +1072,7 @@ const makeStyles = (DS) => StyleSheet.create({
   podiumNameLead: { fontSize: type.callout.fontSize, color: DS.textPrimary, fontWeight: 'bold' },
   podiumVal: { fontSize: type.title3.fontSize, fontWeight: 'bold', color: DS.lime },
   podiumValLead: { fontSize: type.title3.fontSize },
-  avatarGlow: { shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2, marginBottom: 2 },
+  avatarGlow: { shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 2, marginBottom: 2 },
   avatarGlowLead: { shadowColor: DS.medalGold, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.6, shadowRadius: 8, elevation: 4 },
   
   podiumBar: {
@@ -1091,7 +1091,7 @@ const makeStyles = (DS) => StyleSheet.create({
   row: { 
     flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, 
     backgroundColor: DS.surface, borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.border, 
-    shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 2 
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 2 
   },
   /* Top three: taller, brighter, and carrying a medal. The board's whole point
      is who's winning, and every row looked identical to every other. */

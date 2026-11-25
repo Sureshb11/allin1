@@ -24,7 +24,7 @@ import FocusedImage from '../components/FocusedImage';
 import { fmtDate, fmtMoney } from '../utils/format';
 import EmptyState from '../components/EmptyState';
 import { Button, SearchBar, Skeleton, StatusPill } from '../components/ui';
-import { radius, space, type, radius as radiusScale } from '../theme/tokens';
+import { radius, space, type, radius as radiusScale, fixed } from '../theme/tokens';
 const FILTERS = ['All', 'Open', 'Upcoming', 'Ongoing', 'Completed'];
 // Matches and Teams label their filters with an icon too — same control, same
 // anatomy, so the three screens read as one app.
@@ -638,7 +638,7 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1,
     borderColor: DS.border,
     gap: 6,
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 1,
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4, elevation: 1,
   },
   bannerFormatText: {
     color: DS.textPrimary,
@@ -654,7 +654,7 @@ const makeStyles = (DS) => StyleSheet.create({
     overflow: 'hidden',
     flexDirection: 'row',
     borderWidth: 1, borderColor: DS.faint,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+    shadowColor: fixed.shadow, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
   ctaAccent: {
     width: 4,
@@ -742,7 +742,7 @@ const makeStyles = (DS) => StyleSheet.create({
   card: {
     backgroundColor: DS.surface, borderRadius: radiusScale.lg, overflow: 'hidden',
     borderWidth: 1, borderColor: DS.faint,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+    shadowColor: fixed.shadow, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
   /* Card body: left info column + right status/actions column */
   cardBody: { flexDirection: "row", alignItems: "flex-start", padding: 12, gap: 10 },

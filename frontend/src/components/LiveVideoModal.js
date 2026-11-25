@@ -10,7 +10,11 @@ import Video from 'react-native-video';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import legendsApi from '../services/LegendsApi';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
+
+// The in-app video player is dark in every theme, like the camera UI: it sits
+// on video, where a light chrome would glare. One named set, not theme tokens.
+const PLAYER = { accent: '#abd600', live: '#ff4d4d', ink: '#dfe2f3', muted: '#8d90a2' }; // ui-guard: allow (fixed player chrome)
 
 const RETRY_MS = 5000;
 
@@ -56,7 +60,7 @@ export default function LiveVideoModal({ visible, matchId, title, onClose }) {
       <View style={[styles.root, { paddingTop: insets.top }]}>
         <View style={styles.head}>
           <TouchableOpacity hitSlop={8} onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close video">
-            <Icon name="close" size={22} color="#fff" />
+            <Icon name="close" size={22} color={fixed.white} />
           </TouchableOpacity>
           <Text style={styles.title} numberOfLines={1}>{title || 'Match video'}</Text>
           {state === 'live' && <View style={styles.live}><View style={styles.liveDot} /><Text style={styles.liveText}>LIVE</Text></View>}
@@ -75,11 +79,11 @@ export default function LiveVideoModal({ visible, matchId, title, onClose }) {
                 onBuffer={({ isBuffering }) => setBuffering(isBuffering)}
                 onError={() => { setFailed(true); }}
               />
-              {buffering && <ActivityIndicator style={styles.spinner} size="large" color="#fff" />}
+              {buffering && <ActivityIndicator style={styles.spinner} size="large" color={fixed.white} />}
             </>
           ) : (
             <View style={styles.wait}>
-              {(!info || state === 'starting' || state === 'processing') && <ActivityIndicator size="large" color="#abd600" />}
+              {(!info || state === 'starting' || state === 'processing') && <ActivityIndicator size="large" color={PLAYER.accent} />}
               {info && <Text style={styles.waitText}>{MESSAGES[state] || MESSAGES.none}</Text>}
             </View>
           )}
@@ -93,18 +97,18 @@ export default function LiveVideoModal({ visible, matchId, title, onClose }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#000' },
+  root: { flex: 1, backgroundColor: fixed.black },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  close: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  title: { flex: 1, color: '#fff', fontSize: typeScale.body.fontSize, fontWeight: '800' },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: radiusScale.full, backgroundColor: '#ff4d4d' },
-  liveDot: { width: 7, height: 7, borderRadius: radiusScale.full, backgroundColor: '#fff' },
-  liveText: { color: '#fff', fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
-  replay: { paddingHorizontal: 10, height: 26, borderRadius: radiusScale.full, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
-  replayText: { color: '#fff', fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
+  close: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: fixed.whiteA(0.12) },
+  title: { flex: 1, color: fixed.white, fontSize: typeScale.body.fontSize, fontWeight: '800' },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: radiusScale.full, backgroundColor: PLAYER.live },
+  liveDot: { width: 7, height: 7, borderRadius: radiusScale.full, backgroundColor: fixed.white },
+  liveText: { color: fixed.white, fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
+  replay: { paddingHorizontal: 10, height: 26, borderRadius: radiusScale.full, justifyContent: 'center', backgroundColor: fixed.whiteA(0.16) },
+  replayText: { color: fixed.white, fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
   stage: { flex: 1, justifyContent: 'center' },
   spinner: { position: 'absolute', alignSelf: 'center' },
   wait: { alignItems: 'center', paddingHorizontal: 32, gap: 14 },
-  waitText: { color: '#dfe2f3', fontSize: typeScale.subhead.fontSize, fontWeight: '700', textAlign: 'center', lineHeight: 21 },
-  note: { color: '#8d90a2', fontSize: typeScale.caption.fontSize, textAlign: 'center', paddingTop: 8 },
+  waitText: { color: PLAYER.ink, fontSize: typeScale.subhead.fontSize, fontWeight: '700', textAlign: 'center', lineHeight: 21 },
+  note: { color: PLAYER.muted, fontSize: typeScale.caption.fontSize, textAlign: 'center', paddingTop: 8 },
 });

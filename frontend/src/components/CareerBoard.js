@@ -10,7 +10,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { getSport } from '../sports';
 import { getCareerPanels, readStat } from '../sports/careerStats';
 import { haptic } from '../utils/haptics';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // One career, drawn one way.
 //
@@ -50,8 +50,16 @@ const AWARD_NAME = {
 // (limeDark for the fill, limeBright for the label) are the SAME colour in the
 // light theme, which is how a flipped tile ended up with an invisible label.
 // 8.70:1, AAA at this size, and identical in both themes.
-const FLIP_BG = '#03301F';
-const FLIP_FG = '#FBBF24';
+// The career card is a fixed dark-green-and-gold design in every theme (a
+// trophy card, not a themed surface), so its colours are named here.
+const FLIP_BG = '#03301F'; // ui-guard: allow (career card design)
+const FLIP_FG = '#FBBF24'; // ui-guard: allow (career card gold)
+const CARD_GOLD = '#ffd700'; // ui-guard: allow (major honours)
+const CARD_GLOW = 'rgba(16, 185, 129, 0.15)'; // ui-guard: allow (card glow)
+const CARD_GOLD_LINE = 'rgba(251,191,36,0.35)'; // ui-guard: allow
+const CARD_GOLD_WASH = 'rgba(255,215,0,0.15)'; // ui-guard: allow
+const CARD_GOLD_EDGE = 'rgba(255,215,0,0.4)'; // ui-guard: allow
+const CARD_DEEP = '#052E16'; // ui-guard: allow (card gradient end)
 
 // 1,284 reads faster than 1284 in a table of career totals.
 const group = (v) => (typeof v === 'number' && Number.isInteger(v) && Math.abs(v) >= 1000)
@@ -67,7 +75,7 @@ function Particle({ angle, speed, color }) {
     const d = progress.value * speed;
     return {
       position: 'absolute',
-      width: 4, height: 4, borderRadius: radiusScale.full, backgroundColor: color || '#fbbf24',
+      width: 4, height: 4, borderRadius: radiusScale.full, backgroundColor: color || FLIP_FG,
       top: '50%', left: '50%',
       transform: [
         { translateX: Math.cos(angle) * d },
@@ -152,7 +160,7 @@ function Tooltip({ i, x, y, v, activeIndex, color, H }) {
   return (
     <Reanimated.View style={style} pointerEvents="none">
       <View style={{ width: 1, height: H, backgroundColor: color, position: 'absolute', opacity: 0.4 }} />
-      <View style={{ top: y - 28, backgroundColor: DS.lime, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radiusScale.sm, zIndex: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4 }}>
+      <View style={{ top: y - 28, backgroundColor: DS.lime, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radiusScale.sm, zIndex: 10, shadowColor: fixed.shadow, shadowOpacity: 0.2, shadowRadius: 4 }}>
         <Text style={{ color: DS.onLime, fontSize: typeScale.micro.fontSize, fontWeight: '800' }}>{v}</Text>
       </View>
       <View style={{ top: y - 4, width: 8, height: 8, borderRadius: radiusScale.full, backgroundColor: color, position: 'absolute', borderWidth: 2, borderColor: DS.surface }} />
@@ -290,7 +298,7 @@ function StatCell({ s, i, styles }) {
     width: 120,
     height: 120,
     borderRadius: radiusScale.full,
-    backgroundColor: 'rgba(16, 185, 129, 0.15)', // Lime glow
+    backgroundColor: CARD_GLOW, // Lime glow
     opacity: isPressed.value,
     transform: [{ scale: isPressed.value ? 1 : 0.8 }],
   }));
@@ -322,7 +330,7 @@ function StatCell({ s, i, styles }) {
       justifyContent: 'center',
       alignItems: 'center',
       borderRadius: radiusScale.lg,
-      borderWidth: 1, borderColor: 'rgba(251,191,36,0.35)'
+      borderWidth: 1, borderColor: CARD_GOLD_LINE
     };
   });
 
@@ -513,24 +521,24 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                 <Defs>
                   <LinearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
                     <Stop offset="0%" stopColor={DS.lime} stopOpacity="1" />
-                    <Stop offset="100%" stopColor="#052E16" stopOpacity="1" />
+                    <Stop offset="100%" stopColor={CARD_DEEP} stopOpacity="1" />
                   </LinearGradient>
                 </Defs>
                 <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroGrad)" />
               </Svg>
             </View>
-            <View style={[StyleSheet.absoluteFill, { borderRadius: radiusScale.lg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', pointerEvents: 'none' }]} />
+            <View style={[StyleSheet.absoluteFill, { borderRadius: radiusScale.lg, borderWidth: 1, borderColor: fixed.whiteA(0.2), pointerEvents: 'none' }]} />
 
             <View style={{ padding: 16 }}>
-              <Text style={{ fontSize: typeScale.micro.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.6)', letterSpacing: 1, marginBottom: 12 }}>{sportName.toUpperCase()} CAREER</Text>
+              <Text style={{ fontSize: typeScale.micro.fontSize, fontWeight: '800', color: fixed.whiteA(0.6), letterSpacing: 1, marginBottom: 12 }}>{sportName.toUpperCase()} CAREER</Text>
               
               <View>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ fontSize: typeScale.display.fontSize, fontWeight: '900', color: '#ffffff', letterSpacing: -2, lineHeight: 48, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 }}>{matches}</Text>
+                  <Text style={{ fontSize: typeScale.display.fontSize, fontWeight: '900', color: fixed.white, letterSpacing: -2, lineHeight: 48, textShadowColor: fixed.blackA(0.3), textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 }}>{matches}</Text>
                   
                   {form.length > 0 && (
                     <>
-                      <Text style={{ fontSize: typeScale.title1.fontSize, fontWeight: '300', color: 'rgba(255,255,255,0.4)', marginHorizontal: 12, marginTop: -4 }}>-</Text>
+                      <Text style={{ fontSize: typeScale.title1.fontSize, fontWeight: '300', color: fixed.whiteA(0.4), marginHorizontal: 12, marginTop: -4 }}>-</Text>
                       <View style={{ flex: 1 }}>
                         <GestureDetector gesture={formPan}>
                         <Reanimated.ScrollView
@@ -553,14 +561,14 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                                 style={{
                                   width: 30, height: 30, borderRadius: radiusScale.full,
                                   alignItems: 'center', justifyContent: 'center',
-                                  backgroundColor: won ? DS.success : lost ? DS.coral : 'rgba(255,255,255,0.2)',
-                                  borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
-                                  shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 4
+                                  backgroundColor: won ? DS.success : lost ? DS.coral : fixed.whiteA(0.2),
+                                  borderWidth: 1, borderColor: fixed.whiteA(0.3),
+                                  shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 4
                                 }}>
-                                <Text style={{ color: '#ffffff', fontSize: typeScale.footnote.fontSize, fontWeight: '800' }}>{m.result || 'T'}</Text>
+                                <Text style={{ color: fixed.white, fontSize: typeScale.footnote.fontSize, fontWeight: '800' }}>{m.result || 'T'}</Text>
                                 {award && (
-                                  <View style={{ position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: radiusScale.full, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
-                                    <Icon name={AWARD_ICON[award] || 'star'} size={10} color="#0f4c3a" />
+                                  <View style={{ position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: radiusScale.full, backgroundColor: fixed.white, alignItems: 'center', justifyContent: 'center', shadowColor: fixed.shadow, shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
+                                    <Icon name={AWARD_ICON[award] || 'star'} size={10} color={FLIP_BG} />
                                   </View>
                                 )}
                               </TouchableOpacity>
@@ -579,7 +587,7 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                     already the row of W and L discs beside it. Only the win
                     rate was new, and it belongs next to the games it counts. */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, paddingLeft: 2 }}>
-                  <Text style={{ fontSize: typeScale.micro.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.5 }}>
+                  <Text style={{ fontSize: typeScale.micro.fontSize, fontWeight: '800', color: fixed.whiteA(0.8), letterSpacing: 1.5 }}>
                     {matches === 1 ? 'MATCH' : 'MATCHES'}
                   </Text>
                   {hasRecord && (
@@ -611,15 +619,15 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                     contentContainerStyle={{ gap: 8, paddingRight: 4 }}>
                     {honours.map((a) => (
                       <View key={a.key} style={[styles.honour, a.major && styles.honourMajor, { 
-                        backgroundColor: a.major ? 'rgba(255,215,0,0.15)' : 'rgba(255,255,255,0.1)', 
+                        backgroundColor: a.major ? CARD_GOLD_WASH : fixed.whiteA(0.1), 
                         borderWidth: 1, 
-                        borderColor: a.major ? 'rgba(255,215,0,0.4)' : 'rgba(255,255,255,0.2)',
+                        borderColor: a.major ? CARD_GOLD_EDGE : fixed.whiteA(0.2),
                         paddingVertical: 4, paddingHorizontal: 8,
                         margin: 0, gap: 4
                       }]}>
-                        <Icon name={a.icon} size={12} color={a.major ? '#ffd700' : '#ffffff'} />
-                        <Text style={[styles.honourCount, { color: a.major ? '#ffd700' : '#ffffff', fontSize: typeScale.micro.fontSize, fontWeight: '800' }]}>{a.n}</Text>
-                        <Text style={[styles.honourLabel, { color: a.major ? '#ffd700' : 'rgba(255,255,255,0.8)', fontSize: typeScale.micro.fontSize, fontWeight: '700', letterSpacing: 0.5 }]}>{a.label}</Text>
+                        <Icon name={a.icon} size={12} color={a.major ? CARD_GOLD : fixed.white} />
+                        <Text style={[styles.honourCount, { color: a.major ? CARD_GOLD : fixed.white, fontSize: typeScale.micro.fontSize, fontWeight: '800' }]}>{a.n}</Text>
+                        <Text style={[styles.honourLabel, { color: a.major ? CARD_GOLD : fixed.whiteA(0.8), fontSize: typeScale.micro.fontSize, fontWeight: '700', letterSpacing: 0.5 }]}>{a.label}</Text>
                       </View>
                     ))}
                   </Reanimated.ScrollView>
@@ -745,9 +753,9 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
   },
   honourMajor: {},
-  hdrSep: { color: 'rgba(255,255,255,0.45)', fontSize: typeScale.micro.fontSize, fontWeight: '800', marginHorizontal: 6 },
-  hdrRecord: { color: '#ffffff', fontSize: typeScale.micro.fontSize, fontWeight: '900', letterSpacing: 1.2 },
-  hdrRecordDim: { color: 'rgba(255,255,255,0.7)', fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1.2 },
+  hdrSep: { color: fixed.whiteA(0.45), fontSize: typeScale.micro.fontSize, fontWeight: '800', marginHorizontal: 6 },
+  hdrRecord: { color: fixed.white, fontSize: typeScale.micro.fontSize, fontWeight: '900', letterSpacing: 1.2 },
+  hdrRecordDim: { color: fixed.whiteA(0.7), fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1.2 },
   honourCount: { fontSize: typeScale.micro.fontSize, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },
   honourLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },
   honourTextMajor: {},
@@ -758,7 +766,7 @@ const makeStyles = (DS) => StyleSheet.create({
   formDisc: {
     width: 40, height: 40, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 3
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 3
   },
   formDiscText: { fontSize: typeScale.callout.fontSize, fontWeight: '700' },
   formStar: { position: 'absolute', top: -4, right: -4, width: 16, height: 16, borderRadius: radiusScale.full, backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center' },
@@ -793,7 +801,7 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1,
     borderColor: DS.border,
     marginTop: 4,
-    shadowColor: '#000',
+    shadowColor: fixed.shadow,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 4,

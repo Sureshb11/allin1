@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { AppImage, Tabs } from '../components/ui';
-import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   ActivityIndicator, RefreshControl,
@@ -61,7 +61,7 @@ const Bar = ({ w, h, r = 6, mt = 0, shimmer, DS }) => {
   const translateX = shimmer.interpolate({ inputRange: [0, 1], outputRange: [-100, 400] });
   return (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: DS.surfaceHigh, marginTop: mt, overflow: 'hidden' }}>
-      <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 100, backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ translateX }] }} />
+      <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 100, backgroundColor: fixed.whiteA(0.4), transform: [{ translateX }] }} />
     </View>
   );
 };
@@ -422,7 +422,7 @@ const GroundsMap = ({ grounds, onAddRequest, onGroundPress, DS, P }) => {
           );
         })}
       </MapView>
-      <View style={{ position: 'absolute', top: 20, alignSelf: 'center', backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: radiusScale.xxl, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, elevation: 6, borderWidth: 1, borderColor: DS.faint }}>
+      <View style={{ position: 'absolute', top: 20, alignSelf: 'center', backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: radiusScale.xxl, shadowColor: fixed.shadow, shadowOpacity: 0.5, shadowRadius: 12, elevation: 6, borderWidth: 1, borderColor: DS.faint }}>
         <Text style={{ color: DS.textPrimary, fontSize: type.footnote.fontSize, fontWeight: '700' }}>Long-press the map to add a ground</Text>
       </View>
     </View>
@@ -554,7 +554,7 @@ const Chip = ({ label, active, onPress, icon }) => {
   const DS = useTheme().colors;
   return (
     <AnimatedPressable onPress={onPress}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: active ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radiusScale.full, borderWidth: 1, borderColor: active ? DS.lime : DS.border, shadowColor: active ? DS.lime : '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: active ? 0.3 : 0, shadowRadius: 6, elevation: active ? 4 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: active ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radiusScale.full, borderWidth: 1, borderColor: active ? DS.lime : DS.border, shadowColor: active ? DS.lime : fixed.black, shadowOffset: { width: 0, height: 4 }, shadowOpacity: active ? 0.3 : 0, shadowRadius: 6, elevation: active ? 4 : 0 }}>
         {icon && <Icon name={icon} size={16} color={active ? DS.bg : DS.textMuted} />}
         <Text style={{ fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: active ? DS.bg : DS.textPrimary }}>{label}</Text>
       </View>
@@ -1493,7 +1493,7 @@ const makeStyles = (DS, P) => StyleSheet.create({
   btnSecondary: { backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint },
   btnSecondaryText: { color: DS.textPrimary, fontWeight: '700', fontSize: typeScale.body.fontSize },
 
-  adminCard: { backgroundColor: DS.surface, padding: 20, borderRadius: radiusScale.xl, marginBottom: 16, borderWidth: 1, borderColor: DS.faint, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
+  adminCard: { backgroundColor: DS.surface, padding: 20, borderRadius: radiusScale.xl, marginBottom: 16, borderWidth: 1, borderColor: DS.faint, shadowColor: fixed.shadow, shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
   adminCardTitle: { color: DS.textPrimary, fontSize: typeScale.headline.fontSize, fontWeight: '800', marginBottom: 6 },
   adminText: { color: DS.textMuted, fontSize: typeScale.footnote.fontSize, marginLeft: 4, fontWeight: '500' },
   adminActions: { flexDirection: 'row', marginTop: 20, gap: 12 },

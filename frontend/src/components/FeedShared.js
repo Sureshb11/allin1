@@ -37,7 +37,7 @@ import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import EmptyState from './EmptyState';
 
 import { fmtNumber } from '../utils/format';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // Above the type scale (display is 44) on purpose: the stat hero numeral.
 const BIG_NUMERAL = 56;
@@ -69,7 +69,11 @@ const sideName = (t) => (typeof t === 'object' ? (t?.name || 'Team') : String(t 
 const initials = (n) => n.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 // Single-accent: every avatar uses the deep green (white initials read on it in
 // both light and dark). Was a per-name rainbow palette.
-const colorFor = () => '#0a5227';
+// Avatar fill for posts and comments: computed in data mapping, outside any
+// theme hook, so a fixed deep green (white initials read on it in every theme).
+// The milestone card is a fixed dark-green hero (its text is onDark) in every theme.
+const MILESTONE_BG = '#13351f'; // ui-guard: allow (fixed hero card)
+const colorFor = () => '#0a5227'; // ui-guard: allow (avatar fill set in data mapping, no theme in scope)
 // One size for every icon in a post's action row. They were 26 / 24 / 25.
 const ACTION_ICON = 24;
 
@@ -405,7 +409,7 @@ function PostMedia({ kind, media }) {const DS = useTheme().colors;const c = useT
   }
   if (kind === 'milestone') {
     return (
-      <View style={[m.wrap, { backgroundColor: '#13351f' }]}>
+      <View style={[m.wrap, { backgroundColor: MILESTONE_BG }]}>
         <View style={m.glow} />
         <Text style={[m.smallLabel, { color: DS.onDarkDim }]}>{media.sub}</Text>
         <View style={m.bigRow}>
@@ -540,7 +544,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
             { rotate: heartOverlay.interpolate({ inputRange: [0, 1], outputRange: ['-15deg', '0deg'] }) }
           ],
         }}>
-          <Icon name="heart" size={90} color={DS.white} style={{ textShadowColor: 'rgba(0,0,0,0.4)', textShadowOffset: {width: 0, height: 4}, textShadowRadius: 15 }} />
+          <Icon name="heart" size={90} color={DS.white} style={{ textShadowColor: fixed.blackA(0.4), textShadowOffset: {width: 0, height: 4}, textShadowRadius: 15 }} />
         </Animated.View>
       </TouchableOpacity>
 
@@ -1421,7 +1425,7 @@ const makeS = (DS) => StyleSheet.create({
 
 
   fabText: { color: DS.onLime, fontWeight: '800', fontSize: typeScale.callout.fontSize, letterSpacing: 0.5 },
-  composeBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
+  composeBackdrop: { flex: 1, backgroundColor: fixed.blackA(0.5), justifyContent: 'flex-end' },
   composeSheet: { backgroundColor: DS.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 32 },
   composeHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 },
   composeCancel: { color: DS.textPrimary, fontSize: typeScale.body.fontSize, fontWeight: '500' },
@@ -1435,14 +1439,14 @@ const makeS = (DS) => StyleSheet.create({
   composeToolOn: { backgroundColor: DS.lime },
   composePreviewWrap: { marginTop: 12, borderRadius: radiusScale.lg, overflow: 'hidden', marginBottom: 12 },
   composePreview: { width: '100%', height: 200, borderRadius: radiusScale.lg },
-  composePreviewX: { position: 'absolute', top: 12, right: 12, width: 32, height: 32, borderRadius: radiusScale.full, backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center' }
+  composePreviewX: { position: 'absolute', top: 12, right: 12, width: 32, height: 32, borderRadius: radiusScale.full, backgroundColor: fixed.blackA(0.6), alignItems: 'center', justifyContent: 'center' }
 });
 
 const makeH = (DS) => StyleSheet.create({
   card: { 
     width: 190, backgroundColor: DS.surface, borderRadius: radiusScale.xl, padding: 14, gap: 6,
     borderWidth: 1, borderColor: DS.line,
-    shadowColor: DS.mode === 'dark' ? DS.lime : '#000',
+    shadowColor: DS.mode === 'dark' ? DS.lime : fixed.black,
     shadowOpacity: DS.mode === 'dark' ? 0.2 : 0.05,
     shadowRadius: DS.mode === 'dark' ? 14 : 8,
     shadowOffset: { width: 0, height: 4 }, elevation: 3
@@ -1460,7 +1464,7 @@ const makeC = (DS, TYPO) => StyleSheet.create({
   card: {
     width: MATCH_CARD_W, backgroundColor: DS.surface, borderRadius: radiusScale.xl, padding: 15,
     borderWidth: 1, borderColor: DS.line,
-    shadowColor: '#000', shadowOpacity: DS.mode === 'dark' ? 0.35 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4,
+    shadowColor: fixed.shadow, shadowOpacity: DS.mode === 'dark' ? 0.35 : 0.07, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 4,
   },
   cardLive: { borderWidth: 1.5, borderColor: DS.lime + '88', shadowColor: DS.lime, shadowOpacity: 0.2, shadowRadius: 14 },
 
@@ -1476,8 +1480,8 @@ const makeC = (DS, TYPO) => StyleSheet.create({
 
   teamsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
   team: { flex: 1, alignItems: 'center', gap: 6 },
-  teamAvatar: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 3, elevation: 2 },
-  teamAvatarTxt: { fontFamily: TYPO.headline.fontFamily, color: '#ffffff', fontSize: typeScale.subhead.fontSize, fontWeight: '900' },
+  teamAvatar: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', shadowColor: fixed.shadow, shadowOpacity: 0.15, shadowRadius: 3, elevation: 2 },
+  teamAvatarTxt: { fontFamily: TYPO.headline.fontFamily, color: fixed.white, fontSize: typeScale.subhead.fontSize, fontWeight: '900' },
   teamName: { fontFamily: TYPO.label.fontFamily, color: DS.textPrimary, fontSize: typeScale.footnote.fontSize, fontWeight: '700', textAlign: 'center', lineHeight: 16 },
   teamScore: { fontFamily: TYPO.headline.fontFamily, color: DS.textPrimary, fontSize: typeScale.headline.fontSize, fontWeight: '900', fontVariant: ['tabular-nums'] },
   teamScoreOvers: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted, fontVariant: ['tabular-nums'] },
@@ -1529,8 +1533,8 @@ const makeP = (DS) => StyleSheet.create({
   // ── Post menu + delete confirmation ──
   // The app's own sheet, not Alert.alert: dark, ordered as written, and with a
   // destructive item that is actually red on Android.
-  sheetBackdrop: { flex: 1, backgroundColor: '#000000aa', justifyContent: 'flex-end' },
-  sheetBackdropCentre: { flex: 1, backgroundColor: '#000000aa', alignItems: 'center', justifyContent: 'center', padding: 28 },
+  sheetBackdrop: { flex: 1, backgroundColor: fixed.blackA(0.67), justifyContent: 'flex-end' },
+  sheetBackdropCentre: { flex: 1, backgroundColor: fixed.blackA(0.67), alignItems: 'center', justifyContent: 'center', padding: 28 },
   sheet: {
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: 22, borderTopRightRadius: 22,
     paddingTop: 10, paddingBottom: 24, paddingHorizontal: 8,
@@ -1566,7 +1570,7 @@ const makeP = (DS) => StyleSheet.create({
   card: { 
     backgroundColor: DS.surface, marginTop: 16, marginHorizontal: 16, paddingBottom: 16, borderRadius: radiusScale.xxl,
     borderWidth: 1, borderColor: DS.line, overflow: 'hidden',
-    shadowColor: '#000', shadowOpacity: DS.mode === 'dark' ? 0.25 : 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 5
+    shadowColor: fixed.shadow, shadowOpacity: DS.mode === 'dark' ? 0.25 : 0.05, shadowRadius: 12, shadowOffset: { width: 0, height: 5 }, elevation: 5
   },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 14, paddingVertical: 13 },
   nameRow: { flexDirection: 'row', alignItems: 'center' },

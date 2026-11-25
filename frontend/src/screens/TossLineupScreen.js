@@ -5,7 +5,7 @@ import Svg, { Rect, Line, Text as SvgText } from 'react-native-svg';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
-import { radius, space } from '../theme/tokens';
+import { radius, space, fixed } from '../theme/tokens';
 import { haptic } from '../utils/haptics';
 import { sortSquad, roleRank, ROLE_RANK, roleLabel } from '../utils/squadOrder';
 import { fitTeamName } from '../utils/names';
@@ -265,7 +265,7 @@ function PlayerList({ teamId, teamName, xi, setXI, lead, setLead, refresh, onAdd
 // once rather than mapped to theme tokens.
 const BAT = { // ui-guard: allow (illustration colours, theme-independent)
   willowFace: '#e7d2a6', willowBack: '#d7bc8b', grain: '#d9be89', toe: '#c7a86f',
-  spine: '#c3a56d', spineShine: '#efdcb2', grip: '#2c2723', gripRing: '#4c443c', label: '#ffffff',
+  spine: '#c3a56d', spineShine: '#efdcb2', grip: '#2c2723', gripRing: '#4c443c', label: fixed.white,
 };
 
 function BatSvg({ face, accent }) {

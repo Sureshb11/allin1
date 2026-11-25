@@ -13,7 +13,7 @@
 // colour or a size.
 
 import { StyleSheet } from 'react-native';
-import { type as typeScale, radius as radiusScale } from '../../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../../theme/tokens';
 
 // ── Scale ──────────────────────────────────────────────────────────────────
 // Six steps. A form that needs a seventh is a form with a grouping problem.
@@ -53,16 +53,16 @@ export const PRESS_SCALE = 0.97;
 // the drawer, so it needs a hint of depth, not a drop.
 export const shadow = (DS) => ({
   card: {
-    shadowColor: '#000',
+    shadowColor: fixed.shadow,
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: DS.bg === '#ffffff' ? 0.05 : 0.22,
+    shadowOpacity: DS.bg === fixed.white ? 0.05 : 0.22,
     shadowRadius: 8,
     elevation: 2,
   },
   footer: {
-    shadowColor: '#000',
+    shadowColor: fixed.shadow,
     shadowOffset: { width: 0, height: -3 },
-    shadowOpacity: DS.bg === '#ffffff' ? 0.06 : 0.3,
+    shadowOpacity: DS.bg === fixed.white ? 0.06 : 0.3,
     shadowRadius: 12,
     elevation: 12,
   },
@@ -193,7 +193,7 @@ export const makeCreateStyles = (DS) => {
     imageRemove: {
       position: 'absolute', top: 4, right: 4,
       width: 22, height: 22, borderRadius: radiusScale.full,
-      backgroundColor: '#000c', alignItems: 'center', justifyContent: 'center',
+      backgroundColor: fixed.blackA(0.8), alignItems: 'center', justifyContent: 'center',
     },
     // One wide banner rather than a grid — a tournament has one cover, not six.
     banner: {

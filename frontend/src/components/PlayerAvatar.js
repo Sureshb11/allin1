@@ -5,7 +5,7 @@
 import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, Modal, Pressable, StyleSheet, Animated } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // Sized to the hero avatar it sits in, not to the type scale.
 const AVATAR_INITIAL = 92;
@@ -34,7 +34,7 @@ export default function PlayerAvatar({ name, avatarUrl, size = 26, style }) {
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setOpen(false)}>
-        <Pressable style={[s.backdrop, { backgroundColor: C.overlay || 'rgba(0,0,0,0.85)' }]} onPress={() => setOpen(false)}>
+        <Pressable style={[s.backdrop, { backgroundColor: C.overlay || fixed.blackA(0.85) }]} onPress={() => setOpen(false)}>
           <View style={[s.card, { backgroundColor: C.bg, borderColor: C.line }]}>
             {avatarUrl
               ? <Image source={{ uri: avatarUrl }} style={s.bigImg} resizeMode="cover" />

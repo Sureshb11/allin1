@@ -27,7 +27,7 @@ import KeyboardSafe from '../components/KeyboardSafe';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import ScreenHeader from '../components/ScreenHeader';
 import { Button, Skeleton } from '../components/ui';
-import { space, type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { space, type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN, plural } from '../utils/format';
 import BoundaryTracker from '../components/BoundaryTracker';
@@ -1632,10 +1632,10 @@ export default function TournamentDetailScreen({ route, navigation }) {
             <Svg style={styles.coverScrim} pointerEvents="none">
               <Defs>
                 <LinearGradient id="coverFade" x1="0" y1="0" x2="0" y2="1">
-                  <Stop offset="0" stopColor="#000" stopOpacity="0.10" />
-                  <Stop offset="0.42" stopColor="#000" stopOpacity="0.24" />
-                  <Stop offset="0.75" stopColor="#000" stopOpacity="0.58" />
-                  <Stop offset="1" stopColor="#000" stopOpacity="0.78" />
+                  <Stop offset="0" stopColor={fixed.black} stopOpacity="0.10" />
+                  <Stop offset="0.42" stopColor={fixed.black} stopOpacity="0.24" />
+                  <Stop offset="0.75" stopColor={fixed.black} stopOpacity="0.58" />
+                  <Stop offset="1" stopColor={fixed.black} stopOpacity="0.78" />
                 </LinearGradient>
               </Defs>
               <Rect x="0" y="0" width="100%" height="100%" fill="url(#coverFade)" />
@@ -2003,7 +2003,7 @@ const makeStyles = (DS) => StyleSheet.create({
   coverScrim: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   logoImg: { width: 46, height: 46, borderRadius: radiusScale.lg, backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.lime },
   headerChips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 12 },
-  metaChipOnCover: { backgroundColor: '#ffffff2e' }, // ui-guard: allow (frosted chip on the cover photo, any theme)
+  metaChipOnCover: { backgroundColor: fixed.whiteA(0.18) }, // ui-guard: allow (frosted chip on the cover photo, any theme)
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 7, borderRadius: radiusScale.full, borderWidth: 1.5, borderColor: DS.textPrimary },
   editBtnText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textPrimary },
   teamSno: { width: 20, fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textMuted, fontVariant: ['tabular-nums'] },
@@ -2148,7 +2148,7 @@ const makeStyles = (DS) => StyleSheet.create({
   roundSection: { marginBottom: 20, gap: 10 },
   roundHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 2 },
   roundHeaderText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3 },
-  fixtureCard: { backgroundColor: DS.surface, borderRadius: radiusScale.lg, padding: 16, borderWidth: 1, borderColor: DS.faint, shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
+  fixtureCard: { backgroundColor: DS.surface, borderRadius: radiusScale.lg, padding: 16, borderWidth: 1, borderColor: DS.faint, shadowColor: fixed.shadow, shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   fixtureMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: DS.faint },
   roundText: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
   dateText: { fontSize: typeScale.micro.fontSize, color: DS.textVariant, fontWeight: '600' },

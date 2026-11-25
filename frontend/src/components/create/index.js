@@ -26,7 +26,7 @@ import { BottomSheetTextInput, BottomSheetScrollView, useBottomSheetInternal } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../../theme/ThemeContext';
 import { makeCreateStyles, SPACE, DURATION, PRESS_SCALE, TAP } from './tokens';
-import { radius as radiusScale } from '../../theme/tokens';
+import { radius as radiusScale, fixed } from '../../theme/tokens';
 
 export * from './tokens';
 
@@ -426,7 +426,7 @@ export function ImagePickerField({
           )}
           {busy && !!uri && (
             <View style={[s.imageRemove, { top: 8, right: 8, width: 26, height: 26, borderRadius: radiusScale.full }]}>
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={fixed.white} />
             </View>
           )}
         </Pressable>
@@ -444,7 +444,7 @@ export function ImagePickerField({
               <TouchableOpacity style={s.imageRemove} onPress={() => onRemove(i)}
                 hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}>
-                <Icon name="close" size={13} color="#fff" />
+                <Icon name="close" size={13} color={fixed.white} />
               </TouchableOpacity>
             )}
           </View>

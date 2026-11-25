@@ -25,7 +25,7 @@ import BatsmanAvatar from './BatsmanAvatar';
 import { SHOT_GROUPS, SHOT_LABELS, DOT_BALL_TYPES, CONNECTIONS, zoneLabel, loftedLabel } from '../sports/cricket/wagonWheel';
 import { rankShots, ENGINE_VERSION } from '../sports/cricket/shotRelevance';
 import haptic from '../utils/haptics';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 /** The headline: what the delivery actually produced. */
 const outcomeOf = (ball) => {
@@ -380,7 +380,7 @@ export default function BallIntelligenceSheet({
 }
 
 const makeStyles = (c) => StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.72)', justifyContent: 'flex-end' },
+  backdrop: { flex: 1, backgroundColor: fixed.blackA(0.72), justifyContent: 'flex-end' },
   sheet: {
     backgroundColor: c.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22,
     paddingHorizontal: 16, paddingTop: 14, paddingBottom: 22, maxHeight: '92%',

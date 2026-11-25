@@ -38,7 +38,10 @@ export { BOARDS };
 import { useNavigation } from '@react-navigation/native';
 
 import EmptyState from './EmptyState';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
+
+// The team hero card is a fixed dark-green gradient in every theme.
+const HERO_DEEP = '#052E16'; // ui-guard: allow (fixed hero card gradient)
 // `show` picks which half renders. The team screen mounts ONE of these across
 // both the Stats and Leaderboards tabs — same component, same slot — so React
 // keeps the instance alive when you switch and the filters, the scroll of the
@@ -122,7 +125,7 @@ export default function TeamStats({ teamId, show = 'stats' }) {
               <Svg height="100%" width="100%" style={StyleSheet.absoluteFill}>
                 <LinearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
                   <Stop offset="0%" stopColor={DS.lime} stopOpacity="1" />
-                  <Stop offset="100%" stopColor="#052E16" stopOpacity="1" />
+                  <Stop offset="100%" stopColor={HERO_DEEP} stopOpacity="1" />
                 </LinearGradient>
                 <Rect x="0" y="0" width="100%" height="100%" fill="url(#grad)" />
               </Svg>
@@ -134,14 +137,14 @@ export default function TeamStats({ teamId, show = 'stats' }) {
                   </View>
                   <View style={s.formRow}>
                     {(st.form || []).map((r, i) => (
-                      <View key={i} style={[s.formDot, { backgroundColor: r === 'W' ? DS.success : r === 'L' ? DS.coral : 'rgba(255,255,255,0.3)' }]}>
+                      <View key={i} style={[s.formDot, { backgroundColor: r === 'W' ? DS.success : r === 'L' ? DS.coral : fixed.whiteA(0.3) }]}>
                         <Text style={s.formDotText}>{r}</Text>
                       </View>
                     ))}
                   </View>
                 </View>
                 <View style={s.wlBar}>
-                  {[['won', st.won, DS.success], ['tied', st.tied, 'rgba(255,255,255,0.6)'], ['noResult', st.noResult, 'rgba(255,255,255,0.4)'], ['lost', st.lost, DS.coral]]
+                  {[['won', st.won, DS.success], ['tied', st.tied, fixed.whiteA(0.6)], ['noResult', st.noResult, fixed.whiteA(0.4)], ['lost', st.lost, DS.coral]]
                     .filter(([, n]) => n > 0)
                     .map(([k, n, c]) => (
                       <View key={k} style={{ flex: n, backgroundColor: c, height: '100%' }} />
@@ -150,8 +153,8 @@ export default function TeamStats({ teamId, show = 'stats' }) {
                 <View style={s.wlLegend}>
                   <Legend n={st.won} label="Won" c={DS.success} s={s} />
                   <Legend n={st.lost} label="Lost" c={DS.coral} s={s} />
-                  {st.tied > 0 && <Legend n={st.tied} label="Tied" c="rgba(255,255,255,0.6)" s={s} />}
-                  {st.noResult > 0 && <Legend n={st.noResult} label="No result" c="rgba(255,255,255,0.4)" s={s} />}
+                  {st.tied > 0 && <Legend n={st.tied} label="Tied" c={fixed.whiteA(0.6)} s={s} />}
+                  {st.noResult > 0 && <Legend n={st.noResult} label="No result" c={fixed.whiteA(0.4)} s={s} />}
                 </View>
               </View>
             </Animated.View>
@@ -395,7 +398,7 @@ const makeStyles = (DS) => StyleSheet.create({
     borderRadius: radiusScale.xl,
     margin: 14,
     overflow: 'hidden', // Ensure the gradient doesn't bleed out
-    shadowColor: '#000',
+    shadowColor: fixed.shadow,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -406,16 +409,16 @@ const makeStyles = (DS) => StyleSheet.create({
     zIndex: 1, // Stay above the absolute SVG background
   },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  heroValue: { fontSize: typeScale.display.fontSize, fontWeight: '900', color: '#ffffff', letterSpacing: -1 }, // More vibrant, pure white
-  heroLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.2, marginTop: 4 },
+  heroValue: { fontSize: typeScale.display.fontSize, fontWeight: '900', color: fixed.white, letterSpacing: -1 }, // More vibrant, pure white
+  heroLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: fixed.whiteA(0.8), letterSpacing: 1.2, marginTop: 4 },
   formRow: { flexDirection: 'row', gap: 6 },
-  formDot: { width: 22, height: 22, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
-  formDotText: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: '#fff' },
-  wlBar: { flexDirection: 'row', height: 10, borderRadius: radiusScale.full, overflow: 'hidden', marginTop: 18, backgroundColor: 'rgba(255,255,255,0.2)' },
+  formDot: { width: 22, height: 22, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center', shadowColor: fixed.shadow, shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
+  formDotText: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: fixed.white },
+  wlBar: { flexDirection: 'row', height: 10, borderRadius: radiusScale.full, overflow: 'hidden', marginTop: 18, backgroundColor: fixed.whiteA(0.2) },
   wlLegend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   legendDot: { width: 10, height: 10, borderRadius: radiusScale.full },
-  legendText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.9)' },
+  legendText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: fixed.whiteA(0.9) },
   // Same bands and rows as the leaderboard index — see LeaderboardIndex.js.
   catHead: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -434,8 +437,8 @@ const makeStyles = (DS) => StyleSheet.create({
   statRowLabel: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textVariant, letterSpacing: 0.2 },
   statRowValue: { fontSize: typeScale.body.fontSize, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
   avatar: { width: 34, height: 34, borderRadius: radiusScale.full },
-  avatarFallback: { backgroundColor: '#0a5227', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: '#fff' },
+  avatarFallback: { backgroundColor: DS.limeDark, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: fixed.white },
   leaderName: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
   colRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginTop: 2 },
   colText: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
@@ -443,7 +446,7 @@ const makeStyles = (DS) => StyleSheet.create({
   leaderValue: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.lime, fontVariant: ['tabular-nums'] },
   leaderUnit: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4 },
 
-  backdrop: { flex: 1, backgroundColor: '#0009' },
+  backdrop: { flex: 1, backgroundColor: fixed.blackA(0.6) },
   sheet: { backgroundColor: DS.surfaceLow, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28 },
   grab: { alignSelf: 'center', width: 38, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.faint, marginBottom: 12 },
   sheetTitle: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 10 },

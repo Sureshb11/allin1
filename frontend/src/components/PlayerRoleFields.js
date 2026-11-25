@@ -5,7 +5,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import {
   PRIMARY_ROLES, BATTING_STYLES, BOWLING_STYLES, defaultBowlingStyle,
 } from '../sports/cricketProfile';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 // The three questions that describe a cricketer: what they are, which hand they
 // bat with, and how they bowl. Shared by the onboarding step and Edit Player
@@ -157,7 +157,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   err: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.coral, marginTop: 6 },
 
-  backdrop: { flex: 1, backgroundColor: '#0009' },
+  backdrop: { flex: 1, backgroundColor: fixed.blackA(0.6) },
   sheet: {
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28,

@@ -41,7 +41,7 @@ import SegmentedControl from "../components/SegmentedControl";
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDateTime } from '../utils/format';
-import { space, type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { space, type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import EmptyState from '../components/EmptyState';
 // Latest COMPLETED over of the current (last) innings — used to pop an
 // auto-dismissing banner the moment a live watcher's poll picks up a newly
@@ -88,7 +88,7 @@ const overEndBannerStyles = StyleSheet.create({
   wrap: { position: 'absolute', top: 148, left: 16, right: 16, zIndex: 60, alignItems: 'center' },
   card: {
     width: '100%', borderRadius: radiusScale.lg, borderLeftWidth: 4, padding: 12, gap: 3,
-    shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10,
+    shadowColor: fixed.shadow, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10,
   },
   title: { fontSize: type.callout.fontSize, fontWeight: '900' },
   sub: { fontSize: typeScale.caption.fontSize, fontWeight: '700' },
@@ -263,7 +263,7 @@ function CelebrationOverlay({ celebration, onDone, DS }) {
       <Animated.View style={[celebStyles.badge, { backgroundColor: color, transform: [{ scale }, { rotate }] }]}>
         {celebration.kind === 'wicket'
           ? <Image source={require('../assets/icons/out.png')} style={celebStyles.badgeUmpire} />
-          : <Icon name={cfg.icon} size={44} color="#ffffff" style={{ marginBottom: 4 }} />}
+          : <Icon name={cfg.icon} size={44} color={fixed.white} style={{ marginBottom: 4 }} />}
         <Text style={celebStyles.badgeLabel}>{cfg.label}</Text>
         <Text style={celebStyles.badgeSub}>{cfg.sub}</Text>
       </Animated.View>
@@ -275,11 +275,11 @@ const celebStyles = StyleSheet.create({
   overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center', zIndex: 50 },
   badge: {
     paddingHorizontal: 48, paddingVertical: 28, borderRadius: radiusScale.xxl, alignItems: 'center',
-    shadowColor: '#000', shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 14,
+    shadowColor: fixed.shadow, shadowOpacity: 0.35, shadowRadius: 20, shadowOffset: { width: 0, height: 8 }, elevation: 14,
   },
-  badgeLabel: { fontSize: typeScale.display.fontSize, fontWeight: '900', letterSpacing: -1, color: '#ffffff' },
-  badgeSub: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', letterSpacing: 3, marginTop: 2, color: '#ffffff', opacity: 0.9 },
-  badgeUmpire: { width: 44, height: 44, marginBottom: 4, tintColor: '#ffffff', resizeMode: 'contain' },
+  badgeLabel: { fontSize: typeScale.display.fontSize, fontWeight: '900', letterSpacing: -1, color: fixed.white },
+  badgeSub: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', letterSpacing: 3, marginTop: 2, color: fixed.white, opacity: 0.9 },
+  badgeUmpire: { width: 44, height: 44, marginBottom: 4, tintColor: fixed.white, resizeMode: 'contain' },
 });
 
 // Deliveries that are NOT one of the over's six balls. Must match the server's own
@@ -3141,7 +3141,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // Share button
   shareBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#25D366', borderRadius: radiusScale.lg, // ui-guard: allow (WhatsApp's brand green — the button shares to WhatsApp)
+    backgroundColor: fixed.whatsapp, borderRadius: radiusScale.lg,
     paddingVertical: 14, marginHorizontal: 16, marginTop: 16
   },
   shareBtnText: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.white },

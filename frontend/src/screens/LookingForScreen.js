@@ -4,7 +4,7 @@ import {
   TextInput, Modal, ScrollView, RefreshControl, Animated, Linking, Alert, LayoutAnimation
 } from 'react-native';
 import { Skeleton } from '../components/ui';
-import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
@@ -42,7 +42,7 @@ const Bar = ({ w, h, r = 6, mt = 0, shimmer, DS }) => {
   const translateX = shimmer.interpolate({ inputRange: [0, 1], outputRange: [-100, 400] });
   return (
     <View style={{ width: w, height: h, borderRadius: r, backgroundColor: DS.surfaceHigh, marginTop: mt, overflow: 'hidden' }}>
-      <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 100, backgroundColor: 'rgba(255,255,255,0.4)', transform: [{ translateX }] }} />
+      <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: 100, backgroundColor: fixed.whiteA(0.4), transform: [{ translateX }] }} />
     </View>
   );
 };
@@ -77,7 +77,7 @@ function MagneticFAB({ onPress, DS }) {
     <GestureDetector gesture={pan}>
       <Reanimated.View style={[
         style, 
-        { position: 'absolute', bottom: 40, right: 20, width: 56, height: 56, borderRadius: radiusScale.full, backgroundColor: DS.lime, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, zIndex: 999 }
+        { position: 'absolute', bottom: 40, right: 20, width: 56, height: 56, borderRadius: radiusScale.full, backgroundColor: DS.lime, shadowColor: fixed.shadow, shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, zIndex: 999 }
       ]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Post a listing" hitSlop={8} activeOpacity={0.8} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={30} color={DS.bg} />
@@ -116,7 +116,7 @@ const DynamicIsland = React.forwardRef((props, ref) => {
 
   return (
     <Reanimated.View style={[
-      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: radiusScale.xxl, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
+      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: fixed.black, borderRadius: radiusScale.xxl, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: fixed.shadow, shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
       {/* the island is always black; a light-mode green vanishes on it */}
@@ -1355,7 +1355,7 @@ const makeStyles = (DS) => StyleSheet.create({
   row: { 
     flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14,
     backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, 
-    shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 2 
+    shadowColor: fixed.shadow, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 2 
   },
   rowIconAvatar: {
     width: 34, height: 34, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh,

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppImage, Button } from '../components/ui';
 import EmptyState from '../components/EmptyState';
-import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Platform, Linking, Animated, ScrollView, Dimensions, Share, Modal, TouchableWithoutFeedback, TextInput } from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -486,7 +486,7 @@ export default function GroundDetailScreen({ route, navigation }) {
 
       {/* FULLSCREEN LIGHTBOX MODAL */}
       <Modal visible={isLightboxVisible} transparent={true} animationType="fade" onRequestClose={() => setLightboxVisible(false)}>
-        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.95)' }}>
+        <View style={{ flex: 1, backgroundColor: fixed.blackA(0.95) }}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={{ position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 20, zIndex: 20, padding: 8 }} onPress={() => setLightboxVisible(false)}>
             <Icon name="close" size={32} color={DS.white} />
           </TouchableOpacity>

@@ -11,7 +11,7 @@ import { useSheetAwareInput } from './create';
 
 import KeyboardSafe from './KeyboardSafe';
 import { fmtDate as fmtDateShared, fmtTime as fmtTimeShared } from '../utils/format';
-import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 // Form primitives.
 //
 // Built for Create Tournament, which is ~60 inputs across ten sections — at that
@@ -211,7 +211,7 @@ export function ToggleRow({ label, description, value, onChange, icon, last }) {
         value={!!value}
         onValueChange={onChange}
         trackColor={{ false: DS.surfaceHighest, true: DS.lime }}
-        thumbColor={DS.white || '#fff'}
+        thumbColor={DS.white || fixed.white}
         ios_backgroundColor={DS.surfaceHighest}
       />
     </Pressable>
@@ -478,7 +478,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   selectText: { flex: 1, ...TYPE.input, color: DS.textPrimary },
 
-  sheetBackdrop: { flex: 1, backgroundColor: '#0009' },
+  sheetBackdrop: { flex: 1, backgroundColor: fixed.blackA(0.6) },
   sheet: {
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet,
     paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm, paddingBottom: SPACE.xxl,

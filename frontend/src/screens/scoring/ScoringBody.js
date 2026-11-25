@@ -8,8 +8,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import MatchPhotos from '../../components/MatchPhotos';
 import PlayerAvatar from '../../components/PlayerAvatar';
 import { CAP, EXTRA_HIT } from './helpers';
+import { fixed } from '../../theme/tokens';
 
-const WHATSAPP_GREEN = '#25D366'; // ui-guard: allow (WhatsApp's brand green — this button shares to WhatsApp)
 
 export function ScoringBody({ sc }) {
   const {
@@ -204,7 +204,7 @@ export function ScoringBody({ sc }) {
               <Icon name="clipboard-list-outline" size={18} color={DS.onBlue} />
               <Text style={[styles.completeBtnText, { color: DS.onBlue }]}>VIEW SCORECARD</Text>
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button" style={[styles.completeBtn, { backgroundColor: WHATSAPP_GREEN }]} onPress={shareScore}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.completeBtn, { backgroundColor: fixed.whatsapp }]} onPress={shareScore}>
               <Icon name="whatsapp" size={18} color={DS.white} />
               <Text style={[styles.completeBtnText, { color: DS.white }]}>SHARE SCORE</Text>
             </TouchableOpacity>

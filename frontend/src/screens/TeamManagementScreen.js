@@ -33,7 +33,7 @@ import { pickAndUploadImage } from '../utils/imageUpload';
 import { getCurrentUser } from '../utils/currentUser';
 import { Avatar, Button } from '../components/ui';
 import useReducedMotion from '../utils/useReducedMotion';
-import { space, type, type as typeScale, radius as radiusScale } from '../theme/tokens';
+import { space, type, type as typeScale, radius as radiusScale, fixed } from '../theme/tokens';
 import {
   DrawerHeader, SectionCard, TextField, TextArea, Toggle, ImagePickerField,
   PrimaryButton, StickyFooter, ValidationMessage, useCreateStyles, useDiscardGuard, SPACE,
@@ -828,7 +828,7 @@ const makeStyles = (DS) => StyleSheet.create({
     marginBottom: 10,
     borderWidth: 1,
     borderColor: DS.faint,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2,
+    shadowColor: fixed.shadow, shadowOpacity: 0.05, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2,
   },
   teamCardTop: {
     flexDirection: 'row',
