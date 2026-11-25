@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Animated, RefreshControl,
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, Animated, RefreshControl,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -12,6 +12,9 @@ import { useCurrentUser } from '../utils/currentUser';
 import { roleLabel } from '../utils/squadOrder';
 
 import EmptyState from '../components/EmptyState';
+import { Avatar, Button } from '../components/ui';
+import { space, type } from '../theme/tokens';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // A player's career, opened from Rankings.
 //
 // It draws the SAME board as My Stats (components/CareerBoard) off the SAME
@@ -93,6 +96,8 @@ export default function PlayerProfileScreen({ route, navigation }) {
   const styles = useThemedStyles(makeStyles);
   const { playerId, player: passed, standing, boardLabel } = route.params || {};
   const meUser = useCurrentUser();
+  // The hero sits under the status bar: measured, not the fixed 52 it used.
+  const insets = useSafeAreaInsets();
 
   const [career, setCareer] = useState(null);
   // Follow state is the server's answer, seeded from the career response so the
@@ -206,7 +211,6 @@ export default function PlayerProfileScreen({ route, navigation }) {
         ['following', career.followingCount || 0, 'Following'],
       ]
     : null;
-  const initials = name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   // Rankings passes the row through, which carries the linked account's photo.
   const avatarUrl = passed?.avatarUrl || passed?.user?.avatarUrl || career?.player?.avatarUrl || null;
 
@@ -231,22 +235,21 @@ export default function PlayerProfileScreen({ route, navigation }) {
   return (
     <View style={styles.container}>
       {/* Hero — who this is, and why you opened them */}
-      <View style={styles.hero}>
+      <View style={[styles.hero, { paddingTop: insets.top + space.md }]}>
         {navigation && (
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} style={styles.backBtn} hitSlop={8}>
             <Icon name="arrow-left" size={22} color={DS.textPrimary} />
           </TouchableOpacity>
         )}
-        {avatarUrl
-          ? <Image source={{ uri: avatarUrl }} style={styles.heroAvatarImg} />
-          : <View style={styles.heroAvatar}><Text style={styles.heroAvatarTxt}>{initials}</Text></View>}
+        <Avatar name={name} uri={avatarUrl} size={44} />
         <View style={{ flex: 1 }}>
-          <Text style={styles.heroTitle} numberOfLines={1}>{name}</Text>
+          {/* Two lines, so a long name wraps at a word instead of being cut. */}
+          <Text style={styles.heroTitle} numberOfLines={2} accessibilityRole="header">{name}</Text>
           {!!heroSub && <Text style={styles.heroSub} numberOfLines={1}>{heroSub}</Text>}
         </View>
         {/* Carried from Rankings — the reason you opened this profile. */}
         {standing != null && (
-          <View style={styles.rankPill}>
+          <View style={styles.rankPill} accessible accessibilityLabel={`Number ${standing}${boardLabel ? ` in ${boardLabel}` : ''}`}>
             <Text style={styles.rankPillNum}>#{standing}</Text>
             <Text style={styles.rankPillLbl} numberOfLines={1}>{(boardLabel || '').toLowerCase()}</Text>
           </View>
@@ -256,21 +259,12 @@ export default function PlayerProfileScreen({ route, navigation }) {
             cannot follow yourself, and the button would be nonsense there. */}
         {showFollow && (
           <Animated.View style={{ opacity: followFade }}>
-          <TouchableOpacity
-            style={[styles.followBtn, following && styles.followBtnOn]}
-            onPress={toggleFollow}
-            disabled={followBusy}
-            activeOpacity={0.85}
-            accessibilityRole="button"
+          <Button label={following ? 'Following' : 'Follow'} size="sm"
+            icon={following ? 'account-check' : 'account-plus-outline'}
+            variant={following ? 'primary' : 'secondary'}
+            onPress={toggleFollow} disabled={followBusy}
             accessibilityState={{ selected: following }}
-            accessibilityLabel={following ? `Unfollow ${name}` : `Follow ${name}`}
-          >
-            <Icon name={following ? 'account-check' : 'account-plus-outline'}
-                  size={14} color={following ? DS.bg : DS.lime} />
-            <Text style={[styles.followTxt, following && styles.followTxtOn]}>
-              {following ? 'Following' : 'Follow'}
-            </Text>
-          </TouchableOpacity>
+            accessibilityLabel={following ? `Unfollow ${name}` : `Follow ${name}`} />
           </Animated.View>
         )}
       </View>
@@ -341,11 +335,8 @@ export default function PlayerProfileScreen({ route, navigation }) {
           
           
           {!loading && sportId && sportId !== 'cricket' && (
-            <View style={[styles.empty, { marginTop: 16 }]}>
-              <Icon name="chart-donut" size={44} color={DS.textMuted} />
-              <Text style={styles.emptyTitle}>Analysis not available</Text>
-              <Text style={styles.emptySub}>Advanced statistics and insights are coming soon for {sportId}.</Text>
-            </View>
+            <EmptyState compact icon="chart-donut" title="Shot analysis is cricket-only for now"
+              subtitle="The career numbers above are everything we track for this sport." style={{ marginTop: space.lg }} />
           )}
 
           
@@ -360,7 +351,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   hero: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 18, paddingHorizontal: 16,
+    backgroundColor: DS.surfaceLow, paddingBottom: 18, paddingHorizontal: 16,
   },
   backBtn: { padding: 4 },
 
@@ -370,58 +361,58 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   followStatWrap: { flexDirection: 'row', alignItems: 'center' },
   followStat: { alignItems: 'center', paddingHorizontal: 18, paddingVertical: 4 },
-  followStatNum: { fontSize: 18, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
-  followStatLbl: { fontSize: 10.5, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.6, marginTop: 1 },
+  followStatNum: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },
+  followStatLbl: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.6, marginTop: 1 },
   followDivider: { width: StyleSheet.hairlineWidth, height: 24, backgroundColor: DS.surfaceHighest },
 
   heroAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
   heroAvatarImg: { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.surfaceHighest },
-  heroAvatarTxt: { color: DS.onLime, fontWeight: '800', fontSize: 16 },
-  heroTitle: { fontSize: 20, fontWeight: '800', color: DS.textPrimary },
-  heroSub: { fontSize: 12, color: DS.textMuted, marginTop: 2 },
+  heroAvatarTxt: { color: DS.onLime, fontWeight: '800', fontSize: type.body.fontSize },
+  heroTitle: { fontSize: type.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
+  heroSub: { fontSize: type.caption.fontSize, color: DS.textMuted, marginTop: 2 },
   rankPill: {
     alignItems: 'center', justifyContent: 'center', minWidth: 54,
     paddingHorizontal: 10, paddingVertical: 5,
     backgroundColor: DS.lime + '1f', borderRadius: 12, borderWidth: 1, borderColor: DS.lime,
   },
-  rankPillNum: { fontSize: 16, fontWeight: '900', color: DS.lime, letterSpacing: -0.4 },
+  rankPillNum: { fontSize: type.body.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: -0.4 },
   followBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
     borderWidth: 1, borderColor: DS.lime, backgroundColor: 'transparent',
   },
   followBtnOn: { backgroundColor: DS.lime },
-  followTxt: { fontSize: 12.5, fontWeight: '800', color: DS.lime },
+  followTxt: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.lime },
   followTxtOn: { color: DS.bg },
-  rankPillLbl: { fontSize: 8.5, fontWeight: '800', color: DS.lime, letterSpacing: 0.4, textTransform: 'uppercase' },
+  rankPillLbl: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 0.4, textTransform: 'uppercase' },
 
   body: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 32, gap: 10 },
 
   empty: { alignItems: 'center', paddingVertical: 48, gap: 8 },
-  emptyTitle: { fontSize: 15, fontWeight: '700', color: DS.textVariant, marginTop: 6 },
-  emptySub: { fontSize: 12.5, color: DS.textMuted, textAlign: 'center', paddingHorizontal: 28, lineHeight: 18 },
+  emptyTitle: { fontSize: type.subhead.fontSize, fontWeight: '700', color: DS.textVariant, marginTop: 6 },
+  emptySub: { fontSize: type.footnote.fontSize, color: DS.textMuted, textAlign: 'center', paddingHorizontal: 28, lineHeight: 18 },
 
   /* Scouting read — same card chrome as the board above it. */
   section: { backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 13, gap: 10 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sectionTitle: { fontSize: 13, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.2 },
+  sectionTitle: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.2 },
   trendRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  trendLabel: { fontSize: 12.5, fontWeight: '800' },
-  trendForm: { fontSize: 11.5, color: DS.textMuted, fontWeight: '600' },
+  trendLabel: { fontSize: type.footnote.fontSize, fontWeight: '800' },
+  trendForm: { fontSize: type.micro.fontSize, color: DS.textMuted, fontWeight: '600' },
   analysisRow: { flexDirection: 'row', gap: 12 },
   analysisBox: { flex: 1, gap: 6 },
   analysisHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  analysisTitle: { fontSize: 11.5, fontWeight: '800' },
+  analysisTitle: { fontSize: type.micro.fontSize, fontWeight: '800' },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   bullet: { width: 5, height: 5, borderRadius: 2.5, marginTop: 6 },
-  bulletText: { flex: 1, fontSize: 12, color: DS.textPrimary, lineHeight: 18 },
-  noData: { fontSize: 11.5, color: DS.textMuted, fontStyle: 'italic' },
+  bulletText: { flex: 1, fontSize: type.caption.fontSize, color: DS.textPrimary, lineHeight: 18 },
+  noData: { fontSize: type.micro.fontSize, color: DS.textMuted, fontStyle: 'italic' },
 
   recRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   recNum: {
     width: 20, height: 20, borderRadius: 10,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center', marginTop: 1,
   },
-  recNumText: { fontSize: 10.5, fontWeight: '900', color: DS.onLime },
-  recText: { flex: 1, fontSize: 12.5, color: DS.textPrimary, lineHeight: 19 },
+  recNumText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime },
+  recText: { flex: 1, fontSize: type.footnote.fontSize, color: DS.textPrimary, lineHeight: 19 },
 });
