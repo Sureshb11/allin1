@@ -783,6 +783,7 @@ lines to 2,214.
   colours. 0 hex (was 13), and nothing under 11pt.
 - **Not checked in the simulator:** there are no grounds in the database to open, and I didn't create one in
   production to test with.
+
 **25 Nov 2026 — Login** (`screens/LoginScreen.js`; the code step was done with OTP entry):
 - **Why Send OTP is grey:** it stays disabled until all ten digits are in, and nothing said so. A live hint under the
   field now counts down ("5 more digits"). The validation toasts behind it could never fire, because the buttons are
