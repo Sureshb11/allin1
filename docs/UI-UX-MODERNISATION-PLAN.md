@@ -783,6 +783,38 @@ lines to 2,214.
   colours. 0 hex (was 13), and nothing under 11pt.
 - **Not checked in the simulator:** there are no grounds in the database to open, and I didn't create one in
   production to test with.
+**25 Nov 2026 — Login** (`screens/LoginScreen.js`; the code step was done with OTP entry):
+- **Why Send OTP is grey:** it stays disabled until all ten digits are in, and nothing said so. A live hint under the
+  field now counts down ("5 more digits"). The validation toasts behind it could never fire, because the buttons are
+  disabled until the input is valid.
+- **Screen readers and autofill:**
+  - the country picker reads "Country code India +91. Change";
+  - countries in the sheet are radios with their checked state;
+  - the phone field is labelled, with `telephoneNumber` / `tel` autofill;
+  - the name field is labelled, with `name` autofill;
+  - its clear button said "Close" and now says "Clear name".
+
+  All 6 touchables are labelled (was 2).
+- **Tokens:** the 12 "hex colours" were dead fallbacks (`DS.blueSoft || '#3b82f6'`), since the tokens always exist;
+  they're gone. Every font size is on type tokens. The phone and name inputs are 18pt, because 20pt clipped the
+  placeholder on a small phone.
+- **Kept:** the signature hero, the blue accent and the gradient button.
+- **Checked in the simulator:** a signed-out iPhone 17e with five digits typed. Nothing was sent.
+
+**25 Nov 2026 — Player profile** (`screens/PlayerProfileScreen.js`):
+- **The hero clears the status bar by the measured inset**, not a fixed 52pt.
+- **Names wrap to two lines.** "Suryakumar Yadav" beside the Follow button was cut to one line.
+- **Primitives:**
+  - `Avatar` for the photo or initials;
+  - Follow is a `Button` (secondary, or primary when following) with its selected state;
+  - the non-cricket "Analysis not available" block is a compact `EmptyState` that says what's true: shot analysis is
+    cricket-only.
+- **Screen readers:** the rank pill reads "Number 4 in runs", and the name is a header.
+- **Tokens:** nothing under 11pt (the rank pill's label was 8.5pt), and 0 raw sizes (was 10).
+- **Not done:** the shared `ProfileHero` with the You tab that the plan suggests. The two heroes do different jobs (a
+  full cover photo for yourself, a compact row with a rank for others).
+- **Checked in the simulator:** opened from Find players. The loading skeleton, then the career board, a two-line
+  name, and Follow (not tapped).
 ---
 
 ## 6. Screen by screen
