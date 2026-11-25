@@ -99,7 +99,7 @@ export const makeControls = (DS) => {
   // The count bubble Teams carries on each tab.
   segCount: { minWidth: 20, paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, backgroundColor: '#ffffff', alignItems: 'center' },
   segCountOn: { backgroundColor: CONTROL.green },
-  segCountText: { fontSize: 10.5, fontWeight: '800', color: CONTROL.slate },
+  segCountText: { fontSize: 11, fontWeight: '800', color: CONTROL.slate },
   segCountTextOn: { color: CONTROL.onGreen },
 
   /* ── L3: filters (Rankings' boards) ────────────────────────────────────────
@@ -125,7 +125,7 @@ export const makeControls = (DS) => {
     backgroundColor: CONTROL.grey, alignItems: 'center',
   },
   filterCountOn: { backgroundColor: CONTROL.green },
-  filterCountText: { fontSize: 10, fontWeight: '800', color: CONTROL.slate, fontVariant: ['tabular-nums'] },
+  filterCountText: { fontSize: 11, fontWeight: '800', color: CONTROL.slate, fontVariant: ['tabular-nums'] },
   filterCountTextOn: { color: CONTROL.onGreen },
 
   /* ── Search ────────────────────────────────────────────────────────────────
@@ -157,7 +157,7 @@ export const makeControls = (DS) => {
     paddingHorizontal: 13, paddingVertical: 12, gap: 11,
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  cardLabel: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7 },
+  cardLabel: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7 },
   cardMetaText: { fontSize: 11, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
 
   /* ── Buttons ───────────────────────────────────────────────────────────────

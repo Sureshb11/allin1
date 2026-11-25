@@ -1013,6 +1013,26 @@ Video Analysis):
 - **Haptics:** a tick on picking a platform, impact on GO LIVE.
 - **Not checked in the simulator:** this needs a live match you're scoring, and we don't create production matches
   just to view a screen. Rotating the controls with the phone held sideways is still to do.
+
+**25 Nov 2026 — Cricket tab** (`screens/HomeScreen.js`, the `Home` route; see decision 2):
+- **718 lines down to 316, and every one that went was never rendered:**
+  - a match "hub" and a `LiveMatchCard`, with their roughly 90 styles;
+  - a share helper;
+  - a "Guest Scorer" modal with a hard-coded fake QR code (nothing ever opened it);
+  - a menu table, a status helper, a search `query` that nothing ever set, and a chase-line calculation the card
+    never displays.
+- **Two wasted requests on every focus:** it fetched the whole players list and `getMe`, then never read either.
+  Each visit now makes one request, for the matches.
+- **A filter with no matches is not "No matches yet".** With matches loaded but none upcoming, it now says "No
+  upcoming matches" with Show all. The true empty state is `EmptyState` with "Start a match".
+- **Screen readers:**
+  - the section pills and the filter chips are tabs with selected states;
+  - the active filter reads its count ("upcoming, 10").
+- **Motion:** the section slide is skipped under Reduce Motion, and a tick plays on each section or filter change.
+- **Shared controls** (`theme/controls.js`): the filter count, the segment count and the card label were 10–10.5pt.
+  All three are now 11pt.
+- **Checked in the simulator:** the Cricket tab shows Matches with ALL 37 and live matches first. UPCOMING
+  filters to 10, with its count. TEAMS swaps in the Teams section.
 ---
 
 ## 6. Screen by screen
