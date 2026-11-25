@@ -1035,6 +1035,32 @@ Video Analysis):
   filters to 10, with its count. TEAMS swaps in the Teams section.
 ---
 
+## Phase 3 progress (P3 screens)
+
+**25 Nov 2026 — Badges** (`screens/BadgeDetailScreen.js`, `routes/badges.js`, `LegendsApi.getUserBadges`):
+- **Bug: every user "had" every badge.**
+  - "My badges" called `GET /badges`, which returns all 8 seeded badges, so each showed a tick and "Earned:
+    undefined";
+  - "Available" showed the same 8 with a "0/100" progress bar computed from nothing;
+  - the leaderboard route returned bare `{ userId, _count }`, so every name read "undefined".
+  - In the database, 0 badges have been awarded.
+- **Backend:**
+  - new `GET /badges/mine` (signed in): the user's earned badges with `earnedAt`;
+  - `GET /badges/leaderboard` now returns name, avatar, badge count and points.
+  - `npm test` is 123/123.
+  - **Needs a deploy:** until then, My badges shows the failed state on production, which is honest.
+- **App:**
+  - Promise.all instead of three requests in a row, `Skeleton.List` while loading, and a failed state per tab
+    (rows on screen stay when a refresh fails);
+  - segmented `Tabs`, `AppText`, medal tokens on the top 3, `Avatar` rows and `fmtDate`;
+  - no invented progress;
+  - an empty My badges points to Available.
+- **Not checked in the simulator:** the only way in is an "achievement" notification, and nothing in the backend
+  awards badges yet, so none exists.
+- **Open question:** either build the awarding (First Century, Hat-trick Hero and the rest from match events), or
+  leave badges unreachable until it exists.
+---
+
 ## 6. Screen by screen
 
 Effort: **S** a day or less · **M** 2–3 days · **L** a week. Priority: **P1** most-used or most broken · **P2** next ·

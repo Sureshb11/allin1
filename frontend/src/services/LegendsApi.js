@@ -1721,9 +1721,11 @@ class LegendsApi {
   }
 
   // Badge APIs
+  // The signed-in user's EARNED badges. It used to call /badges (every badge),
+  // so the app showed all of them as earned.
   async getUserBadges() {
     try {
-      const json = await this.request('/badges');
+      const json = await this.request('/badges/mine');
       return { success: true, data: json.badges || [] };
     } catch (error) {
       return { success: false, error: error.message, data: [] };
