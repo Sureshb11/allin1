@@ -39,5 +39,17 @@ target 'allin1' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+
+    # Each pod keeps the minimum from its own podspec (13.4, 12.0, even 9.0),
+    # and current Xcode refuses anything under iOS 15 — the build stopped
+    # before compiling. Raise only the ones below the app's own target.
+    installer.pods_project.targets.each do |t|
+      t.build_configurations.each do |bc|
+        current = bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        if current.nil? || Gem::Version.new(current) < Gem::Version.new('15.1')
+          bc.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.1'
+        end
+      end
+    end
   end
 end

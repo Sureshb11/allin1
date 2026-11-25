@@ -1342,12 +1342,18 @@ Video Analysis):
   - the pulse and drift loops are stopped on unmount (they ran on);
   - the theme toggle is gone (the splash ends before you could reach it; Appearance lives in Profile);
   - screen readers hear "Local Legends, loading".
-- **Not verified on device: the native launch screens need a rebuild, and the iOS build doesn't run on this Mac.**
-  The installed Xcode accepts deployment targets from iOS 15.0 only. The Podfile already says `platform :ios,
-  '15.1'`, but the generated Pods project is stale (13.4, 11.0, 13.0: `pod install` wasn't re-run after the bump),
-  and the app target in `allin1.xcodeproj` is still 13.4, so `xcodebuild` stops before compiling. That's separate
-  from this change. The fix is `USE_FRAMEWORKS=static pod install` plus the app target set to 15.1. The storyboard
-  and the Android XML pass `xmllint`.
+- **iOS build fixed and the launch screen verified (same day).** Current Xcode accepts deployment targets from
+  iOS 15.0 only, and the build stopped before compiling:
+  - the app target in `allin1.xcodeproj` was still 13.4 and is now 15.1, matching the Podfile's
+    `platform :ios, '15.1'`;
+  - the Pods kept their podspecs' own minimums (13.4, 12.0, down to 9.0). The Podfile's `post_install` now raises
+    any pod below 15.1 to 15.1.
+  - `USE_FRAMEWORKS=static pod install` was re-run (CocoaPods 1.15.2, from `~/.gem/ruby/2.6.0/bin`). `Podfile.lock`
+    changed only its checksum.
+  - A clean Debug build succeeds in about 7½ minutes with 0 errors; the warnings are third-party deprecations.
+  - On the simulator, a cold start shows the dark launch screen, with no "allin1" and no "Powered by React
+    Native", then the app, still signed in.
+- **Android's launch window was not rebuilt here.** The theme change is a one-line XML edit and passes `xmllint`.
 ---
 
 ## 6. Screen by screen
