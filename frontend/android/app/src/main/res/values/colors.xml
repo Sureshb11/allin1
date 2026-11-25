@@ -2,4 +2,5 @@
 <resources>
     <!-- Brand green, used to tint the notification small icon. -->
     <color name="notification_color">#10522C</color>
+    <color name="launch_background">#0F131F</color>
 </resources>

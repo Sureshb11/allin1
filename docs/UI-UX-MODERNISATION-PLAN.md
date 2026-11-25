@@ -1326,6 +1326,28 @@ Video Analysis):
   where to watch the review (Profile).
 - **Not checked in the simulator:** the flow appears during onboarding, or on Profile only until past stats are
   approved, and this account's are approved.
+
+**25 Nov 2026 — Splash, and the native launch screens** (`components/SplashScreen.js`,
+`ios/allin1/LaunchScreen.storyboard`, Android `styles.xml` + `colors.xml`):
+- **Bug: the first thing every iOS user saw was React Native's default launch screen.** It was white, with "allin1"
+  (the old project name) and "Powered by React Native", then a jump to the dark app. It's now the dark theme's
+  background (`#0f131f`, the colour the JS splash opens on) with nothing on it, so launch → splash → app reads as
+  one dark sequence.
+- **Android had the same flash.** `AppTheme` had no `windowBackground`, so the system's white or black showed
+  before JavaScript drew. It's set to the same dark colour (`@color/launch_background`).
+- **The JS splash already meets the plan:** it shows only while App reads the saved session and sport on a cold
+  start, a warm start never remounts it, and nothing pads it out. So "cap it, skip on warm start" is true by
+  construction. On top of that:
+  - Reduce Motion now gets a plain fade, with no spring, pulsing ring or drifting background;
+  - the pulse and drift loops are stopped on unmount (they ran on);
+  - the theme toggle is gone (the splash ends before you could reach it; Appearance lives in Profile);
+  - screen readers hear "Local Legends, loading".
+- **Not verified on device: the native launch screens need a rebuild, and the iOS build doesn't run on this Mac.**
+  The installed Xcode accepts deployment targets from iOS 15.0 only. The Podfile already says `platform :ios,
+  '15.1'`, but the generated Pods project is stale (13.4, 11.0, 13.0: `pod install` wasn't re-run after the bump),
+  and the app target in `allin1.xcodeproj` is still 13.4, so `xcodebuild` stops before compiling. That's separate
+  from this change. The fix is `USE_FRAMEWORKS=static pod install` plus the app target set to 15.1. The storyboard
+  and the Android XML pass `xmllint`.
 ---
 
 ## 6. Screen by screen

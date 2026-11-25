@@ -4,11 +4,16 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import { BRAND_TAGLINE } from './BrandLogo';
-import ThemeToggleButton from './ThemeToggleButton';
+import useReducedMotion from '../utils/useReducedMotion';
 
+// SplashScreen — shown only while App reads the saved session and sport from
+// storage on a cold start (usually well under a second). A warm start never
+// remounts App, so it never shows then, and nothing pads it out: the plan's
+// "cap it, skip it on warm start" is already true by construction.
 export default function SplashScreen() {
   const C = useTheme().colors;
   const s = useThemedStyles(makeS);
+  const reduceMotion = useReducedMotion();
   const animScale = useRef(new Animated.Value(0.7)).current;
   const animOpacity = useRef(new Animated.Value(0)).current;
   const pulseAnim = useRef(new Animated.Value(0.3)).current;
@@ -16,20 +21,28 @@ export default function SplashScreen() {
   const animY = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
+    // Reduce Motion: a fade, nothing that scales, pulses or drifts.
+    if (reduceMotion) {
+      animScale.setValue(1); pulseAnim.setValue(0.6);
+      const fade = Animated.timing(animOpacity, { toValue: 1, duration: 300, useNativeDriver: true });
+      fade.start();
+      return () => fade.stop();
+    }
     Animated.parallel([
       Animated.spring(animScale, { toValue: 1, friction: 7, tension: 50, useNativeDriver: true }),
       Animated.timing(animOpacity, { toValue: 1, duration: 600, useNativeDriver: true }),
     ]).start();
 
-    Animated.loop(
+    const pulse = Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, { toValue: 1, duration: 900, easing: Easing.out(Easing.ease), useNativeDriver: true }),
         Animated.timing(pulseAnim, { toValue: 0.3, duration: 900, easing: Easing.in(Easing.ease), useNativeDriver: true }),
       ])
-    ).start();
+    );
+    pulse.start();
 
     // Slowly wandering gradient mesh
-    Animated.loop(
+    const drift = Animated.loop(
       Animated.sequence([
         Animated.timing(animX, { toValue: 40, duration: 4000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         Animated.timing(animY, { toValue: -30, duration: 3500, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -37,8 +50,11 @@ export default function SplashScreen() {
         Animated.timing(animY, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
         Animated.timing(animX, { toValue: 0, duration: 3000, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       ])
-    ).start();
-  }, []);
+    );
+    drift.start();
+    // The loops ran on after the splash unmounted.
+    return () => { pulse.stop(); drift.stop(); };
+  }, [reduceMotion, animScale, animOpacity, pulseAnim, animX, animY]);
 
   const logoStyle = {
     opacity: animOpacity,
@@ -56,7 +72,7 @@ export default function SplashScreen() {
   };
 
   return (
-    <View style={s.root}>
+    <View style={s.root} accessible accessibilityRole="progressbar" accessibilityLabel="Local Legends, loading">
       {/* Stadium Background Glow */}
       <Animated.View style={[StyleSheet.absoluteFill, { 
         width: '120%', height: '120%', top: '-10%', left: '-10%',
@@ -74,7 +90,8 @@ export default function SplashScreen() {
         </Svg>
       </Animated.View>
 
-      <ThemeToggleButton style={{ position: 'absolute', top: 56, right: 24, zIndex: 10 }} />
+      {/* No theme toggle here: the splash is gone before you could reach it,
+          and Profile → Appearance is where the theme lives. */}
 
       <Animated.View style={[s.centerContainer, logoStyle]}>
         {/* Pulsing Outer Ring */}
@@ -171,7 +188,7 @@ const makeS = (C) => StyleSheet.create({
     width: 120,
     height: 4,
     borderRadius: 2,
-    backgroundColor: C.surfaceLow || '#1e2333',
+    backgroundColor: C.surfaceLow,
     overflow: 'hidden',
   },
   loaderBar: {
