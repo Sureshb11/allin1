@@ -10,10 +10,12 @@
 // people to the analysis that IS real today: the shot data captured while a
 // match is scored (wagon wheel, scoring zones), on My Performance.
 import React, { useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
+import { View, StyleSheet, ScrollView, TouchableOpacity, StatusBar } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { useTabBarClearance } from '../components/AutoHideTabBar';
+import { AppText } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 
 const PLANNED = [
   { icon: 'movie-open-play-outline', title: 'Upload match footage', desc: 'Add video of your innings or spell from your phone.' },
@@ -33,40 +35,40 @@ const VideoAnalysisScreen = ({ navigation }) => {
   return (
     <View style={s.container}>
       <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
-      <ScrollView contentContainerStyle={[s.body, { paddingBottom: 24 + tabClear }]} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={[s.body, { paddingBottom: space.xxl + tabClear }]} showsVerticalScrollIndicator={false}>
         <View style={s.hero}>
           <View style={s.heroIcon}><Icon name="video-outline" size={34} color={DS.lime} /></View>
           <View style={s.soonPill}>
             <Icon name="clock-outline" size={13} color={DS.lime} />
-            <Text style={s.soonTxt}>COMING SOON</Text>
+            <AppText variant="micro" weight="900" tone="accent" upper>Coming soon</AppText>
           </View>
-          <Text style={s.title}>Video analysis isn't ready yet</Text>
-          <Text style={s.sub}>
+          <AppText variant="title3" align="center" accessibilityRole="header">Video analysis isn't ready yet</AppText>
+          <AppText variant="callout" weight="400" tone="muted" align="center" style={{ marginTop: space.sm }}>
             We're building it properly rather than showing you numbers nobody measured. Here's what's planned.
-          </Text>
+          </AppText>
         </View>
 
-        <Text style={s.section}>PLANNED</Text>
+        <AppText variant="micro" tone="muted" upper accessibilityRole="header" style={s.section}>Planned</AppText>
         {PLANNED.map((p) => (
-          <View key={p.title} style={s.row}>
+          <View key={p.title} style={s.row} accessible accessibilityLabel={`${p.title}. ${p.desc}`}>
             <View style={s.rowIcon}><Icon name={p.icon} size={20} color={DS.textMuted} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.rowTitle}>{p.title}</Text>
-              <Text style={s.rowDesc}>{p.desc}</Text>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="subhead" weight="800">{p.title}</AppText>
+              <AppText variant="footnote" weight="400" tone="muted">{p.desc}</AppText>
             </View>
           </View>
         ))}
 
-        <Text style={[s.section, { marginTop: 24 }]}>AVAILABLE NOW</Text>
+        <AppText variant="micro" tone="muted" upper accessibilityRole="header" style={[s.section, { marginTop: space.xxl }]}>Available now</AppText>
         <TouchableOpacity style={s.cta} activeOpacity={0.85}
           onPress={() => navigation.navigate('MyPerformance')}
-          accessibilityRole="button" accessibilityLabel="Open My Performance, your shot analysis">
-          <View style={[s.rowIcon, { backgroundColor: DS.lime + '22' }]}>
+          accessibilityRole="button" accessibilityLabel="Your shot analysis. Wagon wheel and scoring zones from every match scored ball by ball">
+          <View style={[s.rowIcon, { backgroundColor: DS.tintAccent }]}>
             <Icon name="chart-scatter-plot" size={20} color={DS.lime} />
           </View>
-          <View style={{ flex: 1 }}>
-            <Text style={s.rowTitle}>Your shot analysis</Text>
-            <Text style={s.rowDesc}>Wagon wheel and scoring zones from every match scored ball by ball.</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="subhead" weight="800">Your shot analysis</AppText>
+            <AppText variant="footnote" weight="400" tone="muted">Wagon wheel and scoring zones from every match scored ball by ball.</AppText>
           </View>
           <Icon name="chevron-right" size={20} color={DS.textMuted} />
         </TouchableOpacity>
@@ -77,31 +79,26 @@ const VideoAnalysisScreen = ({ navigation }) => {
 
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-  body: { padding: 16, paddingBottom: 40 },
-  hero: { alignItems: 'center', paddingVertical: 24, paddingHorizontal: 8 },
+  body: { padding: space.lg },
+  hero: { alignItems: 'center', paddingVertical: space.xxl, paddingHorizontal: space.sm },
   heroIcon: {
-    width: 72, height: 72, borderRadius: 24, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: DS.surfaceHigh, marginBottom: 14,
+    width: 72, height: 72, borderRadius: radius.xxl - 4, alignItems: 'center', justifyContent: 'center',
+    backgroundColor: DS.surfaceHigh, marginBottom: space.md + 2,
   },
   soonPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 4,
-    borderRadius: 999, backgroundColor: DS.lime + '1F', marginBottom: 12,
+    flexDirection: 'row', alignItems: 'center', gap: space.xs, paddingHorizontal: space.sm + 2, paddingVertical: space.xs,
+    borderRadius: radius.full, backgroundColor: DS.tintAccent, marginBottom: space.md,
   },
-  soonTxt: { fontSize: 11, fontWeight: '900', letterSpacing: 1, color: DS.lime },
-  title: { fontSize: 20, fontWeight: '800', color: DS.textPrimary, textAlign: 'center', letterSpacing: -0.3 },
-  sub: { fontSize: 14, color: DS.textMuted, textAlign: 'center', marginTop: 8, lineHeight: 20 },
-  section: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: DS.textMuted, marginBottom: 10 },
+  section: { marginBottom: space.sm + 2 },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16,
-    backgroundColor: DS.surface, marginBottom: 10,
+    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md + 2, borderRadius: radius.lg,
+    backgroundColor: DS.surface, marginBottom: space.sm + 2,
   },
   cta: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderRadius: 16,
-    backgroundColor: DS.surfaceHigh, borderWidth: StyleSheet.hairlineWidth, borderColor: DS.faint,
+    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md + 2, borderRadius: radius.lg,
+    backgroundColor: DS.surfaceHigh, borderWidth: StyleSheet.hairlineWidth, borderColor: DS.border,
   },
-  rowIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
-  rowTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
-  rowDesc: { fontSize: 13, color: DS.textMuted, marginTop: 2, lineHeight: 18 },
+  rowIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
 });
 
 export default VideoAnalysisScreen;

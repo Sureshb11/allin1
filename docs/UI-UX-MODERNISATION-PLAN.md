@@ -1480,6 +1480,15 @@ unchanged):
   2:14 left"; Previous, Next and Start are buttons, with disabled and busy states.
 - **Not checked in the simulator:** the test device is signed out.
 
+**25 Nov 2026 — Video Analysis** (`screens/VideoAnalysisScreen.js`):
+- **Already honest:** a "not built yet" page with the plan, plus a link to the real shot analysis. So this is a
+  styling pass only.
+- **Changes:**
+  - all text is `AppText` (5 raw sizes gone);
+  - `lime + '22'` / `'1F'` are now `tintAccent`, and `faint` is now `border`;
+  - spacing and corners are on tokens;
+  - the section titles are headers, and each planned row reads as one element.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.
