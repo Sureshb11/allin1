@@ -1164,6 +1164,16 @@ Video Analysis):
 - **Tokens:** all text is `AppText`, and spacing and corners are on tokens.
 - **Checked in the simulator:** Explore → Get paid shows the failed state. The live API answers 404 for
   `/payments/payout-account` even signed out, so payments aren't deployed yet. The form wasn't seen.
+
+**25 Nov 2026 — Ball Lab** (`screens/BallLabScreen.js`, dev-only):
+- **Kept as it is, on purpose.** It's the workbench for the ball art, which CLAUDE.md exempts from the guard. Its
+  "hard-coded colours" are the three real palettes it previews the ball against, so tokenising them would defeat
+  the point. The plan's "Tokens" item is closed as not applicable.
+- **Registered in dev builds only** (`{__DEV__ && …}`, like UiKit). The long-press that opens it was already
+  dev-gated, but the route shipped in release.
+- **The "☀ Sunlight" chip drew "?"** because the bundled font has no sun glyph. It now reads "Sunlight".
+- **Checked in the simulator:** long-pressing the logo opens Ball Lab in the dev build. Both the dev and release
+  bundles build.
 ---
 
 ## 6. Screen by screen

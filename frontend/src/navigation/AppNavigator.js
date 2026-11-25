@@ -316,11 +316,10 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
       }}
     />
     {/* Dev workbench for the signature cricket ball (long-press the feed logo) */}
-    <Stack.Screen
-      name="BallLab"
-      component={BallLabScreen}
-      options={{ headerShown: false }}
-    />
+    {/* Dev-only workbench for the ball art, opened by long-pressing the logo in
+        dev builds. Registered in dev only, like UiKit, so release builds don't
+        carry an unreachable debug screen. */}
+    {__DEV__ && <Stack.Screen name="BallLab" component={BallLabScreen} options={{ headerShown: false }} />}
     <Stack.Screen 
       name="ClubProfile" 
       component={ClubProfileScreen}

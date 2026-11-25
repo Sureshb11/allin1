@@ -27,7 +27,7 @@ const ground = (id, label, p) => ({
 const GROUNDS = [
   ground('stadium',  'Stadium',    PALETTES.dark),
   ground('light',    'App light',  PALETTES.light),
-  ground('sunlight', '☀ Sunlight', PALETTES.sunlight),
+  ground('sunlight', 'Sunlight',   PALETTES.sunlight),   // no ☀: the bundled font has no glyph for it and drew "?"
 ];
 
 export default function BallLabScreen({ navigation }) {
