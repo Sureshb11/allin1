@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
-import { AppImage } from '../components/ui';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Share, Dimensions } from 'react-native';
+import { AppImage, AppText, Button, IconButton } from '../components/ui';
+import { View, StyleSheet, ScrollView, Share, Dimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { radius, space } from '../theme/tokens';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import legendsApi from '../services/LegendsApi';
@@ -19,6 +21,7 @@ const imagesOf = (p) => (Array.isArray(p?.images) ? p.images.filter(Boolean)
 const ProductDetailScreen = ({ route, navigation }) => {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
   const { productId } = route.params || {};
   const [product, setProduct] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -79,7 +82,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: space['5xl'] * 2 + insets.bottom }} showsVerticalScrollIndicator={false}>
         {images.length ? (
           <View>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}
@@ -90,7 +93,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
               ))}
             </ScrollView>
             {images.length > 1 && (
-              <View style={styles.dots}>
+              <View style={styles.dots} accessible accessibilityLabel={`Photo ${page + 1} of ${images.length}`}>
                 {images.map((_, i) => <View key={i} style={[styles.dot, i === page && styles.dotOn]} />)}
               </View>
             )}
@@ -98,68 +101,61 @@ const ProductDetailScreen = ({ route, navigation }) => {
         ) : (
           <View style={[styles.image, styles.imageEmpty]}>
             <Icon name="shopping-outline" size={56} color={DS.textMuted} />
-            <Text style={styles.imageEmptyText}>No photos</Text>
+            <AppText variant="footnote" tone="muted">No photos</AppText>
           </View>
         )}
 
         <View style={styles.details}>
           {!!product.category && (
-            <View style={styles.category}><Text style={styles.categoryText}>{product.category}</Text></View>
+            <View style={styles.category}><AppText variant="caption" weight="800" tone="accent" style={{ textTransform: 'capitalize' }}>{product.category}</AppText></View>
           )}
-          <Text style={styles.title}>{product.title}</Text>
-          <Text style={styles.price}>{fmtPrice(product.price)}</Text>
+          <AppText variant="title2" accessibilityRole="header">{product.title}</AppText>
+          <AppText variant="title1" weight="900" tone="accent" tabular style={{ marginTop: space.xs + 2 }}>{fmtPrice(product.price)}</AppText>
 
           <View style={styles.metaCard}>
             {!!product.location && (
               <View style={styles.metaRow}>
                 <Icon name="map-marker-outline" size={18} color={DS.textMuted} />
-                <Text style={styles.metaLabel}>Location</Text>
-                <Text style={styles.metaValue} numberOfLines={1}>{product.location}</Text>
+                <AppText variant="callout" weight="400" tone="muted">Location</AppText>
+                <AppText variant="callout" weight="700" numberOfLines={1} align="right" style={{ flex: 1 }}>{product.location}</AppText>
               </View>
             )}
             {!!sellerName && (
               <View style={styles.metaRow}>
                 <Icon name="account-outline" size={18} color={DS.textMuted} />
-                <Text style={styles.metaLabel}>Seller</Text>
-                <Text style={styles.metaValue} numberOfLines={1}>{mine ? `${sellerName} (you)` : sellerName}</Text>
+                <AppText variant="callout" weight="400" tone="muted">Seller</AppText>
+                <AppText variant="callout" weight="700" numberOfLines={1} align="right" style={{ flex: 1 }}>{mine ? `${sellerName} (you)` : sellerName}</AppText>
               </View>
             )}
             {!!product.createdAt && (
               <View style={[styles.metaRow, { borderBottomWidth: 0 }]}>
                 <Icon name="calendar-blank-outline" size={18} color={DS.textMuted} />
-                <Text style={styles.metaLabel}>Listed</Text>
-                <Text style={styles.metaValue}>{fmtDate(product.createdAt, { year: 'auto' })}</Text>
+                <AppText variant="callout" weight="400" tone="muted">Listed</AppText>
+                <AppText variant="callout" weight="700" align="right" style={{ flex: 1 }}>{fmtDate(product.createdAt, { year: 'auto' })}</AppText>
               </View>
             )}
           </View>
 
           {!!product.description && (
             <>
-              <Text style={styles.sectionLabel}>Description</Text>
-              <Text style={styles.description}>{product.description}</Text>
+              <AppText variant="micro" tone="muted" upper accessibilityRole="header" style={{ marginTop: space.xl, marginBottom: space.xs + 2 }}>Description</AppText>
+              <AppText variant="body" tone="secondary">{product.description}</AppText>
             </>
           )}
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <TouchableOpacity hitSlop={8} style={styles.shareBtn} onPress={share} accessibilityRole="button" accessibilityLabel="Share listing">
-          <Icon name="share-variant-outline" size={20} color={DS.textPrimary} />
-        </TouchableOpacity>
+      {/* Pinned; clears the home indicator by the real inset (it was a fixed 30). */}
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, space.lg) }]}>
+        <IconButton icon="share-variant-outline" label="Share listing" onPress={share} />
         {mine ? (
-          <View style={[styles.contactBtn, styles.contactBtnMuted]}>
-            <Text style={styles.contactMutedText}>This is your listing</Text>
+          <View style={styles.mineNote}>
+            <AppText variant="subhead" weight="700" tone="muted">This is your listing</AppText>
           </View>
         ) : (
-          <TouchableOpacity style={styles.contactBtn} onPress={contact} disabled={contacting}
-            accessibilityRole="button" accessibilityLabel={`Contact ${sellerName || 'the seller'}`}>
-            {contacting ? <ActivityIndicator color={DS.onLime} /> : (
-              <>
-                <Icon name="chat-outline" size={18} color={DS.onLime} />
-                <Text style={styles.contactText}>Contact seller</Text>
-              </>
-            )}
-          </TouchableOpacity>
+          <Button label="Contact seller" icon="chat-outline" size="lg" style={{ flex: 1 }}
+            loading={contacting} onPress={contact}
+            accessibilityLabel={`Contact ${sellerName || 'the seller'} about ${product.title}`} />
         )}
       </View>
     </View>
@@ -170,35 +166,30 @@ const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
   centered: { justifyContent: 'center', alignItems: 'center' },
   image: { width: W, height: W * 0.8, backgroundColor: DS.surfaceLow },
-  imageEmpty: { alignItems: 'center', justifyContent: 'center', gap: 6 },
-  imageEmptyText: { fontSize: 13, fontWeight: '600', color: DS.textMuted },
-  dots: { position: 'absolute', bottom: 12, alignSelf: 'center', flexDirection: 'row', gap: 6 },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.45)' },
-  dotOn: { width: 18, backgroundColor: '#fff' },
-  details: { padding: 20 },
-  category: { alignSelf: 'flex-start', backgroundColor: DS.tintAccent, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, marginBottom: 10 },
-  categoryText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3, color: DS.lime, textTransform: 'capitalize' },
-  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: DS.textPrimary },
-  price: { fontSize: 26, fontWeight: '900', color: DS.lime, marginTop: 6 },
-  metaCard: { marginTop: 18, backgroundColor: DS.surface, borderRadius: 16, paddingHorizontal: 14 },
+  imageEmpty: { alignItems: 'center', justifyContent: 'center', gap: space.xs + 2 },
+  // On a photo, so fixed light dots with a scrim, not theme colours.
+  dots: {
+    position: 'absolute', bottom: space.md, alignSelf: 'center', flexDirection: 'row', gap: space.xs + 2,
+    paddingHorizontal: space.sm, paddingVertical: space.xs, borderRadius: radius.full, backgroundColor: DS.overlay,
+  },
+  dot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: DS.white, opacity: 0.45 },
+  dotOn: { width: 18, opacity: 1 },
+  details: { padding: space.xl },
+  category: {
+    alignSelf: 'flex-start', backgroundColor: DS.tintAccent, borderRadius: radius.full,
+    paddingHorizontal: space.md, paddingVertical: space.xs, marginBottom: space.sm + 2,
+  },
+  metaCard: { marginTop: space.lg + 2, backgroundColor: DS.surface, borderRadius: radius.lg, paddingHorizontal: space.md + 2 },
   metaRow: {
-    flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48,
-    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.faint,
+    flexDirection: 'row', alignItems: 'center', gap: space.sm + 2, minHeight: 48,
+    borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.border,
   },
-  metaLabel: { fontSize: 14, color: DS.textMuted },
-  metaValue: { flex: 1, textAlign: 'right', fontSize: 14, fontWeight: '700', color: DS.textPrimary },
-  sectionLabel: { marginTop: 22, marginBottom: 6, fontSize: 12, fontWeight: '800', letterSpacing: 0.8, color: DS.textMuted, textTransform: 'uppercase' },
-  description: { fontSize: 15, lineHeight: 23, color: DS.textVariant },
   footer: {
-    position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 10,
-    paddingHorizontal: 16, paddingTop: 12, paddingBottom: 30, backgroundColor: DS.bg,
-    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DS.faint,
+    position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', gap: space.sm + 2,
+    paddingHorizontal: space.lg, paddingTop: space.md, backgroundColor: DS.bg,
+    borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: DS.border,
   },
-  shareBtn: { width: 52, height: 52, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
-  contactBtn: { flex: 1, height: 52, borderRadius: 14, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.lime },
-  contactText: { fontSize: 16, fontWeight: '800', color: DS.onLime },
-  contactBtnMuted: { backgroundColor: DS.surfaceHigh },
-  contactMutedText: { fontSize: 15, fontWeight: '700', color: DS.textMuted },
+  mineNote: { flex: 1, height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
 });
 
 export default ProductDetailScreen;

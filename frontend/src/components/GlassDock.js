@@ -48,7 +48,9 @@ const FULLSCREEN = ['Scoring', 'GoLive', 'SportScoring', 'BallLab', 'Chat', 'Mat
   'Scorecard', 'MatchStats', 'TeamStatLeaderboard', 'TournamentDetail', 'EditPlayerProfile',
   'EditTeamProfile', 'ClubProfile', 'CreateProduct',
   // The quiz's Next / Submit sits at the foot of the screen, under where the dock floats.
-  'Quiz', 'QuizResult'];
+  'Quiz', 'QuizResult',
+  // A listing's sticky Share / Contact seller footer — the dock floated over it.
+  'MarketPlacePostDetail'];
 
 export default function GlassDock({
   state, navigation, sportIcon = 'cricket', sportName = 'My Cricket', homeRoute = 'Feed',

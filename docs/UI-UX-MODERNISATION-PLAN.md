@@ -1254,6 +1254,20 @@ Video Analysis):
 - **Checked in the simulator:** Explore → Marketplace shows the search, the chips, and "Nothing for sale yet" with
   "Sell something".
 - **Not seen:** the grid itself, because there are no products in the database.
+
+**25 Nov 2026 — Listing detail** (`screens/ProductDetailScreen.js`, route `MarketPlacePostDetail`):
+- **Already in place:** the photo carousel with dots, the sticky Share / Contact seller footer, and separate "Listing
+  not found" vs failed-load states. This is the plan's carousel and sticky contact.
+- **Bug: the dock covered Contact seller.** The route wasn't in GlassDock's `FULLSCREEN` list, so the floating dock
+  sat over the pinned footer. It's added.
+- **The footer clears the home indicator by the real safe-area inset.** It was a fixed 30pt.
+- **Primitives:**
+  - Contact is a `Button` (with loading) that names the seller and the item;
+  - Share is a labelled `IconButton`;
+  - all text is `AppText`, with the title as a header;
+  - the dots sit on a scrim and announce "Photo 2 of 3";
+  - spacing and corners are on tokens.
+- **Not checked in the simulator:** there are no listings to open.
 ---
 
 ## 6. Screen by screen
