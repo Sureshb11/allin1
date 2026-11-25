@@ -30,10 +30,22 @@ import LiveStreamer, { LiveCameraView, available, onStreamEvent } from '../nativ
 import { STREAM_TARGETS, TARGET_ORDER, resolveTarget, fmtOnAir } from '../utils/streamTargets';
 import { activateKeepAwake, deactivateKeepAwake } from '../utils/keepAwake';
 import { streamKind } from '../utils/streamLinks';
+import { useTheme } from '../theme/ThemeContext';
+import { radius, space, type } from '../theme/tokens';
+import { haptic } from '../utils/haptics';
 
 const SUMMARY_POLL_MS = 5000;
-const LIME = '#abd600';
-const RED = '#ff4d4d';
+// The camera UI is dark in every theme on purpose: it sits on a live camera
+// picture, where a light sheet would glare and wash the preview out. So its
+// colours are this fixed set rather than the theme's; sizes, gaps and corners
+// are the shared tokens.
+const CAM = {
+  lime: '#abd600', red: '#ff4d4d', amber: '#f5c968', white: '#fff', ink: '#dfe2f3', muted: '#8d90a2',
+  faint: '#6b6f80', field: '#171b28', raised: '#262a37', base: '#0f131f', onLime: '#11150a',
+  sheet: 'rgba(15,19,31,0.96)', scrim: 'rgba(0,0,0,0.45)', scrimStrong: 'rgba(0,0,0,0.6)', limeWash: 'rgba(171,214,0,0.1)',
+};
+const LIME = CAM.lime;
+const RED = CAM.red;
 const YT_HELP = 'https://support.google.com/youtube/answer/2474026';
 
 // Only what the bar draws — a change anywhere else must not re-capture.
@@ -58,6 +70,7 @@ async function askPermissions() {
 export default function GoLiveScreen({ navigation, route }) {
   const matchId = route?.params?.matchId;
   const insets = useSafeAreaInsets();
+  const DS = useTheme().colors;
   const [permitted, setPermitted] = useState(Platform.OS !== 'android');
   const [mode, setMode] = useState('local');       // local = our video service; own = their channel
   const [allowance, setAllowance] = useState(null);  // { streamsLeft, monthlyLimit } after a start
@@ -233,11 +246,16 @@ export default function GoLiveScreen({ navigation, route }) {
     }
   };
 
+  const goBlocked = !permitted ? 'Allow the camera and microphone first.'
+    : mode === 'own' && !key.trim() ? `Paste your ${target.name} stream key to go live.` : null;
+
   const toggleMute = () => { const m = !muted; setMuted(m); LiveStreamer.setMuted(m); };
 
   if (!available) {
+    // Not the camera UI, so it follows the theme like any other screen; the
+    // header owns the safe-area inset (this padded it twice).
     return (
-      <View style={[styles.fallback, { paddingTop: insets.top }]}>
+      <View style={[styles.fallback, { backgroundColor: DS.bg }]}>
         <ScreenHeader title="Go live" onBack={() => navigation.goBack()} />
         <EmptyState icon="video-off-outline" title="Phone streaming needs an app update"
           subtitle="This build doesn't include the camera encoder yet. Update the app, or stream with OBS using the overlay link from the Live stream sheet." />
@@ -257,9 +275,9 @@ export default function GoLiveScreen({ navigation, route }) {
         ? <LiveCameraView style={StyleSheet.absoluteFill} />
         : (
           <View style={[StyleSheet.absoluteFill, styles.noCam]}>
-            <Icon name="camera-off-outline" size={40} color="#8d90a2" />
+            <Icon name="camera-off-outline" size={40} color={CAM.muted} />
             <Text style={styles.noCamText}>Allow camera and microphone to stream from this phone.</Text>
-            <TouchableOpacity style={styles.noCamBtn} onPress={() => Linking.openSettings()}>
+            <TouchableOpacity style={styles.noCamBtn} onPress={() => Linking.openSettings()} accessibilityRole="button">
               <Text style={styles.noCamBtnText}>Open settings</Text>
             </TouchableOpacity>
           </View>
@@ -268,18 +286,18 @@ export default function GoLiveScreen({ navigation, route }) {
       {/* top bar */}
       <View style={[styles.top, { paddingTop: insets.top + 6 }]} pointerEvents="box-none">
         <TouchableOpacity hitSlop={8} style={styles.round} onPress={() => navigation.goBack()} accessibilityRole="button" accessibilityLabel="Back">
-          <Icon name="arrow-left" size={22} color="#fff" />
+          <Icon name="arrow-left" size={22} color={CAM.white} />
         </TouchableOpacity>
         {onAir ? (
           <View style={[styles.liveBadge, phase !== 'live' && styles.liveBadgeWait]}>
-            {phase === 'live' ? <View style={styles.liveDot} /> : <ActivityIndicator size="small" color="#fff" />}
+            {phase === 'live' ? <View style={styles.liveDot} /> : <ActivityIndicator size="small" color={CAM.white} />}
             <Text style={styles.liveText}>
               {phase === 'live' ? `LIVE  ${fmtOnAir(now - (startedAt || now))}` : phase === 'reconnecting' ? 'RECONNECTING…' : 'CONNECTING…'}
             </Text>
           </View>
         ) : <Text style={styles.title}>Go live</Text>}
         <View style={styles.round}>
-          <Icon name={mode === 'local' ? 'broadcast' : STREAM_TARGETS[targetId].icon} size={20} color="#fff" />
+          <Icon name={mode === 'local' ? 'broadcast' : STREAM_TARGETS[targetId].icon} size={20} color={CAM.white} />
         </View>
       </View>
 
@@ -291,13 +309,13 @@ export default function GoLiveScreen({ navigation, route }) {
           <Text style={styles.bitrate}>{bitrate ? `${(bitrate / 1000000).toFixed(1)} Mbps` : ' '}</Text>
           <View style={styles.controlRow}>
             <TouchableOpacity hitSlop={8} style={styles.ctl} onPress={toggleMute} accessibilityRole="button" accessibilityLabel={muted ? 'Unmute microphone' : 'Mute microphone'}>
-              <Icon name={muted ? 'microphone-off' : 'microphone'} size={24} color={muted ? RED : '#fff'} />
+              <Icon name={muted ? 'microphone-off' : 'microphone'} size={24} color={muted ? RED : CAM.white} />
             </TouchableOpacity>
             <TouchableOpacity style={styles.endBtn} onPress={() => confirmEnd()} accessibilityRole="button" accessibilityLabel="End stream">
               <View style={styles.endSquare} />
             </TouchableOpacity>
             <TouchableOpacity hitSlop={8} style={styles.ctl} onPress={() => LiveStreamer.switchCamera()} accessibilityRole="button" accessibilityLabel="Switch camera">
-              <Icon name="camera-flip-outline" size={24} color="#fff" />
+              <Icon name="camera-flip-outline" size={24} color={CAM.white} />
             </TouchableOpacity>
           </View>
         </View>
@@ -326,24 +344,26 @@ export default function GoLiveScreen({ navigation, route }) {
                       <Text style={styles.localText}>{text}</Text>
                     </View>
                   ))}
-                  <TouchableOpacity onPress={() => setMode('own')} accessibilityRole="button" style={{ marginTop: 6 }}>
+                  <TouchableOpacity onPress={() => setMode('own')} accessibilityRole="button" hitSlop={8} style={{ marginTop: space.xs + 2 }}>
                     <Text style={styles.link}>Stream to your own YouTube or Facebook instead</Text>
                   </TouchableOpacity>
                 </View>
               ) : (
               <>
-              <TouchableOpacity onPress={() => setMode('local')} accessibilityRole="button" style={{ marginTop: 10 }}>
-                <Text style={styles.link}>← Use Local Legends streaming (no keys needed)</Text>
+              <TouchableOpacity onPress={() => setMode('local')} accessibilityRole="button" hitSlop={8}
+                accessibilityLabel="Use Local Legends streaming instead, no keys needed" style={styles.linkRow}>
+                <Icon name="arrow-left" size={14} color={LIME} />
+                <Text style={[styles.link, { marginTop: 0 }]}>Use Local Legends streaming (no keys needed)</Text>
               </TouchableOpacity>
-              <Text style={styles.label}>STREAM TO</Text>
-              <View style={styles.chips}>
+              <Text style={styles.label} accessibilityRole="header">STREAM TO</Text>
+              <View style={styles.chips} accessibilityRole="radiogroup">
                 {TARGET_ORDER.map((id) => {
                   const t = STREAM_TARGETS[id];
                   const on = id === targetId;
                   return (
-                    <TouchableOpacity key={id} style={[styles.chip, on && styles.chipOn]} onPress={() => setTargetId(id)}
-                      accessibilityRole="button" accessibilityState={{ selected: on }}>
-                      <Icon name={t.icon} size={16} color={on ? '#11150a' : '#dfe2f3'} />
+                    <TouchableOpacity key={id} style={[styles.chip, on && styles.chipOn]} onPress={() => { haptic.tick(); setTargetId(id); }}
+                      accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`Stream to ${t.name}`}>
+                      <Icon name={t.icon} size={16} color={on ? CAM.onLime : CAM.ink} />
                       <Text style={[styles.chipText, on && styles.chipTextOn]}>{t.name}</Text>
                     </TouchableOpacity>
                   );
@@ -352,36 +372,36 @@ export default function GoLiveScreen({ navigation, route }) {
 
               {targetId === 'custom' && (
                 <>
-                  <Text style={styles.label}>SERVER URL</Text>
-                  <TextInput style={styles.input} value={customUrl} onChangeText={setCustomUrl} placeholder="rtmps://…"
-                    placeholderTextColor="#6b6f80" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+                  <Text style={styles.label} accessibilityRole="header">SERVER URL</Text>
+                  <TextInput style={styles.input} value={customUrl} onChangeText={setCustomUrl} placeholder="rtmps://…" accessibilityLabel="Server URL"
+                    placeholderTextColor={CAM.faint} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
                 </>
               )}
 
-              <Text style={styles.label}>STREAM KEY</Text>
+              <Text style={styles.label} accessibilityRole="header">STREAM KEY</Text>
               <View style={styles.keyRow}>
-                <TextInput style={[styles.input, { flex: 1 }]} value={key} onChangeText={setKey} placeholder="xxxx-xxxx-xxxx-xxxx-xxxx"
-                  placeholderTextColor="#6b6f80" autoCapitalize="none" autoCorrect={false} secureTextEntry={!showKey}
+                <TextInput style={[styles.input, { flex: 1 }]} value={key} onChangeText={setKey} placeholder="xxxx-xxxx-xxxx-xxxx-xxxx" accessibilityLabel={`${target.name} stream key`}
+                  placeholderTextColor={CAM.faint} autoCapitalize="none" autoCorrect={false} secureTextEntry={!showKey}
                   // Not "password": iOS would offer to save the key to the user's
                   // passwords. oneTimeCode keeps the masking without that prompt.
                   textContentType={Platform.OS === 'ios' ? 'oneTimeCode' : 'none'} autoComplete="off" importantForAutofill="no" />
                 <TouchableOpacity hitSlop={8} style={styles.eye} onPress={() => setShowKey((v) => !v)} accessibilityRole="button" accessibilityLabel={showKey ? 'Hide key' : 'Show key'}>
-                  <Icon name={showKey ? 'eye-off-outline' : 'eye-outline'} size={20} color="#dfe2f3" />
+                  <Icon name={showKey ? 'eye-off-outline' : 'eye-outline'} size={20} color={CAM.ink} />
                 </TouchableOpacity>
               </View>
               <Text style={styles.help}>{target.keyHelp}. It stays on this phone.</Text>
               <View style={styles.switchRow}>
                 <Text style={styles.switchText}>Remember the key on this phone</Text>
-                <Switch value={rememberKey} onValueChange={setRememberKey} trackColor={{ true: LIME }} />
+                <Switch value={rememberKey} onValueChange={setRememberKey} trackColor={{ true: LIME }} accessibilityLabel="Remember the key on this phone" />
               </View>
 
-              <Text style={styles.label}>WATCH LINK FOR SPECTATORS</Text>
-              <TextInput style={styles.input} value={watchUrl} onChangeText={setWatchUrl} placeholder={target.watchHint}
-                placeholderTextColor="#6b6f80" autoCapitalize="none" autoCorrect={false} keyboardType="url" />
+              <Text style={styles.label} accessibilityRole="header">WATCH LINK FOR SPECTATORS</Text>
+              <TextInput style={styles.input} value={watchUrl} onChangeText={setWatchUrl} placeholder={target.watchHint} accessibilityLabel="Watch link for spectators"
+                placeholderTextColor={CAM.faint} autoCapitalize="none" autoCorrect={false} keyboardType="url" />
               <Text style={styles.help}>Shown as WATCH on the scorecard and the shared match page.</Text>
 
               {target.tips.map((tip) => (
-                <View key={tip} style={styles.tip}><Icon name="information-outline" size={14} color="#8d90a2" /><Text style={styles.tipText}>{tip}</Text></View>
+                <View key={tip} style={styles.tip}><Icon name="information-outline" size={14} color={CAM.muted} /><Text style={styles.tipText}>{tip}</Text></View>
               ))}
               {targetId === 'youtube' && (
                 <TouchableOpacity onPress={() => Linking.openURL(YT_HELP)} accessibilityRole="link">
@@ -391,8 +411,11 @@ export default function GoLiveScreen({ navigation, route }) {
               </>
               )}
             </ScrollView>
-            <TouchableOpacity style={[styles.goBtn, (!permitted || (mode === 'own' && !key.trim())) && styles.goBtnOff]} onPress={goLive}
-              disabled={!permitted || (mode === 'own' && !key.trim())} accessibilityRole="button" accessibilityLabel="Go live">
+            {/* A disabled GO LIVE says why, instead of just greying out. */}
+            {!!goBlocked && <Text style={styles.goWhy}>{goBlocked}</Text>}
+            <TouchableOpacity style={[styles.goBtn, !!goBlocked && styles.goBtnOff]} onPress={() => { haptic.impact(); goLive(); }}
+              disabled={!!goBlocked} accessibilityRole="button" accessibilityLabel="Go live"
+              accessibilityState={{ disabled: !!goBlocked }} accessibilityHint={goBlocked || undefined}>
               <View style={styles.goDot} />
               <Text style={styles.goText}>GO LIVE</Text>
             </TouchableOpacity>
@@ -405,51 +428,53 @@ export default function GoLiveScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
-  fallback: { flex: 1, backgroundColor: '#0f131f' },
+  fallback: { flex: 1 },
   barStage: { position: 'absolute', top: 0, left: 0, width: BAR_WIDTH, height: BAR_HEIGHT },
-  noCam: { alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: '#0f131f' },
-  noCamText: { color: '#dfe2f3', fontSize: 15, fontWeight: '700', textAlign: 'center', marginTop: 12 },
-  noCamBtn: { marginTop: 16, paddingHorizontal: 18, paddingVertical: 10, borderRadius: 20, backgroundColor: '#262a37' },
-  noCamBtnText: { color: '#fff', fontWeight: '800' },
+  noCam: { alignItems: 'center', justifyContent: 'center', padding: 32, backgroundColor: CAM.base },
+  noCamText: { color: CAM.ink, fontSize: type.subhead.fontSize, fontWeight: '700', textAlign: 'center', marginTop: 12 },
+  noCamBtn: { marginTop: 16, paddingHorizontal: 18, paddingVertical: 10, borderRadius: radius.xl, backgroundColor: CAM.raised },
+  noCamBtnText: { color: CAM.white, fontWeight: '800' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.45)' },
-  title: { color: '#fff', fontSize: 18, fontWeight: '900', letterSpacing: 0.3 },
+  round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: CAM.scrim },
+  title: { color: CAM.white, fontSize: type.headline.fontSize, fontWeight: '900', letterSpacing: 0.3 },
   liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: RED },
-  liveBadgeWait: { backgroundColor: 'rgba(0,0,0,0.6)' },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' },
-  liveText: { color: '#fff', fontSize: 13, fontWeight: '900', letterSpacing: 1, fontVariant: ['tabular-nums'] },
+  liveBadgeWait: { backgroundColor: CAM.scrimStrong },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: CAM.white },
+  liveText: { color: CAM.white, fontSize: type.footnote.fontSize, fontWeight: '900', letterSpacing: 1, fontVariant: ['tabular-nums'] },
   liveControls: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
-  bitrate: { color: '#dfe2f3', fontSize: 12, fontWeight: '800', marginBottom: 10, textShadowColor: '#000', textShadowRadius: 4 },
+  bitrate: { color: CAM.ink, fontSize: type.caption.fontSize, fontWeight: '800', marginBottom: 10, textShadowColor: '#000', textShadowRadius: 4 },
   controlRow: { flexDirection: 'row', alignItems: 'center', gap: 36 },
   ctl: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
-  endBtn: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  endBtn: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: CAM.white, alignItems: 'center', justifyContent: 'center' },
   endSquare: { width: 28, height: 28, borderRadius: 6, backgroundColor: RED },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '72%' },
-  sheet: { backgroundColor: 'rgba(15,19,31,0.96)', borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 14 },
-  hint: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: 12, backgroundColor: 'rgba(171,214,0,0.1)', marginBottom: 4 },
-  hintText: { flex: 1, color: '#dfe2f3', fontSize: 12, fontWeight: '700' },
-  label: { color: '#8d90a2', fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 14, marginBottom: 6 },
+  sheet: { backgroundColor: CAM.sheet, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 14 },
+  hint: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: radius.md, backgroundColor: CAM.limeWash, marginBottom: 4 },
+  hintText: { flex: 1, color: CAM.ink, fontSize: type.caption.fontSize, fontWeight: '700' },
+  label: { color: CAM.muted, fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 1, marginTop: 14, marginBottom: 6 },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: '#262a37' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: CAM.raised },
   chipOn: { backgroundColor: LIME },
-  chipText: { color: '#dfe2f3', fontWeight: '800', fontSize: 13 },
-  chipTextOn: { color: '#11150a' },
-  input: { height: 46, borderRadius: 12, paddingHorizontal: 14, backgroundColor: '#171b28', color: '#fff', fontSize: 15, fontWeight: '700', borderWidth: 1, borderColor: '#262a37' },
+  chipText: { color: CAM.ink, fontWeight: '800', fontSize: type.footnote.fontSize },
+  chipTextOn: { color: CAM.onLime },
+  input: { height: 46, borderRadius: radius.md, paddingHorizontal: 14, backgroundColor: CAM.field, color: CAM.white, fontSize: type.subhead.fontSize, fontWeight: '700', borderWidth: 1, borderColor: CAM.raised },
   keyRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eye: { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: '#171b28', borderWidth: 1, borderColor: '#262a37' },
-  help: { color: '#8d90a2', fontSize: 12, marginTop: 6 },
+  eye: { width: 46, height: 46, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: CAM.field, borderWidth: 1, borderColor: CAM.raised },
+  help: { color: CAM.muted, fontSize: type.caption.fontSize, marginTop: 6 },
   switchRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 10 },
-  switchText: { color: '#dfe2f3', fontSize: 13, fontWeight: '700' },
+  switchText: { color: CAM.ink, fontSize: type.footnote.fontSize, fontWeight: '700' },
   tip: { flexDirection: 'row', gap: 6, marginTop: 10 },
-  tipText: { flex: 1, color: '#8d90a2', fontSize: 12 },
-  link: { color: LIME, fontSize: 12, fontWeight: '800', marginTop: 10 },
+  tipText: { flex: 1, color: CAM.muted, fontSize: type.caption.fontSize },
+  link: { color: LIME, fontSize: type.caption.fontSize, fontWeight: '800', marginTop: 10 },
   localCard: { marginTop: 14, gap: 10 },
-  localTitle: { color: '#fff', fontSize: 18, fontWeight: '900', letterSpacing: -0.2, marginBottom: 2 },
+  localTitle: { color: CAM.white, fontSize: type.headline.fontSize, fontWeight: '900', letterSpacing: -0.2, marginBottom: 2 },
   localRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  localText: { flex: 1, color: '#dfe2f3', fontSize: 14, fontWeight: '700' },
-  limitWarn: { color: '#f5c968', fontSize: 13, fontWeight: '900', marginBottom: 6, textShadowColor: '#000', textShadowRadius: 4 },
+  localText: { flex: 1, color: CAM.ink, fontSize: type.callout.fontSize, fontWeight: '700' },
+  limitWarn: { color: CAM.amber, fontSize: type.footnote.fontSize, fontWeight: '900', marginBottom: 6, textShadowColor: '#000', textShadowRadius: 4 },
   goBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 27, backgroundColor: RED, marginTop: 14 },
   goBtnOff: { opacity: 0.45 },
-  goDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: '#fff' },
-  goText: { color: '#fff', fontSize: 17, fontWeight: '900', letterSpacing: 1.5 },
+  goWhy: { color: CAM.muted, fontSize: type.caption.fontSize, textAlign: 'center', marginTop: space.md },
+  linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, marginTop: space.sm + 2 },
+  goDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: CAM.white },
+  goText: { color: CAM.white, fontSize: type.headline.fontSize, fontWeight: '900', letterSpacing: 1.5 },
 });

@@ -995,6 +995,24 @@ Video Analysis):
 - **Cleanup:** removed a `careerStatus` state that nothing ever set, two unused imports and the raw-size styles.
 - **Checked in the simulator:** Pavilion → My Stats shows the career board and the share button as before.
 - **Not checked:** the standalone route, and the failed-load state.
+
+**25 Nov 2026 — Go Live setup** (`screens/GoLiveScreen.js`, Scoring → Live stream → Go live from this phone):
+- **The camera UI stays dark in every theme, as planned.** It sits on a live picture, where a light sheet would
+  glare. Its colours are now one named `CAM` set instead of about 30 scattered hex values. Every font size is on
+  type tokens, and the corners are on radius tokens.
+- **GO LIVE says why it's disabled.** It used to just grey out. Now a line above it reads "Allow the camera and
+  microphone first." or "Paste your YouTube stream key to go live.", and the same text is its screen-reader hint.
+- **Screen readers:**
+  - the platform chips are radios ("Stream to YouTube");
+  - each field is labelled (server URL, "YouTube stream key", watch link), and so is the remember-key switch;
+  - section labels are headers;
+  - "Open settings" is a button.
+  - The "← Use Local Legends streaming" link read the arrow aloud. The arrow is now an icon.
+- **The no-encoder fallback** follows the theme, and no longer pads the safe area twice (`ScreenHeader` already
+  does).
+- **Haptics:** a tick on picking a platform, impact on GO LIVE.
+- **Not checked in the simulator:** this needs a live match you're scoring, and we don't create production matches
+  just to view a screen. Rotating the controls with the phone held sideways is still to do.
 ---
 
 ## 6. Screen by screen
