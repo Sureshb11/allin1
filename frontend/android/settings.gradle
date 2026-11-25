@@ -12,7 +12,9 @@ plugins {
 }
 
 // Global Node configuration
-def nodePath = "/Volumes/BSB/Applications/node/bin/node"
+// First Node that exists: the BSB drive, Homebrew, /usr/local; else whatever "node" is on PATH.
+def nodePath = ["/Volumes/BSB/Applications/node/bin/node", "/opt/homebrew/bin/node", "/usr/local/bin/node"]
+        .find { new File(it).canExecute() } ?: "node"
 System.setProperty("NODE_BINARY", nodePath)
 System.setProperty("react.nodeExecutableAndArgs", nodePath)
 

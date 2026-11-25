@@ -38,7 +38,8 @@ class LiveCameraView(private val reactContext: ThemedReactContext) :
     var emit: ((WritableMap) -> Unit)? = null
 
     private val glView = OpenGlView(reactContext)
-    private val camera: RtmpCamera2
+    // Lazy so the bitrate adapter's callback can refer to it; init touches it first, right after addView.
+    private val camera: RtmpCamera2 by lazy { RtmpCamera2(glView, this) }
     private val overlay = ImageObjectFilterRender()
     private var overlayAdded = false
     private var pendingOverlay: Bitmap? = null
@@ -51,7 +52,6 @@ class LiveCameraView(private val reactContext: ThemedReactContext) :
     init {
         addView(glView, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         glView.holder.addCallback(this)
-        camera = RtmpCamera2(glView, this)
         camera.getStreamClient().setReTries(MAX_RETRIES)
         bitrateAdapter.setMaxBitrate(videoBitrate + AUDIO_BITRATE)
     }

@@ -1,9 +1,14 @@
 #!/bin/sh
 
-# Set Node.js path and other environment variables for the build
-export PATH="/Volumes/BSB/Applications/node/bin:$PATH"
-export NODE_BINARY="/Volumes/BSB/Applications/node/bin/node"
-export GRADLE_USER_HOME="/Volumes/BSB/Applications/.gradle"
+# Node.js for the build: the BSB drive's copy when it's mounted, else Homebrew / /usr/local.
+# Gradle's cache lives on that drive too when present; otherwise the default ~/.gradle.
+if [ -x "/Volumes/BSB/Applications/node/bin/node" ]; then
+  export PATH="/Volumes/BSB/Applications/node/bin:$PATH"
+  export NODE_BINARY="/Volumes/BSB/Applications/node/bin/node"
+  export GRADLE_USER_HOME="${GRADLE_USER_HOME:-/Volumes/BSB/Applications/.gradle}"
+else
+  export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
+fi
 
 #
 # Copyright © 2015-2021 the original authors.

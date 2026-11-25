@@ -103,6 +103,10 @@ npm run build:android     # release APK (cd android && ./gradlew assembleRelease
 Naming touch-points if you ever rename again: `index.js` (`registerComponent`),
 `android/app/src/main/java/com/local/legends/MainActivity.kt` (`getMainComponentName`),
 `ios/allin1/AppDelegate.mm` (`moduleName`) — all must share the same JS app key.
+Android builds don't need the BSB drive: `gradlew` / `settings.gradle` use its Node and Gradle cache only when it's
+mounted, else Homebrew or `/usr/local` Node and `~/.gradle`. The SDK is in `~/Library/Android/sdk` (API 35,
+build-tools 35.0.0, NDK 25.1.8937393); with no system Java, run Gradle with
+`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
 The embedded `android/app/src/main/assets/index.android.bundle` only matters for
 release builds; regenerate with `react-native bundle …` after JS changes.
 
