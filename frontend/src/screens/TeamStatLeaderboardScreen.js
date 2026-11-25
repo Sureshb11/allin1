@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, Pressable, ActivityIndicator, Image } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, Pressable, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import ViewShot from 'react-native-view-shot';
@@ -10,8 +10,10 @@ import legendsApi from '../services/LegendsApi';
 import { BOARDS } from '../components/leaderboardBoards';
 import CricketCap, { CAP_COLORS, CAP_LABELS } from '../components/CricketCap';
 import StatsFilterSheet from '../components/StatsFilterSheet';
+import EmptyState from '../components/EmptyState';
+import { Skeleton } from '../components/ui';
+import { type } from '../theme/tokens';
 
-const RANK = ['#d4af37', '#9ca3af', '#b87333']; // gold, silver, bronze
 
 export default function TeamStatLeaderboardScreen() {
   const route = useRoute();
@@ -24,6 +26,8 @@ export default function TeamStatLeaderboardScreen() {
   const isTournament = !!tournamentId;
 
   const DS = useTheme().colors;
+  // Gold, silver, bronze from the theme (the same medals as Rankings' podium).
+  const RANK = [DS.medalGold, DS.medalSilver, DS.medalBronze];
   const s = useThemedStyles(makeStyles);
 
   const board = BOARDS.find(b => b.key === boardKey);
@@ -146,7 +150,7 @@ export default function TeamStatLeaderboardScreen() {
         </TouchableOpacity>
         {!isTournament && (
           <TouchableOpacity onPress={openFilters} style={s.iconBtn}
-            accessibilityRole="button" accessibilityLabel="Filters">
+            accessibilityRole="button" accessibilityLabel={active ? `Filters, ${active} applied` : 'Filters'}>
             <Icon name="tune-variant" size={22} color={active ? DS.lime : DS.textPrimary} />
             {active > 0 && <View style={s.filterDot}><Text style={s.filterDotText}>{active}</Text></View>}
           </TouchableOpacity>
@@ -157,26 +161,29 @@ export default function TeamStatLeaderboardScreen() {
       {!isTournament && (
       <ScrollView horizontal showsHorizontalScrollIndicator={false}
         style={s.filterStripOuter} contentContainerStyle={s.filterStrip}>
-        <TouchableOpacity style={s.filterChip} onPress={openFilters}>
+        <TouchableOpacity style={s.filterChip} onPress={openFilters} accessibilityRole="button"
+          accessibilityLabel={`Year: ${filters.year || 'All Time'}. Change`}>
           <Text style={s.filterChipLabel}>Year: </Text>
           <Text style={s.filterChipVal}>{filters.year || 'All Time'}</Text>
           <Icon name="chevron-down" size={16} color={DS.textMuted} />
         </TouchableOpacity>
         
-        <TouchableOpacity style={s.filterChip} onPress={openFilters}>
+        <TouchableOpacity style={s.filterChip} onPress={openFilters} accessibilityRole="button"
+          accessibilityLabel={`Format: ${filters.matchType || 'Any'}. Change`}>
           <Text style={s.filterChipLabel}>Format: </Text>
           <Text style={s.filterChipVal}>{filters.matchType || 'Any'}</Text>
           <Icon name="chevron-down" size={16} color={DS.textMuted} />
         </TouchableOpacity>
 
-        <TouchableOpacity style={s.filterChip} onPress={openFilters}>
+        <TouchableOpacity style={s.filterChip} onPress={openFilters} accessibilityRole="button"
+          accessibilityLabel={`Opposition: ${filters.oppositionId ? getOppName(filters.oppositionId) : 'All'}. Change`}>
           <Text style={s.filterChipLabel}>Opposition: </Text>
           <Text style={s.filterChipVal} numberOfLines={1}>{filters.oppositionId ? getOppName(filters.oppositionId) : 'All'}</Text>
           <Icon name="chevron-down" size={16} color={DS.textMuted} />
         </TouchableOpacity>
 
         {active > 0 && (
-          <TouchableOpacity style={s.clearBtn} onPress={() => setFilters({})}>
+          <TouchableOpacity style={s.clearBtn} onPress={() => setFilters({})} accessibilityRole="button" accessibilityLabel="Clear filters">
             <Text style={s.clearText}>Clear</Text>
           </TouchableOpacity>
         )}
@@ -184,12 +191,11 @@ export default function TeamStatLeaderboardScreen() {
       )}
 
       {loading ? (
-        <View style={s.center}><ActivityIndicator size="large" color={DS.primary} /></View>
+        <Skeleton.List rows={8} avatar={28} />
       ) : data.length === 0 ? (
-        <View style={s.center}>
-          <Icon name="podium" size={48} color={DS.border} />
-          <Text style={s.emptyText}>No data available for these filters.</Text>
-        </View>
+        <EmptyState icon="podium" title={active ? 'Nobody on this board for these filters' : 'Nobody on this board yet'}
+          subtitle={active ? 'Try a different year, format or opposition.' : 'It fills in as scored matches are played.'}
+          action={active ? { label: 'Clear filters', onPress: () => setFilters({}) } : undefined} />
       ) : (
         // No tab-bar clearance here: the dock does not render on this screen, so
         // reserving its height just parks a blank band under the last row. Same
@@ -204,7 +210,8 @@ export default function TeamStatLeaderboardScreen() {
                 // The leader of a cap board stands in the cap's colour.
                 const tint = place === 1 && board?.cap ? CAP_COLORS[board.cap] : RANK[place - 1];
                 return (
-                  <View key={row.playerId || place} style={[s.podCol, place === 1 && s.podColLead]}>
+                  <View key={row.playerId || place} style={[s.podCol, place === 1 && s.podColLead]} accessible
+                    accessibilityLabel={`${place === 1 ? 'First' : place === 2 ? 'Second' : 'Third'}: ${row.name}, ${board?.value(row)}`}>
                     {place === 1 && !!board?.cap && <CricketCap cap={board.cap} size={20} />}
                     {row.avatar
                       ? <Image source={{ uri: row.avatar }} style={[s.podAvatar, place === 1 && s.podAvatarLead, { borderColor: tint }]} />
@@ -247,9 +254,10 @@ export default function TeamStatLeaderboardScreen() {
             // the award, and #1 here is not just a medal position.
             const medal = rank === 1 && board?.cap ? CAP_COLORS[board.cap]
               : rank <= 3 ? RANK[rank - 1] : null;
-            const onMedal = rank === 1 && board?.cap ? '#fff' : '#1a1a1a';
+            const onMedal = rank === 1 && board?.cap ? DS.white : DS.bg;
             return (
-              <View key={row.playerId || rank} style={s.tr}>
+              <View key={row.playerId || rank} style={s.tr} accessible
+                accessibilityLabel={[`${rank}. ${row.name}`, ...cols.map(([label, attr]) => `${label} ${row[attr]}`), `${board?.head || board?.unit || 'value'} ${board?.value(row)}`].join(', ')}>
                 <View style={[s.rankBadge, medal && { backgroundColor: medal }]}>
                   <Text style={[s.rankText, medal && { color: onMedal }]}>{rank}</Text>
                 </View>
@@ -294,7 +302,7 @@ export default function TeamStatLeaderboardScreen() {
 const makeStyles = (DS) => StyleSheet.create({
   safe: { flex: 1, backgroundColor: DS.bg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  emptyText: { marginTop: 16, fontSize: 16, color: DS.textMuted, textAlign: 'center' },
+  emptyText: { marginTop: 16, fontSize: type.body.fontSize, color: DS.textMuted, textAlign: 'center' },
 
   topBar: {
     flexDirection: 'row', alignItems: 'center',
@@ -303,14 +311,14 @@ const makeStyles = (DS) => StyleSheet.create({
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
   topBarText: { flex: 1, paddingHorizontal: 4 },
   topBarTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  topBarTitle: { fontSize: 17, fontWeight: '800', color: DS.textPrimary, letterSpacing: -0.2 },
-  topBarSub: { fontSize: 11, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.8, marginTop: 1 },
+  topBarTitle: { fontSize: type.headline.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: -0.2 },
+  topBarSub: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.8, marginTop: 1 },
   filterDot: {
     position: 'absolute', top: 4, right: 2,
     minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
   },
-  filterDotText: { fontSize: 9.5, fontWeight: '900', color: DS.onLime },
+  filterDotText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime },
 
 
   // flexGrow:0 or it fills the column. Without it this ScrollView and the
@@ -319,10 +327,10 @@ const makeStyles = (DS) => StyleSheet.create({
   filterStripOuter: { flexGrow: 0, flexShrink: 0 },
   filterStrip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   filterChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: DS.border },
-  filterChipLabel: { fontSize: 12, color: DS.textMuted },
-  filterChipVal: { fontSize: 13, fontWeight: '700', color: DS.textPrimary, marginRight: 4, maxWidth: 100 },
+  filterChipLabel: { fontSize: type.caption.fontSize, color: DS.textMuted },
+  filterChipVal: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textPrimary, marginRight: 4, maxWidth: 100 },
   clearBtn: { paddingHorizontal: 12, paddingVertical: 8 },
-  clearText: { color: DS.coral, fontWeight: '700', fontSize: 13 },
+  clearText: { color: DS.coral, fontWeight: '700', fontSize: type.footnote.fontSize },
 
   // The table takes every pixel below the strip — this is a full-screen table
   // and the point of putting it on its own screen was the room.
@@ -341,52 +349,52 @@ const makeStyles = (DS) => StyleSheet.create({
   podColLead: { flex: 1.15 },
   podAvatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2 },
   podAvatarLead: { width: 54, height: 54, borderRadius: 27, borderWidth: 2.5 },
-  podAvatarFallback: { backgroundColor: '#0a5227', alignItems: 'center', justifyContent: 'center' },
-  podInitial: { fontSize: 16, fontWeight: '800', color: '#fff' },
-  podName: { fontSize: 11, fontWeight: '700', color: DS.textPrimary, textAlign: 'center', lineHeight: 14 },
-  podNameLead: { fontSize: 12.5, fontWeight: '800' },
-  podVal: { fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  podAvatarFallback: { backgroundColor: DS.limeDark, alignItems: 'center', justifyContent: 'center' },
+  podInitial: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.white },
+  podName: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textPrimary, textAlign: 'center', lineHeight: 14 },
+  podNameLead: { fontSize: type.footnote.fontSize, fontWeight: '800' },
+  podVal: { fontSize: type.subhead.fontSize, fontWeight: '900', fontVariant: ['tabular-nums'] },
   podBar: {
     alignSelf: 'stretch', marginTop: 2,
     borderTopLeftRadius: 6, borderTopRightRadius: 6,
     alignItems: 'center', justifyContent: 'center',
   },
-  podPlace: { fontSize: 12, fontWeight: '900', color: '#1a1a1a' },
+  podPlace: { fontSize: type.caption.fontSize, fontWeight: '900', color: DS.bg },
   tableHead: { flexDirection: 'row', paddingHorizontal: 16, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: DS.border, backgroundColor: DS.surfaceHigh },
-  th: { fontSize: 11, fontWeight: '800', color: DS.textMuted, textTransform: 'uppercase' },
+  th: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, textTransform: 'uppercase' },
   thRank: { width: 32 },
   thName: { flex: 1 },
   thNum: { width: 38, textAlign: 'right' },
-  thHighlight: { color: DS.primary, width: 50 },
+  thHighlight: { color: DS.lime, width: 50 },
 
   tr: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: DS.faint },
   rankBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
-  rankText: { fontSize: 11, fontWeight: '800', color: DS.textMuted },
+  rankText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted },
   playerInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   avatar: { width: 28, height: 28, borderRadius: 14 },
-  avatarFallback: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#0a5227', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 13, fontWeight: '800', color: '#fff' },
-  tdName: { flex: 1, fontSize: 13.5, lineHeight: 17, fontWeight: '700', color: DS.textPrimary },
-  td: { fontSize: 13, color: DS.textPrimary },
-  tdNum: { width: 38, textAlign: 'right', color: DS.textMuted, fontSize: 12.5 },
-  tdHighlight: { fontWeight: '800', width: 50, textAlign: 'right', color: DS.primary, fontSize: 14 },
+  avatarFallback: { width: 28, height: 28, borderRadius: 14, backgroundColor: DS.limeDark, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.white },
+  tdName: { flex: 1, fontSize: type.footnote.fontSize, lineHeight: 17, fontWeight: '700', color: DS.textPrimary },
+  td: { fontSize: type.footnote.fontSize, color: DS.textPrimary },
+  tdNum: { width: 38, textAlign: 'right', color: DS.textMuted, fontSize: type.footnote.fontSize },
+  tdHighlight: { fontWeight: '800', width: 50, textAlign: 'right', color: DS.lime, fontSize: type.callout.fontSize },
 
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
+  backdrop: { flex: 1, backgroundColor: DS.overlay },
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 40, maxHeight: '80%' },
   grab: { width: 40, height: 4, backgroundColor: DS.border, borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 16 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   applyBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 8, backgroundColor: DS.lime },
-  applyText: { fontSize: 13, fontWeight: '900', color: DS.onLime, letterSpacing: 0.8 },
+  applyText: { fontSize: type.footnote.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0.8 },
   filterRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     minHeight: 56, paddingHorizontal: 4,
     borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
-  filterRowLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: DS.textPrimary },
-  filterRowValue: { fontSize: 14, fontWeight: '700', color: DS.textVariant, maxWidth: 140 },
-  sheetTitle: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, paddingHorizontal: 20, marginBottom: 16 },
+  filterRowLabel: { flex: 1, fontSize: type.subhead.fontSize, fontWeight: '600', color: DS.textPrimary },
+  filterRowValue: { fontSize: type.callout.fontSize, fontWeight: '700', color: DS.textVariant, maxWidth: 140 },
+  sheetTitle: { fontSize: type.headline.fontSize, fontWeight: '800', color: DS.textPrimary, paddingHorizontal: 20, marginBottom: 16 },
   sheetScroll: { paddingHorizontal: 20 },
   option: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: DS.border },
-  optionText: { fontSize: 16, color: DS.textPrimary },
-  optionTextOn: { color: DS.primary, fontWeight: '800' },
+  optionText: { fontSize: type.body.fontSize, color: DS.textPrimary },
+  optionTextOn: { color: DS.lime, fontWeight: '800' },
 });

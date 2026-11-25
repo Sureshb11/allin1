@@ -816,6 +816,27 @@ lines to 2,214.
   full cover photo for yourself, a compact row with a rank for others).
 - **Checked in the simulator:** opened from Find players. The loading skeleton, then the career board, a two-line
   name, and Follow (not tapped).
+
+**25 Nov 2026 — Team stat leaderboard** (`screens/TeamStatLeaderboardScreen.js`, a board opened from a team's or
+tournament's Leaderboard tab):
+- **The ranked column was invisible on dark.** The value each row is ranked by ("HS", "Runs", …) and the loading
+  spinner used `DS.primary`, which no palette defines (only the scoring screens' own tokens have it). It fell back
+  to black text. It's now `DS.lime`.
+- **Medals from the theme:** the podium and the top-three badges use `medalGold` / `medalSilver` / `medalBronze`,
+  the same as Rankings, with numbers in `DS.bg` on them. It was a fixed palette with near-black text.
+- **States:**
+  - loading is `Skeleton.List` rows, not a centred spinner;
+  - empty is an `EmptyState`, and when filters are on it offers "Clear filters".
+- **Screen readers:**
+  - each table row is one sentence ("4. Suresh Bala, M 11, Runs 284, SR 202.9, HS 67");
+  - each podium spot reads "First: Mani BP, 102";
+  - the filter chips say what they're set to;
+  - Filters announces how many are applied.
+- **Tokens:** 0 hex (was 10), 0 raw sizes (was 11), the overlay is `DS.overlay`, and initials use `DS.white` on
+  `DS.limeDark`.
+- **Not done:** the shared Leaderboard primitive with Rankings that the plan suggests.
+- **Checked in the simulator:** D-Vigo-S XI → Leaderboard → Highest Scores, with the podium, the table and a visible
+  HS column.
 ---
 
 ## 6. Screen by screen
