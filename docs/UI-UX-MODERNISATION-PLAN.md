@@ -1059,6 +1059,19 @@ Video Analysis):
   awards badges yet, so none exists.
 - **Open question:** either build the awarding (First Century, Hat-trick Hero and the rest from match events), or
   leave badges unreachable until it exists.
+
+**25 Nov 2026 — Saved posts / a player's posts** (`screens/PostsListScreen.js`, Profile → Saved posts):
+- **Already in place:** the shared `PostCard`, a failed state, `FeedSkeleton` while loading, and Undo on unsave.
+- **Failures were silent:**
+  - a failed like or save did nothing on screen, and now shows a toast;
+  - a failed comment threw an unhandled rejection and the comment just vanished. It's now caught and toasted.
+- **Undo stays up 5s**, the app's time for an Undo. It was 2.6s.
+- **Empty state:** the hand-built card is now `EmptyState`. The saved list offers "Go to the feed", which opens the
+  Home tab rather than stacking a second feed on Profile.
+- **Cleanup:** removed the dead header styles and unused imports. Spacing is on tokens, and the separator is at
+  module scope.
+- **Checked in the simulator:** Profile → Saved posts shows the one saved post under "Saved posts · Cricket". The
+  bookmark wasn't tapped, because that would unsave a real post.
 ---
 
 ## 6. Screen by screen
