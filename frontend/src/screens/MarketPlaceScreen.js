@@ -1,253 +1,169 @@
-import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { AppImage } from '../components/ui';
-import { View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity, TextInput } from
-'react-native';
+// Marketplace (Explore → Marketplace): gear and services for the sport you're
+// in, two to a row, with search and category filters. Sell is the header's "+"
+// (it adds to the list you're looking at).
+import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
+import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, ScrollView } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import { showToast } from '../components/Toast';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { HeaderAction } from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
+import { AppImage, AppText, Avatar, Button, Chip, SearchBar, Skeleton } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 import { openSellerChat, sellerDisplayName } from '../utils/sellerChat';
 import { fmtPrice, fmtDate } from '../utils/format';
-function ProductCard({ item, onPress, onContact }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
-  // The list now sends the seller as an object ({ id, firstName, lastName });
-  // older responses had nothing. Rendering the object itself as text would crash.
+
+const firstImage = (images) => (Array.isArray(images) ? images[0] : (typeof images === 'string' ? images : null));
+
+function ProductCard({ item, onPress, onContact }) {
+  const DS = useTheme().colors;
+  const styles = useThemedStyles(makeStyles);
+  // The list sends the seller as an object ({ id, firstName, lastName });
+  // older responses had nothing. Rendering the object as text would crash.
   const sellerName = sellerDisplayName(item.seller);
   const posted = item.postedDate || (item.createdAt ? fmtDate(item.createdAt) : '');
+  const img = firstImage(item.images);
   return (
-    <TouchableOpacity style={styles.productCard} onPress={onPress} activeOpacity={0.85}>
-      {(() => {
-        const img = Array.isArray(item.images) ? item.images[0] : (typeof item.images === 'string' ? item.images : null);
-        return img
-          ? <AppImage uri={img} style={styles.productThumb} fallbackIcon="shopping-outline" />
-          : <View style={styles.productThumb}><Icon name="shopping-outline" size={28} color={DS.lime} /></View>;
-      })()}
-      <View style={styles.productBody}>
-        <Text style={styles.productTitle} numberOfLines={2}>{item.title}</Text>
-        <Text style={styles.productDesc} numberOfLines={2}>{item.description}</Text>
-        <View style={styles.priceRow}>
-          <Text style={styles.priceVal}>{fmtPrice(item.price)}</Text>
-        </View>
-        {!!item.location &&
-        <View style={styles.locationRow}>
-            <Icon name="map-marker-outline" size={11} color={DS.textMuted} />
-            <Text style={styles.locationText} numberOfLines={1}>{item.location}</Text>
-          </View>
-        }
-        {!!sellerName &&
-        <View style={styles.sellerRow}>
-            <View style={styles.sellerAvatar}>
-              <Text style={styles.sellerInitial}>{sellerName[0].toUpperCase()}</Text>
+    <View style={styles.card}>
+      {/* The card opens the listing; Contact sits beside that touchable, not
+          inside it — nested, a screen reader heard one element and the button
+          couldn't be reached. */}
+      <TouchableOpacity onPress={onPress} activeOpacity={0.85} accessibilityRole="button"
+        accessibilityLabel={`${item.title}, ${fmtPrice(item.price)}${item.location ? `, ${item.location}` : ''}${sellerName ? `, sold by ${sellerName}` : ''}`}>
+        {img
+          ? <AppImage uri={img} ratio={4 / 3} fallbackIcon="shopping-outline" />
+          : <View style={styles.noImage}><Icon name="shopping-outline" size={28} color={DS.lime} /></View>}
+        <View style={styles.body}>
+          <AppText variant="footnote" weight="800" numberOfLines={2}>{item.title}</AppText>
+          <AppText variant="title3" weight="900" tone="accent" tabular>{fmtPrice(item.price)}</AppText>
+          {!!item.location && (
+            <View style={styles.inline}>
+              <Icon name="map-marker-outline" size={12} color={DS.textMuted} />
+              <AppText variant="caption" weight="400" tone="muted" numberOfLines={1} style={{ flex: 1 }}>{item.location}</AppText>
             </View>
-            <Text style={styles.sellerName} numberOfLines={1}>{sellerName}</Text>
-            {!!posted && <Text style={styles.productDate}>{posted}</Text>}
-          </View>
-        }
-        <TouchableOpacity style={styles.contactBtn} onPress={onContact}
-          accessibilityRole="button" accessibilityLabel={`Contact ${sellerName || 'the seller'}`}>
-          <Icon name="chat-outline" size={13} color={DS.bg} />
-          <Text style={styles.contactBtnText}>Contact</Text>
-        </TouchableOpacity>
+          )}
+          {!!sellerName && (
+            <View style={styles.inline}>
+              <Avatar name={sellerName} size={18} />
+              <AppText variant="caption" weight="400" tone="muted" numberOfLines={1} style={{ flex: 1 }}>{sellerName}</AppText>
+            </View>
+          )}
+          {!!posted && <AppText variant="micro" weight="400" tone="muted">{posted}</AppText>}
+        </View>
+      </TouchableOpacity>
+      <View style={styles.cardFoot}>
+        <Button label="Contact" icon="chat-outline" size="sm" fullWidth onPress={onContact}
+          accessibilityLabel={`Contact ${sellerName || 'the seller'} about ${item.title}`} />
       </View>
-    </TouchableOpacity>);
-
+    </View>
+  );
 }
 
-const MarketPlaceScreen = ({ navigation }) => {
-  const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+export default function MarketPlaceScreen({ navigation }) {
+  const DS = useTheme().colors;
+  const styles = useThemedStyles(makeStyles);
+  const sportName = getSelectedSport().sport?.name || 'sports';
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Marketplace',
-      // Sell lives in the shared header now; the old hero repeated the title
-      // under the stack header.
       headerRight: () => <HeaderAction icon="plus" label="Sell" onPress={() => navigation.navigate('CreateProduct')} />,
     });
   }, [navigation]);
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [selectedCategory, setSelectedCategory] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {loadData();}, []);
-
-  // Pull-to-refresh re-runs the same loader without swapping the list for the
-  // full-screen loading state.
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = async () => {
-    setRefreshing(true);
-    try { await loadData(); } finally { setRefreshing(false); }
-  };
-  const loadData = async () => {
-    try {
-      const [pRes, cRes] = await Promise.all([
+  // It showed "No products yet" while loading and when the load failed.
+  const loadData = useCallback(async () => {
+    const [pRes, cRes] = await Promise.all([
       legendsApi.getMarketplaceProducts(getSelectedSport().sport?.id),
-      legendsApi.getMarketplaceCategories()]
-      );
-      if (pRes.success) setProducts(pRes.data);
-      if (cRes.success) setCategories(cRes.data);
-    } catch {showToast('Failed to load marketplace', 'error');} finally
-    {setLoading(false);}
-  };
+      legendsApi.getMarketplaceCategories(),
+    ]);
+    setFailed(!pRes.success);   // products already on screen stay
+    if (pRes.success) setProducts(pRes.data);
+    if (cRes.success) setCategories(cRes.data);
+    setLoading(false);
+  }, []);
+  useEffect(() => { loadData(); }, [loadData]);
+  const onRefresh = async () => { setRefreshing(true); await loadData(); setRefreshing(false); };
 
-  const allCategories = [{ id: 'all', name: 'All', icon: 'shopping' }, ...categories];
-
+  const allCategories = [{ id: 'all', name: 'All' }, ...categories];
+  const q = searchQuery.trim().toLowerCase();
   const filtered = products.filter((p) => {
     const cat = selectedCategory === 'all' || p.category === selectedCategory;
-    const q = searchQuery.toLowerCase();
     const search = !q || (p.title || '').toLowerCase().includes(q) || (p.description || '').toLowerCase().includes(q);
     return cat && search;
   });
+  const filtering = !!q || selectedCategory !== 'all';
+
+  const empty = loading
+    ? <Skeleton.List card rows={3} avatar={0} />
+    : failed && !products.length
+      ? <EmptyState icon="cloud-off-outline" title="Couldn't load the marketplace" subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); loadData(); } }} />
+      : filtering
+        ? <EmptyState compact icon="magnify" title="Nothing matches"
+            subtitle="Try a different search or category."
+            action={{ label: 'Clear filters', onPress: () => { setSearchQuery(''); setSelectedCategory('all'); } }} />
+        : <EmptyState icon="shopping-outline" title="Nothing for sale yet"
+            subtitle={`Be the first to list ${sportName.toLowerCase()} gear or a service.`}
+            action={{ label: 'Sell something', icon: 'plus', onPress: () => navigation.navigate('CreateProduct') }} />;
 
   return (
     <View style={styles.container}>
-
-      {/* Search */}
       <View style={styles.searchWrap}>
-        <Icon name="magnify" size={18} color={DS.textMuted} />
-        <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none"
-          style={styles.searchInput}
-          placeholder={`Search ${(getSelectedSport().sport?.name || 'sports').toLowerCase()} gear, services…`}
-          placeholderTextColor={DS.textMuted}
-          value={searchQuery}
-          onChangeText={setSearchQuery} />
-        
-        {searchQuery.length > 0 &&
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={() => setSearchQuery('')}>
-            <Icon name="close-circle" size={18} color={DS.textMuted} />
-          </TouchableOpacity>
-        }
+        <SearchBar value={searchQuery} onChangeText={setSearchQuery}
+          placeholder={`Search ${sportName.toLowerCase()} gear, services…`} />
       </View>
 
-      {/* Category chips */}
-      {/* flexGrow 0: a horizontal list in a column otherwise takes its share of
-          the leftover height, and the chips stretched into half-screen pills
-          whenever the product grid below was short (or empty). */}
-      <FlatList
-        data={allCategories}
-        horizontal
-        style={{ flexGrow: 0, flexShrink: 0 }}
-        keyExtractor={(item) => item.id}
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chipList}
-        renderItem={({ item }) =>
-        <TouchableOpacity
-          style={[styles.chip, selectedCategory === item.id && styles.chipActive]}
-          onPress={() => setSelectedCategory(item.id)}>
-          
-            <Text numberOfLines={1} style={[styles.chipText, selectedCategory === item.id && styles.chipTextActive]}>
-              {item.name}
-            </Text>
-          </TouchableOpacity>
-        } />
-      
+      {/* flexGrow 0: a horizontal row in a column otherwise takes its share of
+          the leftover height, and the chips stretched into half-screen pills. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }}
+        contentContainerStyle={styles.chipList}>
+        {allCategories.map((c) => (
+          <Chip key={c.id} label={c.name} selected={selectedCategory === c.id} onPress={() => setSelectedCategory(c.id)} />
+        ))}
+      </ScrollView>
 
-      {/* Products grid */}
-      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-        data={filtered}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
+      <FlatList
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
+        data={loading ? [] : filtered}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
         keyExtractor={(item) => item.id}
         numColumns={2}
         contentContainerStyle={styles.grid}
-        columnWrapperStyle={{ gap: 10 }}
+        columnWrapperStyle={{ gap: space.sm + 2 }}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) =>
-        <ProductCard
-          item={item}
-          onPress={() => navigation.navigate('MarketPlacePostDetail', { productId: item.id })}
-          onContact={() => openSellerChat(navigation, { sellerId: item.sellerId, seller: item.seller, title: item.title })} />
-
-        }
-        ListEmptyComponent={
-        <EmptyState icon="shopping-outline" title={searchQuery ? 'No results found' : 'No products yet'} subtitle={searchQuery ? 'Try a different search or category' : `Be the first to list ${(getSelectedSport().sport?.name || 'sports').toLowerCase()} gear`} />
-        } />
-      
-    </View>);
-
-};
+        renderItem={({ item }) => (
+          <ProductCard item={item}
+            onPress={() => navigation.navigate('MarketPlacePostDetail', { productId: item.id })}
+            onContact={() => openSellerChat(navigation, { sellerId: item.sellerId, seller: item.seller, title: item.title })} />
+        )}
+        ListEmptyComponent={empty}
+      />
+    </View>
+  );
+}
 
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
-
-  hero: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16
+  searchWrap: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm },
+  chipList: { paddingHorizontal: space.lg, paddingBottom: space.sm + 2, gap: space.sm },
+  grid: { paddingHorizontal: space.lg, paddingBottom: space['3xl'], gap: space.sm + 2, flexGrow: 1 },
+  card: {
+    flex: 1, maxWidth: '50%', backgroundColor: DS.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: DS.border,
+    overflow: 'hidden',
   },
-  heroTitle: { flex: 1, fontSize: 20, fontWeight: '800', color: DS.textPrimary },
-  sellPill: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: DS.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 5
-  },
-  sellPillText: { fontSize: 12, fontWeight: '700', color: DS.bg },
-
-  searchWrap: {
-    flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: DS.surfaceLow, margin: 16, borderRadius: 16,
-    paddingHorizontal: 12, paddingVertical: 10
-  },
-  searchInput: { flex: 1, fontSize: 14, color: DS.textPrimary },
-
-  chipList: { paddingHorizontal: 16, paddingBottom: 10, gap: 8 },
-  chip: {
-    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 999,
-    backgroundColor: DS.surfaceHigh
-  },
-  chipActive: { backgroundColor: DS.lime },
-  chipText: { fontSize: 12, fontWeight: '600', color: DS.textMuted },
-  chipTextActive: { color: DS.bg },
-
-  grid: { paddingHorizontal: 16, paddingBottom: 32 },
-  productCard: {
-    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 16,
-    marginBottom: 10
-  },
-  productThumb: {
-    height: 100, backgroundColor: DS.surfaceLow, borderTopLeftRadius: 16, borderTopRightRadius: 16,
-    alignItems: 'center', justifyContent: 'center'
-  },
-  productBody: { padding: 10, gap: 4 },
-  productTitle: { fontSize: 13, fontWeight: '800', color: DS.textPrimary },
-  productDesc: { fontSize: 11, color: DS.textVariant, lineHeight: 16 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 1, marginTop: 2 },
-  priceVal: { fontSize: 16, fontWeight: '900', color: DS.lime },
-  locationRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  locationText: { fontSize: 10, color: DS.textMuted, flex: 1 },
-  sellerRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-  sellerAvatar: {
-    width: 16, height: 16, borderRadius: 8, backgroundColor: DS.surfaceHighest,
-    alignItems: 'center', justifyContent: 'center'
-  },
-  sellerInitial: { fontSize: 8, fontWeight: '900', color: DS.lime },
-  sellerName: { flex: 1, fontSize: 10, color: DS.textMuted },
-  productDate: { fontSize: 9, color: DS.textMuted },
-  contactBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
-    backgroundColor: DS.lime, borderRadius: 8, paddingVertical: 7, marginTop: 6
-  },
-  contactBtnText: { fontSize: 11, fontWeight: '700', color: DS.bg },
-
-  empty: { alignItems: 'center', paddingTop: 60, gap: 8 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: DS.textVariant },
-  emptySub: { fontSize: 13, color: DS.textMuted }
+  noImage: { aspectRatio: 4 / 3, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  body: { padding: space.sm + 2, gap: space.xs },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  cardFoot: { paddingHorizontal: space.sm + 2, paddingBottom: space.sm + 2, marginTop: 'auto' },
 });
-
-export default MarketPlaceScreen;

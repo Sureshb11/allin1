@@ -1228,6 +1228,32 @@ Video Analysis):
   - The switch confirmation stays, because the whole app reloads.
 - **Not checked in the simulator:** My Sports opens only from Scout or Find players when your profile lacks a
   sport, and this account has one.
+
+**25 Nov 2026 — Club profile: skipped (decision).** Clubs are half-built.
+- The backend has a `Club` model and full routes (list, get, create, update).
+- The app has only `ClubProfileScreen`, a create/edit form, and nothing navigates to it. There's no club list or
+  club page.
+- The form is already on `FormScreen` and `TextField`, so the plan's "no keyboard handling, 2 spinners" is out of
+  date.
+- The user chose to leave it as is for now. The options were to remove the screen, or to finish clubs as a feature
+  of its own (a list, a page and an Explore entry).
+
+**25 Nov 2026 — Marketplace** (`screens/MarketPlaceScreen.js`, Explore → Marketplace):
+- **States:** it showed "No products yet" while loading and when the load failed. Now a skeleton shows while
+  loading, a failed load gets `cloud-off-outline` with Try again, an empty filter says "Nothing matches" with
+  Clear filters, and a truly empty market says "Nothing for sale yet" with "Sell something".
+- **Contact is reachable.** It was nested inside the card's touchable. The card and the Contact `Button` are now
+  siblings. Screen readers hear "title, ₹price, location, sold by …", and Contact names the seller and the item.
+- **Cards:**
+  - photos at a fixed 4:3 ratio, as the plan asked, so the grid doesn't jump;
+  - `Avatar` for the seller;
+  - the description is gone from the card (it's on the detail page), so the price stands out;
+  - text was 8–10pt in places and is now 11pt at the smallest.
+- **Primitives:** `SearchBar` replaces the hand-made search, whose clear button was labelled "Close". The filters
+  are `Chip`s, all text is `AppText`, and spacing is on tokens.
+- **Checked in the simulator:** Explore → Marketplace shows the search, the chips, and "Nothing for sale yet" with
+  "Sell something".
+- **Not seen:** the grid itself, because there are no products in the database.
 ---
 
 ## 6. Screen by screen
