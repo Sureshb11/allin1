@@ -1,151 +1,124 @@
-import { useTheme, useThemedStyles } from "../theme/ThemeContext"; // MySportsScreen — view & manage the sports the user follows (UserSport).
-// Shows the user's sports (primary highlighted), lets them switch primary
-// (reloads the app for that sport), and add more via the Arena picker.
-
+// My Sports — the sports you follow (UserSport). The active one is highlighted;
+// tapping another makes it active (the app reloads into it), and "Add or switch
+// sport" opens the Arena picker. Reached from Scout and Find players when your
+// profile has no sport for what you're looking for.
 import { useState, useCallback, useLayoutEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar,
-  ActivityIndicator, Alert } from
-'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { View, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Alert } from 'react-native';
 import legendsApi from '../services/LegendsApi';
 import { setSelectedSport } from '../utils/selectedSport';
-
-
-
-
-
-
-
+import { sportMeta } from '../sports';
+import { roleLabel } from '../utils/squadOrder';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
-// id → { name, icon } for the picker sports.
-const SPORT_META = {
-  cricket: { name: 'Cricket', icon: 'cricket' }, football: { name: 'Football', icon: 'soccer' },
-  kabaddi: { name: 'Kabaddi', icon: 'run-fast' }, hockey: { name: 'Hockey', icon: 'hockey-sticks' },
-  badminton: { name: 'Badminton', icon: 'badminton' }, tennis: { name: 'Tennis', icon: 'tennis' },
-  basketball: { name: 'Basketball', icon: 'basketball' }, volleyball: { name: 'Volleyball', icon: 'volleyball' },
-  boxing: { name: 'Boxing', icon: 'boxing-glove' }, wrestling: { name: 'Wrestling', icon: 'arm-flex' },
-  khokho: { name: 'Kho-Kho', icon: 'run' }, handball: { name: 'Handball', icon: 'handball' },
-  squash: { name: 'Squash', icon: 'tennis' }, pickleball: { name: 'Pickleball', icon: 'table-tennis' },
-  tabletennis: { name: 'Table Tennis', icon: 'table-tennis' }, judo: { name: 'Judo', icon: 'karate' },
-  karate: { name: 'Karate', icon: 'karate' },
-  skateboard: { name: 'Skateboarding', icon: 'skateboard' }, rummy: { name: 'Rummy', icon: 'cards-playing-outline' }
-};
-const meta = (id) => SPORT_META[id] || { name: id ? id[0].toUpperCase() + id.slice(1) : 'Sport', icon: 'trophy' };
+import SportIcon from '../components/SportIcon';
+import { AppText, Button, Skeleton } from '../components/ui';
+import { radius, space } from '../theme/tokens';
+import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
-export default function MySportsScreen({ navigation }) {const DS = useTheme().colors;const s = useThemedStyles(makeS);
+export default function MySportsScreen({ navigation }) {
+  const DS = useTheme().colors;
+  const s = useThemedStyles(makeS);
   const [sports, setSports] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      // headerShown:false — this screen draws its OWN header bar (back control
-      // and title) below. Asking for the navigator's as well stacked a second
-      // bar above it, in the light system styling every screen in this stack
-      // opts out of.
-      headerShown: false,
-    });
-  }, [navigation]);
+  // This screen draws its own <ScreenHeader/>.
+  useLayoutEffect(() => { navigation.setOptions({ headerShown: false }); }, [navigation]);
 
-  const load = useCallback(() => {
+  // A failed load used to read as "No sports yet". Rows on screen stay.
+  const load = useCallback(async () => {
     setLoading(true);
-    legendsApi.getMe().then((res) => {
-      setSports(res?.success ? res.data.sports || [] : []);
-      setLoading(false);
-    });
+    const res = await legendsApi.getMe();
+    setFailed(!res?.success);
+    if (res?.success) setSports(res.data?.sports || []);
+    setLoading(false);
   }, []);
+  useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  useFocusEffect(useCallback(() => {load();}, [load]));
+  // The picker lives on the root stack, beside MainApp.
+  const openPicker = () => (navigation.getParent('RootStack') || navigation).navigate('SportPicker');
 
   const switchTo = (sportId) => {
-    const m = meta(sportId);
+    const m = sportMeta(sportId);
+    // A real choice: the whole app reloads into the other sport.
     Alert.alert(`Switch to ${m.name}?`, `Local Legends will reload for ${m.name}.`, [
-    { text: 'Cancel', style: 'cancel' },
-    {
-      text: 'Switch',
-      onPress: async () => {
-        setSwitching(true);
-        const sport = { id: sportId, name: m.name, icon: m.icon };
-        setSelectedSport(sport, null);
-        try {await legendsApi.selectPrimarySport(sportId);} catch {}
-        const root = navigation.getParent('RootStack');
-        if (root) root.reset({ index: 0, routes: [{ name: 'MainApp', params: { sport } }] });
-      }
-    }]
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Switch',
+        onPress: async () => {
+          setSwitching(true);
+          const sport = { id: sportId, name: m.name, icon: m.icon };
+          setSelectedSport(sport, null);
+          try { await legendsApi.selectPrimarySport(sportId); } catch {}
+          const root = navigation.getParent('RootStack');
+          if (root) root.reset({ index: 0, routes: [{ name: 'MainApp', params: { sport } }] });
+        },
+      },
+    ]);
+  };
+
+  const body = () => {
+    if (loading && !sports.length) return <Skeleton.List rows={3} card avatar={46} />;
+    if (failed && !sports.length) {
+      return <EmptyState icon="cloud-off-outline" title="Couldn't load your sports" subtitle="Check your connection and try again."
+        action={{ label: 'Try again', icon: 'refresh', onPress: load }} />;
+    }
+    if (!sports.length) {
+      return <EmptyState icon="trophy-outline" title="No sports yet" subtitle="Pick the sport you play to get started."
+        action={{ label: 'Choose a sport', onPress: openPicker }} />;
+    }
+    return (
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
+        <AppText variant="footnote" weight="400" tone="muted">Sports you follow · tap one to make it your active sport</AppText>
+        {sports.map((us) => {
+          const m = sportMeta(us.sport);
+          const role = roleLabel(us.role, us.sport);
+          const active = !!us.isPrimary;
+          return (
+            <TouchableOpacity key={us.sport} style={[s.card, active && s.cardActive]} activeOpacity={0.85}
+              disabled={active || switching} onPress={() => switchTo(us.sport)}
+              accessibilityRole="button" accessibilityState={{ selected: active, disabled: active || switching }}
+              accessibilityLabel={`${m.name}${role ? `, ${role}` : ''}${active ? ', active sport' : ''}`}
+              accessibilityHint={active ? undefined : `Switches the app to ${m.name}`}>
+              <View style={[s.iconWrap, active && { backgroundColor: DS.lime }]}>
+                <SportIcon id={us.sport} size={24} color={active ? DS.onLime : DS.lime} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText variant="subhead" weight="800" numberOfLines={1}>{m.name}</AppText>
+                {!!role && <AppText variant="caption" weight="400" tone="muted">{role}</AppText>}
+              </View>
+              {active
+                ? <View style={s.badge}><AppText variant="micro" weight="900" color={DS.onLime} upper allowFontScaling={false}>Active</AppText></View>
+                : <Icon name="swap-horizontal" size={20} color={DS.textMuted} />}
+            </TouchableOpacity>
+          );
+        })}
+        {/* Straight to the picker; it went to Profile first, to find its Sport row. */}
+        <Button label="Add or switch sport" icon="plus" variant="secondary" fullWidth onPress={openPicker} />
+      </ScrollView>
     );
   };
 
   return (
     <View style={s.root}>
       <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
-      <ScreenHeader title="My Sports" />
-
-      {loading ?
-      <ActivityIndicator style={{ marginTop: 40 }} color={DS.lime} /> :
-
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ padding: 16, paddingBottom: 32 }}>
-          <Text style={s.sub}>Sports you follow · tap to make it your active sport</Text>
-
-          {sports.length === 0 ?
-        <EmptyState icon="trophy-outline" title="No sports yet" subtitle="Pick a sport from the Arena to get started." /> :
-
-        sports.map((us) => {
-          const m = meta(us.sport);
-          return (
-            <TouchableOpacity
-              key={us.sport}
-              style={[s.card, us.isPrimary && s.cardPrimary]}
-              activeOpacity={0.85}
-              disabled={us.isPrimary || switching}
-              onPress={() => switchTo(us.sport)}>
-              
-                  <View style={[s.iconWrap, us.isPrimary && { backgroundColor: DS.lime }]}>
-                    <Icon name={m.icon} size={24} color={us.isPrimary ? DS.bg : DS.lime} />
-                  </View>
-                  <View style={{ flex: 1, marginLeft: 12 }}>
-                    <Text numberOfLines={1} style={s.name}>{m.name}</Text>
-                    {!!us.role && <Text style={s.role}>{us.role}</Text>}
-                  </View>
-                  {us.isPrimary ?
-              <View style={s.badge}><Text style={s.badgeTxt}>ACTIVE</Text></View> :
-              <Icon name="swap-horizontal" size={20} color={DS.textMuted} />}
-                </TouchableOpacity>);
-
-        })
-        }
-
-          <TouchableOpacity style={s.addBtn} activeOpacity={0.85} onPress={() => navigation.navigate('ProfileTab')}>
-            <Icon name="swap-horizontal" size={18} color={DS.lime} />
-            <Text style={s.addTxt}>Switch sport in Profile</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      }
-    </View>);
-
+      <ScreenHeader title="My sports" />
+      {body()}
+    </View>
+  );
 }
 
 const makeS = (DS) => StyleSheet.create({
   root: { flex: 1, backgroundColor: DS.bg },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 52, paddingBottom: 8, paddingHorizontal: 14 },
-  backBtn: { padding: 4 },
-  title: { color: DS.textPrimary, fontSize: 20, fontWeight: '800' },
-  sub: { color: DS.textMuted, fontSize: 13, marginBottom: 14 },
-
-  card: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surfaceLow, borderRadius: 16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: DS.line },
-  cardPrimary: { borderColor: DS.lime, backgroundColor: DS.lime + '14' },
-  iconWrap: { width: 46, height: 46, borderRadius: 14, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  name: { color: DS.textPrimary, fontSize: 16, fontWeight: '800' },
-  role: { color: DS.textMuted, fontSize: 12, marginTop: 1 },
-  badge: { backgroundColor: DS.lime, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 3 },
-  badgeTxt: { color: DS.bg, fontSize: 10, fontWeight: '900', letterSpacing: 0.5 },
-
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, marginTop: 8, paddingVertical: 14, borderRadius: 14, borderWidth: 1.5, borderColor: DS.lime, borderStyle: 'dashed' },
-  addTxt: { color: DS.lime, fontSize: 14, fontWeight: '800' },
-
-  empty: { alignItems: 'center', paddingVertical: 40, gap: 6 },
-  emptyTitle: { color: DS.textVariant, fontSize: 16, fontWeight: '700' },
-  emptySub: { color: DS.textMuted, fontSize: 13, textAlign: 'center' }
+  body: { padding: space.lg, paddingBottom: space['3xl'], gap: space.sm + 2 },
+  card: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: DS.surface, borderRadius: radius.lg,
+    padding: space.md + 2, borderWidth: 1, borderColor: DS.border,
+  },
+  cardActive: { borderColor: DS.lime, backgroundColor: DS.tintAccent },
+  iconWrap: { width: 46, height: 46, borderRadius: radius.md, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  badge: { backgroundColor: DS.lime, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: space.xxs },
 });

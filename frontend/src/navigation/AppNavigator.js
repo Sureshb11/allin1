@@ -34,7 +34,6 @@ import BadgeDetailScreen from '../screens/BadgeDetailScreen';
 import PlayerProfileScreen from '../screens/PlayerProfileScreen';
 import NotificationScreen from '../screens/NotificationScreen';
 import StartMatchScreen from '../screens/StartMatchScreen';
-import MyCricketScreen from '../screens/MyCricketScreen';
 import MyPerformanceScreen from '../screens/MyPerformanceScreen';
 import TossLineupScreen from '../screens/TossLineupScreen';
 import MatchSetupScreen from '../screens/MatchSetupScreen';
@@ -128,16 +127,6 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
       name="MatchSetup"
       component={MatchSetupScreen}
       options={{ headerShown: false }}
-    />
-    <Stack.Screen 
-      name="MyCricket" 
-      component={MyCricketScreen}
-      options={{
-        title: 'My Cricket',
-        headerStyle: {backgroundColor: DS.surfaceLow},
-        headerTitleStyle: {color: DS.textPrimary},
-        headerTintColor: DS.textPrimary,
-      }}
     />
     <Stack.Screen 
       name="MyMatches" 

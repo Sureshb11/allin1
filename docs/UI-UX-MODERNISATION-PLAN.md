@@ -1207,6 +1207,27 @@ Video Analysis):
   with the local code, so the deployed API is behind; one more reason for the pending deploy.
 - **Checked in the simulator:** the failed state with back and Try again.
 - **Not checked:** Edit team itself. It opens from the team page, which doesn't load on production right now.
+
+**25 Nov 2026 — My Cricket removed; My Sports** (`screens/MySportsScreen.js`):
+- **My Cricket was unreachable, so it's deleted.** The route was registered, but nothing navigated to it. Its tiles
+  (Matches, Performance, Rankings, Teams, Tournaments, Scout, Coaching) live on the Cricket tab, the Pavilion and
+  Explore. The file, its import and its route are gone, the same as PlaceholderScreen earlier. The plan's "one set
+  of stat cards shared with My Stats" is moot.
+- **My Sports:**
+  - a failed load read "No sports yet". It's now `cloud-off-outline` with Try again, and rows already on screen
+    stay;
+  - a `Skeleton.List` replaces the spinner;
+  - the empty state's "Pick a sport from the Arena" now has a "Choose a sport" button;
+  - "Switch sport in Profile" went to Profile to find its Sport row. "Add or switch sport" now opens the picker
+    directly;
+  - its own 19-entry sport table is gone, replaced by `sportMeta()` and `SportIcon` from the registry;
+  - roles go through `roleLabel` ("Batter", not the raw value);
+  - the ACTIVE badge was 10pt and is now micro (11pt);
+  - each card reads "Football, Batter, active sport" with a switch hint;
+  - all text is `AppText`, with tokens.
+  - The switch confirmation stays, because the whole app reloads.
+- **Not checked in the simulator:** My Sports opens only from Scout or Find players when your profile lacks a
+  sport, and this account has one.
 ---
 
 ## 6. Screen by screen

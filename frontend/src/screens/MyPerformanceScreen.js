@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useLayoutEffect, useRef, useCallback } from 'react';
 // My stats — the player's own career board and shot profile. Inline it's the
-// Pavilion's first section; standalone (MyCricket → My Performance, Video
-// Analysis) it's a pushed screen with the standard header.
+// Pavilion's first section; standalone (from Video Analysis) it's a pushed
+// screen with the standard header.
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import { useHideTabBarOnScroll, useTabBarClearance } from "../components/AutoHideTabBar";
 import { View, StyleSheet, ScrollView, RefreshControl, Share } from 'react-native';
