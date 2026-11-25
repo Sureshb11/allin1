@@ -8,6 +8,7 @@ import { HeaderAction } from '../components/ScreenHeader';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import { SectionCard, TextField, TextArea, useCreateStyles } from '../components/create';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
+import { haptic } from '../utils/haptics';
 
 // Edit Team — on the same form kit as Create Team, so creating a team and then
 // editing it look like one product. It was a column of unlabelled grey boxes
@@ -78,7 +79,13 @@ const EditTeamProfileScreen = ({ navigation, route }) => {
     if (saving) return;
     const e = validate(p);
     setErrors(e);
-    if (Object.keys(e).length) { showToast('Check the highlighted fields', 'error'); return; }
+    // Errors go under their fields (not a toast on top of them), and focus moves
+    // to the first one — with eleven fields it is often scrolled out of view.
+    if (Object.keys(e).length) {
+      haptic.warn();
+      field.focus(ORDER.find((k) => e[k]));
+      return;
+    }
     setSaving(true);
     const site = p.website.trim();
     const data = {
@@ -100,7 +107,7 @@ const EditTeamProfileScreen = ({ navigation, route }) => {
     showToast('Team saved', 'success');
     markSaved();
     navigation.goBack();
-  }, [p, saving, teamId, markSaved, navigation]);
+  }, [p, saving, teamId, markSaved, navigation, field]);
 
   useLayoutEffect(() => {
     navigation.setOptions({

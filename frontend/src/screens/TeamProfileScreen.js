@@ -27,6 +27,8 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from '@react-navigation/native';
 import { getFind } from '../sports/find';
 import { roleLabel } from '../utils/squadOrder';
+import ScreenHeader from '../components/ScreenHeader';
+import EmptyState from '../components/EmptyState';
 import legendsApi from '../services/LegendsApi';
 import TeamStats from '../components/TeamStats';
 import { makeControls, controlColors } from '../theme/controls';
@@ -102,6 +104,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);          // logo/cover upload in flight
   const [data, setData] = useState(null);
+  const [loadError, setLoadError] = useState(null);   // the server's message when the load failed
   // The STATS chip on a team card deep-links straight to this tab; everything
   // else opens on the squad.
   const [tab, setTab] = useState(route.params?.initialTab || 'matches');
@@ -215,11 +218,12 @@ const TeamProfileScreen = ({ navigation, route }) => {
 
   const load = useCallback(async () => {
     const res = await legendsApi.getTeamProfile(teamId);
+    setLoadError(res.success ? null : (res.error || 'error'));
     if (res.success) {
       setData(res.data);
       setFollowing(!!res.data.viewerIsFollowing);
       setFollowerCount(res.data.followerCount || 0);
-    } else showToast(res.error || 'Could not load team', 'error');
+    }
     setLoading(false);
   }, [teamId]);
 
@@ -489,8 +493,24 @@ const TeamProfileScreen = ({ navigation, route }) => {
   if (loading) {
     return <TeamProfileSkeleton DS={DS} />;
   }
+  // It was a bare "Team not found." for ANY failure — no header, no back button
+  // (this screen hides the stack header and draws its back arrow over the
+  // cover, which isn't there without a team), no Try again. A dead end you
+  // could only edge-swipe out of. Now: the standard header, and "not found"
+  // only when the server said so; anything else is a failed load with retry.
   if (!team) {
-    return <View style={[styles.container, styles.center]}><Text style={styles.muted}>Team not found.</Text></View>;
+    const notFound = /not found/i.test(loadError || '');
+    return (
+      <View style={styles.container}>
+        <ScreenHeader title="Team" />
+        {notFound
+          ? <EmptyState icon="shield-off-outline" title="This team doesn't exist"
+              subtitle="It may have been deleted, or the link is out of date." />
+          : <EmptyState icon="cloud-off-outline" title="Couldn't load this team"
+              subtitle="Check your connection and try again."
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); load(); } }} />}
+      </View>
+    );
   }
 
   // The Honours tab reads this. It sat on the line the scroll ref took, and

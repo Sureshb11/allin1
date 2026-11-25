@@ -1190,6 +1190,23 @@ Video Analysis):
   - removed about 30 lines of dead header and empty-state styles.
 - **Checked in the simulator:** Profile → "5 Following" shows players and teams, each with the right avatar shape.
   Followers shows one follower with Follow beside the row. Follow wasn't tapped.
+
+**25 Nov 2026 — Edit team, and a dead end on Team profile** (`screens/EditTeamProfileScreen.js`,
+`screens/TeamProfileScreen.js`, `utils/keyboard.js`):
+- **Edit team was already on the form kit** it shares with Create Team: sections, labelled fields, an unsaved-changes
+  guard, Save in the header, and a failed state.
+  - Fixed: a validation failure showed a toast on top of the errors under the fields. It now plays the warning
+    haptic and focuses the first field with an error, which may be scrolled out of view among eleven fields.
+  - `useFocusOrder` gained `getFieldProps.focus(key)` for this. The change is additive.
+- **Bug found on the way in: Team profile was a dead end.** Any failed load showed a bare "Team not found." with no
+  header and no back button (the screen hides the stack header and draws its back arrow over the cover), and no
+  Try again. The only way out was an edge swipe.
+  - It now has the standard `ScreenHeader`, "This team doesn't exist" only when the server says not found, and
+    otherwise "Couldn't load this team" with Try again.
+- **Live data:** Profile → My team (D-Vigo-S XI) fails on production every time. The same database reads succeed
+  with the local code, so the deployed API is behind; one more reason for the pending deploy.
+- **Checked in the simulator:** the failed state with back and Try again.
+- **Not checked:** Edit team itself. It opens from the team page, which doesn't load on production right now.
 ---
 
 ## 6. Screen by screen

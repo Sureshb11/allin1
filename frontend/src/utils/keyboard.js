@@ -54,5 +54,9 @@ export function useFocusOrder(fieldKeys) {
     };
   }, []);
 
+  // getFieldProps.focus('email') — focus one field by key, e.g. the first one
+  // with a validation error (it may be scrolled out of view).
+  getFieldProps.focus = (key) => refs.current[key]?.focus?.();
+
   return getFieldProps;
 }
