@@ -1183,6 +1183,10 @@ Taken from the brief.
 
 1. **Create button:** make the dock's centre button the only create action (recommended), or keep the header "+" too?
 2. **Legacy Home dashboard:** retire it into the feed, or keep it as a separate "Dashboard"?
+   **Settled 25 Nov 2026: there's nothing legacy to retire.** The `Home` route is `HomeScreen`, the dock's
+   Cricket / My-Sport tab (`MyCricketStack` opens on it), with its Matches, Teams and Tournaments segments. The
+   feed's "See all" and a finished event-sport match open it too. It stays. What's left is modernising its own shell
+   (11 raw font sizes, 2 raw colours, 4 spinners in `ux:audit`); its card list, Teams and Tournaments are done.
 3. **Brand fonts:** Archivo and Anton (both under the free Open Font License) aren't bundled, so heavy system fonts
    stand in for them. Bundling them is the biggest single "premium" step, and costs a few hundred KB.
 4. **Landscape scoring:** support the phone held sideways on the scoring screen (a tripod at the boundary), or stay

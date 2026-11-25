@@ -55,8 +55,9 @@ frontend/
   Custom SVG glyphs in `src/components/SportIcon.js`.
 - **Cricket landing** — `src/screens/CricketFeedScreen.js`: "From Your Circle"
   horizontal match rail + Instagram-style player feed (like / comment / share).
-  Registered as the **initial route of `HomeStack`** in `src/navigation/AppNavigator.js`;
-  the older dashboard is still reachable as the `Home` route.
+  Registered as the **initial route of `HomeStack`** in `src/navigation/AppNavigator.js`.
+  The `Home` route (`HomeScreen`) is not a leftover: it is the dock's Cricket / My-Sport tab
+  (`MyCricketStack` opens on it), with its Matches / Teams / Tournaments segments.
 - **Design system** — dark "Kinetic Athlete" palette: bg `#0f131f`, surfaces
   `#171b28`/`#262a37`, accent lime `#abd600`, text `#dfe2f3`/`#8d90a2`. The Arena
   picker uses a brighter lime `#c4f82a`.
