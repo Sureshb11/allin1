@@ -48,7 +48,7 @@ export function SetupScreen({ sc }) {
           {/* Setup Slots Redesign */}
           <View style={setup.slotsContainer}>
             <View style={setup.batterSlots}>
-              <TouchableOpacity style={setup.slotCard} activeOpacity={0.7} onPress={() => setSetupSelecting('striker')}>
+              <TouchableOpacity accessibilityRole="button" style={setup.slotCard} activeOpacity={0.7} onPress={() => setSetupSelecting('striker')}>
                 <Text style={setup.slotLabel}>STRIKER</Text>
                 {striker ? (
                   <View style={setup.slotFilled}>
@@ -67,7 +67,7 @@ export function SetupScreen({ sc }) {
                 <Icon name="swap-vertical" size={20} color={DS.textPrimary} />
               </TouchableOpacity>
 
-              <TouchableOpacity style={setup.slotCard} activeOpacity={0.7} onPress={() => setSetupSelecting('nonstriker')}>
+              <TouchableOpacity accessibilityRole="button" style={setup.slotCard} activeOpacity={0.7} onPress={() => setSetupSelecting('nonstriker')}>
                 <Text style={setup.slotLabel}>NON-STRIKER</Text>
                 {nonStriker ? (
                   <View style={setup.slotFilled}>
@@ -81,7 +81,7 @@ export function SetupScreen({ sc }) {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity style={[setup.slotCard, { marginTop: 16 }]} activeOpacity={0.7} onPress={() => setSetupSelecting('bowler')}>
+            <TouchableOpacity accessibilityRole="button" style={[setup.slotCard, { marginTop: 16 }]} activeOpacity={0.7} onPress={() => setSetupSelecting('bowler')}>
               <Text style={setup.slotLabel}>OPENING BOWLER</Text>
               {currentBowler ? (
                 <View style={setup.slotFilled}>
@@ -118,7 +118,7 @@ export function SetupScreen({ sc }) {
 
         {/* Start Scoring CTA */}
         <View style={setup.footer}>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             style={[setup.startBtn, !canStart && setup.startBtnDisabled]}
             onPress={() => canStart && setScoringReady(true)}
             disabled={!canStart}>
@@ -150,7 +150,7 @@ export function SetupScreen({ sc }) {
                 if (setupSelecting === 'nonstriker' && striker?.id === p.id) return null;
                 
                 return (
-                  <TouchableOpacity key={p.id} style={setup.modalRow} onPress={() => {
+                  <TouchableOpacity accessibilityRole="button" key={p.id} style={setup.modalRow} onPress={() => {
                     if (setupSelecting === 'striker') setStriker(p);
                     if (setupSelecting === 'nonstriker') setNonStriker(p);
                     if (setupSelecting === 'bowler') setCurrentBowler(p);
@@ -169,7 +169,7 @@ export function SetupScreen({ sc }) {
                 );
               })}
             </ScrollView>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setSetupSelecting(null)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setSetupSelecting(null)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>

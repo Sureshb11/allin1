@@ -38,7 +38,7 @@ export function WicketTypeSheet({ sc }) {
                 { label: 'timed out', icon: 'timer-sand', wt: 'timedout' },
                 { label: 'hit ball twice', icon: 'repeat', wt: 'hitballtwice' },
               ].map(({ label: type, icon, wt }) => (
-                <TouchableOpacity key={type} style={styles.wktChip}
+                <TouchableOpacity accessibilityRole="button" key={type} style={styles.wktChip}
                   onPress={() => {
                     setWicketPrompt(false);
                     // Run-out → which batter is out; caught → who caught; retired → who.
@@ -65,7 +65,7 @@ export function WicketTypeSheet({ sc }) {
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setWicketPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setWicketPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -103,7 +103,7 @@ export function StumpedSheet({ sc }) {
                 ['Legal ball', null, 'cricket'],
                 ['Wide', 'wide', 'arrow-expand-horizontal'],
               ].map(([label, extra, icon]) => (
-                <TouchableOpacity key={label} style={styles.wktChip}
+                <TouchableOpacity accessibilityRole="button" key={label} style={styles.wktChip}
                   onPress={() => {
                     setStumpDeliveryPrompt(false);
                     stumpExtra.current = extra;
@@ -116,7 +116,7 @@ export function StumpedSheet({ sc }) {
               ))}
             </View>
             {/* Back, not cancel — a wicket still has to be recorded. */}
-            <TouchableOpacity style={styles.modalClose}
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose}
               onPress={() => { setStumpDeliveryPrompt(false); setWicketPrompt(true); }}>
               <Text style={styles.modalCloseText}>Back</Text>
             </TouchableOpacity>
@@ -143,7 +143,7 @@ export function RetiredSheets({ sc }) {
             <Text style={styles.modalTitle}>Retired — who left?</Text>
             <Text style={styles.modalSub}>Pick the batter, then hurt or out</Text>
             {[['striker', striker], ['nonstriker', nonStriker]].map(([slot, player]) => (
-              <TouchableOpacity key={slot} style={styles.settingRow}
+              <TouchableOpacity accessibilityRole="button" key={slot} style={styles.settingRow}
                 onPress={() => { setRetiredSlot(slot); setRetiredPrompt(false); setRetiredKindPrompt(true); }}>
                 <View style={[styles.playerAvatar, { backgroundColor: DS.tintAccentStrong }]}>
                   <Text style={[styles.playerInitial, { color: DS.lime }]}>{(player?.name || '?').charAt(0).toUpperCase()}</Text>
@@ -154,7 +154,7 @@ export function RetiredSheets({ sc }) {
                 <Icon name="chevron-right" size={18} color={DS.textMuted} />
               </TouchableOpacity>
             ))}
-            <TouchableOpacity style={styles.modalClose} onPress={() => setRetiredPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setRetiredPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -170,7 +170,7 @@ export function RetiredSheets({ sc }) {
             <Text style={styles.modalSub}>
               Tap one, then confirm — {(retiredSlot === 'nonstriker' ? nonStriker : striker)?.name || 'the batter'} leaves the crease either way.
             </Text>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, pendingRetireKind === 'hurt' && styles.settingRowPicked]}
               onPress={() => setPendingRetireKind('hurt')}>
               <View style={[styles.playerAvatar, { backgroundColor: DS.tintAccentStrong }]}>
@@ -182,7 +182,7 @@ export function RetiredSheets({ sc }) {
                 size={18}
                 color={pendingRetireKind === 'hurt' ? DS.lime : DS.textMuted} />
             </TouchableOpacity>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, pendingRetireKind === 'out' && styles.settingRowPickedDanger]}
               onPress={() => setPendingRetireKind('out')}>
               <View style={[styles.playerAvatar, { backgroundColor: DS.wicketBg }]}>
@@ -196,7 +196,7 @@ export function RetiredSheets({ sc }) {
             </TouchableOpacity>
             {/* Two rows a thumb-width apart with opposite consequences — one costs a
                 wicket, the other doesn't. Neither fires until this is pressed. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.confirmBtn,
                 !pendingRetireKind && styles.confirmBtnOff,
                 pendingRetireKind === 'out' && styles.confirmBtnDanger]}
@@ -213,7 +213,7 @@ export function RetiredSheets({ sc }) {
                   : 'Pick hurt or out'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setRetiredKindPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setRetiredKindPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -243,7 +243,7 @@ export function CatchSheets({ sc }) {
             <Text style={styles.modalTitle}>Who took the catch?</Text>
             <Text style={styles.modalSub}>Caught &amp; bowled, keeper, or a fielder</Text>
             {/* Caught & bowled — the bowler catches their own delivery */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, pendingCatcher?.kind === 'cb' && styles.settingRowPicked]}
               onPress={() => armCatcher({ kind: 'cb', name: currentBowler?.name, id: currentBowler?.id })}>
               <View style={[styles.playerAvatar, { backgroundColor: DS.wicketBg }]}>
@@ -257,7 +257,7 @@ export function CatchSheets({ sc }) {
             {/* Caught behind — the commonest catch of all, so it gets its own row
                 instead of a scroll through the XI. The keeper is filled in for the
                 scorer; only an XI that doesn't name one asks who's keeping. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, pendingCatcher?.kind === 'keeper' && styles.settingRowPicked]}
               onPress={() => {
                 if (keeper) armCatcher({ kind: 'keeper', name: keeper.name, id: keeper.id });
@@ -278,7 +278,7 @@ export function CatchSheets({ sc }) {
               {bowlingXI.filter((p) => p.id !== currentBowler?.id).map((p, i) => {
                 const picked = pendingCatcher?.kind === 'fielder' && pendingCatcher.id === p.id;
                 return (
-                  <TouchableOpacity key={i}
+                  <TouchableOpacity accessibilityRole="button" key={i}
                     style={[styles.playerOption, picked && styles.playerOptionPicked]}
                     onPress={() => armCatcher({ kind: 'fielder', name: p.name, id: p.id })}>
                     <View style={styles.playerAvatar}>
@@ -295,7 +295,7 @@ export function CatchSheets({ sc }) {
             </ScrollView>
             {/* Says exactly what goes in the book — "c Maxwell b Starc" — so the
                 scorer confirms the scorecard line, not just a name. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.confirmBtn, !pendingCatcher && styles.confirmBtnOff]}
               disabled={!pendingCatcher}
               onPress={commitCatch}>
@@ -328,7 +328,7 @@ export function CatchSheets({ sc }) {
             </Text>
             <ScrollView style={{ maxHeight: 300 }}>
               {bowlingXI.filter((p) => p.id !== currentBowler?.id).map((p, i) => (
-                <TouchableOpacity key={i} style={styles.playerOption}
+                <TouchableOpacity accessibilityRole="button" key={i} style={styles.playerOption}
                   onPress={() => {
                     const why = keeperFor.current;
                     pickKeeper(p.id);
@@ -348,7 +348,7 @@ export function CatchSheets({ sc }) {
             </ScrollView>
             {/* Back, not out — a wicket still has to be recorded, so this
                 returns to the sheet it came from rather than cancelling. */}
-            <TouchableOpacity style={styles.modalClose}
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose}
               onPress={() => {
                 setKeeperPrompt(false);
                 if (keeperFor.current === 'catch') setCatchPrompt(true);

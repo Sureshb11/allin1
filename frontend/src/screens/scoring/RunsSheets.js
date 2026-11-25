@@ -23,13 +23,13 @@ export function OtherRunsSheet({ sc }) {
             </Text>
             <View style={styles.runChipsGrid}>
               {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <TouchableOpacity key={n} style={styles.runChipGrid}
+                <TouchableOpacity accessibilityRole="button" key={n} style={styles.runChipGrid}
                   onPress={() => { setRunsPrompt(false); handleScore(n); }}>
                   <Text style={styles.runChipNum}>{n}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setRunsPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setRunsPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -61,13 +61,13 @@ export function ExtraRunsSheet({ sc }) {
                   reach the rope off an overthrow, are both legal and used to be
                   unrecordable. */}
               {(extraPrompt === 'bye' || extraPrompt === 'legbye' ? [1, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5]).map((n) => (
-                <TouchableOpacity key={n} style={styles.runChip}
+                <TouchableOpacity accessibilityRole="button" key={n} style={styles.runChip}
                   onPress={() => { const t = extraPrompt; setExtraPrompt(null); handleScore(t, n); }}>
                   <Text style={styles.runChipNum}>+{n}</Text>
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setExtraPrompt(null)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setExtraPrompt(null)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -92,7 +92,7 @@ export function PenaltySheets({ sc }) {
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>5 Penalty Runs</Text>
             <Text style={styles.modalSub}>Added to {battingTeamName || 'the batting team'} · doesn't count as a ball</Text>
-            <TouchableOpacity style={styles.penaltyOption}
+            <TouchableOpacity accessibilityRole="button" style={styles.penaltyOption}
               onPress={() => { setPenaltyPrompt(false); setPenaltyDeliveryPrompt(true); }}>
               <Text style={styles.penaltyOptionEmoji}>🪖</Text>
               <View style={{ flex: 1 }}>
@@ -101,7 +101,7 @@ export function PenaltySheets({ sc }) {
               </View>
               <Text style={styles.penaltyOptionPlus}>+5</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setPenaltyPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setPenaltyPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -124,7 +124,7 @@ export function PenaltySheets({ sc }) {
                 ['Bye', 'bye', 'run'],
                 ['Leg bye', 'legbye', 'shoe-print'],
               ].map(([label, val, icon]) => (
-                <TouchableOpacity key={label} style={styles.wktChip}
+                <TouchableOpacity accessibilityRole="button" key={label} style={styles.wktChip}
                   onPress={() => {
                     setPenaltyDeliveryPrompt(false);
                     // bye/leg-bye default to 1 run taken; wide/no-ball add their 1;
@@ -137,7 +137,7 @@ export function PenaltySheets({ sc }) {
                 </TouchableOpacity>
               ))}
             </View>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setPenaltyDeliveryPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setPenaltyDeliveryPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -168,10 +168,10 @@ export function ShortRunSheet({ sc }) {
               <Text style={[styles.shortRunCalcNum, { color: DS.coral }]}>{shortRunAttempt - 1}</Text>
             </View>
             <View style={styles.yesNoRow}>
-              <TouchableOpacity style={[styles.yesNoBtn, styles.noBtn]} onPress={() => setShortRunPrompt(false)}>
+              <TouchableOpacity accessibilityRole="button" style={[styles.yesNoBtn, styles.noBtn]} onPress={() => setShortRunPrompt(false)}>
                 <Text style={styles.noBtnText}>No</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.yesNoBtn, styles.yesBtn]}
+              <TouchableOpacity accessibilityRole="button" style={[styles.yesNoBtn, styles.yesBtn]}
                 onPress={() => { setShortRunPrompt(false); applyShortRun(); }}>
                 <Text style={styles.yesBtnText}>Yes, short run</Text>
               </TouchableOpacity>

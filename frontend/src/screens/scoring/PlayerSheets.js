@@ -22,14 +22,14 @@ export function ExitSheet({ sc }) {
             </View>
             <ScrollView>
               {['Raining', 'Break', 'Lunch', 'End of Day', 'Match Abandoned'].map((reason, i) => (
-                <TouchableOpacity key={i} style={styles.playerOption} onPress={() => {
+                <TouchableOpacity accessibilityRole="button" key={i} style={styles.playerOption} onPress={() => {
                   setShowExitModal(false);
                   navigation.goBack();
                 }}>
                   <Text style={[styles.playerName, { flex: 1, paddingLeft: 10 }]}>{reason}</Text>
                 </TouchableOpacity>
               ))}
-              <TouchableOpacity style={[styles.playerOption, { borderTopWidth: 1, borderTopColor: DS.line }]} onPress={() => setShowExitModal(false)}>
+              <TouchableOpacity accessibilityRole="button" style={[styles.playerOption, { borderTopWidth: 1, borderTopColor: DS.line }]} onPress={() => setShowExitModal(false)}>
                 <Icon name="close" size={20} color={DS.textMuted} />
                 <Text style={[styles.playerName, { flex: 1, color: DS.textMuted }]}>Cancel</Text>
               </TouchableOpacity>
@@ -66,7 +66,7 @@ export function BatterPicker({ sc }) {
                 const resuming = retiredBatters.some((r) => r.id === p.id);   // retired hurt, coming back
                 const picked = pendingBatter?.id === p.id;
                 return (
-                <TouchableOpacity key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
+                <TouchableOpacity accessibilityRole="button" key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
                 onPress={() => setPendingBatter(p)}>
                   <View style={[styles.playerAvatar, (resuming || picked) && { backgroundColor: DS.tintAccentStrong }]}>
                     <Text style={[styles.playerInitial, (resuming || picked) && { color: DS.lime }]}>{p.name.charAt(0).toUpperCase()}</Text>
@@ -80,13 +80,13 @@ export function BatterPicker({ sc }) {
                 </TouchableOpacity>);
               })}
             </ScrollView>
-            <TouchableOpacity style={styles.squadAddBtn} onPress={() => openSquadAdd('bat')}>
+            <TouchableOpacity accessibilityRole="button" style={styles.squadAddBtn} onPress={() => openSquadAdd('bat')}>
               <Icon name="account-plus" size={18} color={DS.lime} />
               <Text style={styles.squadAddText}>Add from squad</Text>
             </TouchableOpacity>
             {/* The pick isn't live until this is pressed — a mis-tap in the list
                 above costs nothing. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.confirmBtn, !pendingBatter && styles.confirmBtnOff]}
               disabled={!pendingBatter}
               onPress={confirmBatter}>
@@ -96,7 +96,7 @@ export function BatterPicker({ sc }) {
             </TouchableOpacity>
             {/* Dismiss without picking → reach UNDO. Scoring stays gated until a
                 batter is set (handleScore reopens this). */}
-            <TouchableOpacity style={styles.modalClose} onPress={closeBatterPicker}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={closeBatterPicker}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -147,7 +147,7 @@ export function BowlerPicker({ sc }) {
                 return eligible.map((p, i) => {
                   const picked = pendingBowler?.id === p.id;
                   return (
-                  <TouchableOpacity key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
+                  <TouchableOpacity accessibilityRole="button" key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
                     onPress={() => setPendingBowler(p)}>
                     <View style={[styles.playerAvatar, { backgroundColor: DS.tintAccentStrong }]}>
                       <Text style={[styles.playerInitial, { color: DS.lime }]}>{p.name.charAt(0).toUpperCase()}</Text>
@@ -169,13 +169,13 @@ export function BowlerPicker({ sc }) {
                 });
               })()}
             </ScrollView>
-            <TouchableOpacity style={styles.squadAddBtn} onPress={() => openSquadAdd('bowl')}>
+            <TouchableOpacity accessibilityRole="button" style={styles.squadAddBtn} onPress={() => openSquadAdd('bowl')}>
               <Icon name="account-plus" size={18} color={DS.lime} />
               <Text style={styles.squadAddText}>Add from squad</Text>
             </TouchableOpacity>
             {/* The pick isn't live until this is pressed — a mis-tap in the list
                 above costs nothing. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.confirmBtn, !pendingBowler && styles.confirmBtnOff]}
               disabled={!pendingBowler}
               onPress={confirmBowler}>
@@ -187,7 +187,7 @@ export function BowlerPicker({ sc }) {
                 scorer can reach UNDO without first picking a bowler. The next-over
                 bowler is still enforced when they try to score (handleScore rechecks
                 eligibility at ball 0 and reopens this). */}
-            <TouchableOpacity style={styles.modalClose} onPress={closeBowlerPicker}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={closeBowlerPicker}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -219,7 +219,7 @@ export function SquadAddSheet({ sc }) {
                   return <Text style={[styles.modalSub, { textAlign: 'center', marginVertical: 16 }]}>Everyone in the squad is already in this match.</Text>;
                 }
                 return avail.map((p, i) => (
-                  <TouchableOpacity key={i} style={styles.playerOption} onPress={() => addFromSquad(p)}>
+                  <TouchableOpacity accessibilityRole="button" key={i} style={styles.playerOption} onPress={() => addFromSquad(p)}>
                     <View style={styles.playerAvatar}>
                       <Text style={styles.playerInitial}>{(p.name || '?').charAt(0).toUpperCase()}</Text>
                     </View>
@@ -230,7 +230,7 @@ export function SquadAddSheet({ sc }) {
                 ));
               })()}
             </ScrollView>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setSquadAddFor(null)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setSquadAddFor(null)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>

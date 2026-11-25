@@ -40,7 +40,7 @@ export function Scoreboard({ sc }) {
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity activeOpacity={0.85} style={styles.sbScoreRow}
+        <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} style={styles.sbScoreRow}
           onPress={() => matchData?.id && navigation.navigate('Scorecard', { matchId: matchData.id })}>
           <View style={{ flex: 1 }}>
             <Text maxFontSizeMultiplier={CAP.label} style={styles.sbTeam} numberOfLines={1}>
@@ -92,7 +92,7 @@ export function Scoreboard({ sc }) {
                   tappable RETRY if it was refused — the ball is NOT on the board
                   in that case, so this is the only way it gets recorded. ── */}
               {syncState.status === 'failed' ? (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.syncPill, styles.syncPillFail]}
                   onPress={retryLastBall}
                   activeOpacity={0.75}>

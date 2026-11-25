@@ -22,7 +22,7 @@ export function DroppedCatchSheets({ sc }) {
             <Text style={styles.modalSub}>The fielder who put the chance down</Text>
             <ScrollView style={{ maxHeight: 320 }}>
               {bowlingXI.map((p, i) => (
-                <TouchableOpacity key={i} style={styles.playerOption}
+                <TouchableOpacity accessibilityRole="button" key={i} style={styles.playerOption}
                   onPress={() => { setDropDraft({ by: p.name }); setDropFielderPrompt(false); setDropDifficultyPrompt(true); }}>
                   <View style={styles.playerAvatar}>
                     <Text style={styles.playerInitial}>{p.name.charAt(0).toUpperCase()}</Text>
@@ -33,7 +33,7 @@ export function DroppedCatchSheets({ sc }) {
                 </TouchableOpacity>
               ))}
             </ScrollView>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setDropFielderPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setDropFielderPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -51,7 +51,7 @@ export function DroppedCatchSheets({ sc }) {
               ['easy', 'Easy chance', 'Straight to hand — should have been taken', 'emoticon-sad-outline'],
               ['difficult', 'Difficult chance', 'Half a chance — diving, in the deep, sharp', 'hand-back-right-outline'],
             ].map(([key, label, hint, icon]) => (
-              <TouchableOpacity key={key} style={styles.settingRow}
+              <TouchableOpacity accessibilityRole="button" key={key} style={styles.settingRow}
                 onPress={() => { setDropDraft((d) => ({ ...d, difficulty: key })); setDropDifficultyPrompt(false); setDropRunsPrompt(true); }}>
                 <Icon name={icon} size={20} color={key === 'easy' ? DS.coral : DS.lime} />
                 {/* settingText carries flex:1 because it is built to be a direct
@@ -64,7 +64,7 @@ export function DroppedCatchSheets({ sc }) {
                 <Icon name="chevron-right" size={18} color={DS.textMuted} />
               </TouchableOpacity>
             ))}
-            <TouchableOpacity style={styles.modalClose}
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose}
               onPress={() => { setDropDifficultyPrompt(false); setDropFielderPrompt(true); }}>
               <Text style={styles.modalCloseText}>Back</Text>
             </TouchableOpacity>
@@ -84,7 +84,7 @@ export function DroppedCatchSheets({ sc }) {
             </Text>
             <View style={styles.dropRunsRow}>
               {[0, 1, 2, 3, 4, 6].map((n) => (
-                <TouchableOpacity key={n} style={styles.dropRunBtn} onPress={() => commitDrop(n)} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" key={n} style={styles.dropRunBtn} onPress={() => commitDrop(n)} activeOpacity={0.85}>
                   <Text style={styles.dropRunText}>{n}</Text>
                 </TouchableOpacity>
               ))}

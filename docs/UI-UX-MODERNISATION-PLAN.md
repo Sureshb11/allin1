@@ -1454,6 +1454,18 @@ Video Analysis):
   at 11pt or above.
 - The always-black "island" notice stays black on purpose, as its comment says.
 
+**25 Nov 2026 — Live-scoring sheets: button roles** (`screens/scoring/*`, signature screen, so the look is
+unchanged):
+- **Screen readers couldn't tell what was tappable.** The wicket, run-out, runs, player, dropped-catch, over-complete,
+  match and rain sheets had 91 touchables with no `accessibilityRole`. Their visible text ("caught", "lbw",
+  "Cancel") was read aloud, but never as a button.
+  - Every touchable in `screens/scoring/` now has `accessibilityRole="button"`, 91 added.
+  - The audit's label count barely moves, because it counts labels rather than roles.
+- **WhatsApp's brand green** on the share button is now a named `WHATSAPP_GREEN`, marked for the guard.
+- **Still to do here:** selected states on the choice chips (who took the catch, which batter is out) so VoiceOver
+  says "selected"; and `scoring/styles.js` still holds 17 distinct font sizes.
+- **Not checked in the simulator:** scoring needs a live match, and the test device is signed out.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

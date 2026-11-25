@@ -59,7 +59,7 @@ export function RainSheet({ sc }) {
               </View>
             )}
 
-            <TouchableOpacity style={styles.modalClose} onPress={() => setRainOpen(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setRainOpen(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>

@@ -9,6 +9,8 @@ import MatchPhotos from '../../components/MatchPhotos';
 import PlayerAvatar from '../../components/PlayerAvatar';
 import { CAP, EXTRA_HIT } from './helpers';
 
+const WHATSAPP_GREEN = '#25D366'; // ui-guard: allow (WhatsApp's brand green — this button shares to WhatsApp)
+
 export function ScoringBody({ sc }) {
   const {
     DS, batStats, bowlerStats, canUndo, currentBowler, currentScore, figFor, freeHit, handleScore, lastBall,
@@ -171,7 +173,7 @@ export function ScoringBody({ sc }) {
         {/* ── MORE OPTIONS — secondary in-play actions (Change bowler, Retire).
             Always tappable; each action inside is gated on its own. ── */}
         {!matchComplete &&
-        <TouchableOpacity style={styles.changeBowlerBtn} onPress={() => setMorePrompt(true)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.changeBowlerBtn} onPress={() => setMorePrompt(true)}>
           <Icon name="dots-horizontal" size={18} color={DS.lime} />
           <Text maxFontSizeMultiplier={CAP.label} style={styles.changeBowlerText}>MORE OPTIONS</Text>
         </TouchableOpacity>
@@ -195,14 +197,14 @@ export function ScoringBody({ sc }) {
                 </View>
               }
             </View>
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
             style={[styles.completeBtn, { backgroundColor: DS.blueDeep }]}
             onPress={() => navigation.navigate('Scorecard', { matchId: matchData.id })}>
 
               <Icon name="clipboard-list-outline" size={18} color={DS.onBlue} />
               <Text style={[styles.completeBtnText, { color: DS.onBlue }]}>VIEW SCORECARD</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.completeBtn, { backgroundColor: '#25D366' }]} onPress={shareScore}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.completeBtn, { backgroundColor: WHATSAPP_GREEN }]} onPress={shareScore}>
               <Icon name="whatsapp" size={18} color={DS.white} />
               <Text style={[styles.completeBtnText, { color: DS.white }]}>SHARE SCORE</Text>
             </TouchableOpacity>

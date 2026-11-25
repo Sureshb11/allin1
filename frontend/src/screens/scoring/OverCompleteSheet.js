@@ -100,11 +100,11 @@ export function OverCompleteSheet({ sc }) {
             </View>
             </ScrollView>
 
-            <TouchableOpacity style={styles.confirmBtn} onPress={startNextOver}>
+            <TouchableOpacity accessibilityRole="button" style={styles.confirmBtn} onPress={startNextOver}>
               <Text style={styles.confirmBtnText}>Start next over</Text>
             </TouchableOpacity>
             {/* The way out if the last ball was wrong — the over reopens on undo. */}
-            <TouchableOpacity style={styles.modalClose}
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose}
               onPress={() => { setOverComplete(null); undoLastBall(); }}>
               <Text style={styles.modalCloseText}>Undo last ball</Text>
             </TouchableOpacity>

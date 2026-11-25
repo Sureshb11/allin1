@@ -24,7 +24,7 @@ export function MoreOptionsSheet({ sc }) {
 
             {/* Change bowler — only while an over is in progress (the next-over flow
                 picks the bowler once 6 legal balls are done). */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, !canChangeBowler && { opacity: 0.4 }]}
               disabled={!canChangeBowler}
               onPress={() => { setMorePrompt(false); setMustPickBowler(false); setShowBowlerModal(true); }}>
@@ -37,7 +37,7 @@ export function MoreOptionsSheet({ sc }) {
                 of thing: who is doing a job right now. The keeper gets hit, or
                 takes the ball for a few overs, and until this there was no way
                 to say so except by taking a catch. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={styles.settingRow}
               onPress={() => { setMorePrompt(false); keeperFor.current = 'change'; setKeeperPrompt(true); }}>
               <Icon name="hand-back-left" size={20} color={DS.lime} />
@@ -51,7 +51,7 @@ export function MoreOptionsSheet({ sc }) {
                 else can fix a mix-up the scorer only spots a ball later, or the rare
                 case both batters end up at the same end. Reversible in one tap, so
                 it commits straight away. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, !canSwapStrike && { opacity: 0.4 }]}
               disabled={!canSwapStrike}
               onPress={swapStrike}>
@@ -63,7 +63,7 @@ export function MoreOptionsSheet({ sc }) {
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
             {/* Short run — only lit when the last ball was 2 or 3 runs run. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               // Greyed while a delivery is in flight too, so the guard in
               // applyShortRun is something the scorer can SEE rather than a tap
               // that does nothing.
@@ -81,7 +81,7 @@ export function MoreOptionsSheet({ sc }) {
                 not an extra. It scores nothing; it's recorded so the commentary
                 can say why the batter is still in. Ends by asking the runs,
                 which commits the delivery. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, !scoringReady && { opacity: 0.4 }]}
               disabled={!scoringReady}
               onPress={() => { setMorePrompt(false); setDropFielderPrompt(true); }}>
@@ -92,7 +92,7 @@ export function MoreOptionsSheet({ sc }) {
             </TouchableOpacity>
             {/* Other runs — 5 off the bat, 7, anything the pad can't express.
                 Also reachable by long-pressing any run button. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, !scoringReady && { opacity: 0.4 }]}
               disabled={!scoringReady}
               onPress={() => { setMorePrompt(false); setRunsPrompt(true); }}>
@@ -103,7 +103,7 @@ export function MoreOptionsSheet({ sc }) {
             </TouchableOpacity>
             {/* Penalty 5 — a team award (helmet hit etc.), not a delivery. Rare
                 enough that it lives here rather than in the extras row. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, !scoringReady && { opacity: 0.4 }]}
               disabled={!scoringReady}
               onPress={() => { setMorePrompt(false); setPenaltyPrompt(true); }}>
@@ -113,7 +113,7 @@ export function MoreOptionsSheet({ sc }) {
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
             {/* Retire a batsman (hurt → can return, or out → counts as a wicket). */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.settingRow, !scoringReady && { opacity: 0.4 }]}
               disabled={!scoringReady}
               onPress={() => { setMorePrompt(false); setRetiredPrompt(true); }}>
@@ -121,7 +121,7 @@ export function MoreOptionsSheet({ sc }) {
               <Text style={styles.settingText}>Retire batsman</Text>
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setMorePrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setMorePrompt(false)}>
               <Text style={styles.modalCloseText}>Close</Text>
             </TouchableOpacity>
           </View>
@@ -178,12 +178,12 @@ export function SettingsSheets({ sc }) {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); shareScore(); }}>
+            <TouchableOpacity accessibilityRole="button" style={styles.settingRow} onPress={() => { setShowSettings(false); shareScore(); }}>
               <Icon name="share-variant" size={20} color={DS.textPrimary} />
               <Text style={styles.settingText}>Share score</Text>
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
-            <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); setStreamOpen(true); }}>
+            <TouchableOpacity accessibilityRole="button" style={styles.settingRow} onPress={() => { setShowSettings(false); setStreamOpen(true); }}>
               <Icon name="access-point" size={20} color={DS.coral} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.settingTextNoFlex}>Live stream</Text>
@@ -192,7 +192,7 @@ export function SettingsSheets({ sc }) {
               <Icon name="chevron-right" size={18} color={DS.textMuted} />
             </TouchableOpacity>
             {!matchComplete && !superOver && (
-              <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); openRain(); }}>
+              <TouchableOpacity accessibilityRole="button" style={styles.settingRow} onPress={() => { setShowSettings(false); openRain(); }}>
                 <Icon name="weather-pouring" size={20} color={DS.blue} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.settingTextNoFlex}>Rain: overs lost</Text>
@@ -206,14 +206,14 @@ export function SettingsSheets({ sc }) {
               </TouchableOpacity>
             )}
             {!matchComplete && (
-              <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); openTransferScorer(); }}>
+              <TouchableOpacity accessibilityRole="button" style={styles.settingRow} onPress={() => { setShowSettings(false); openTransferScorer(); }}>
                 <Icon name="account-switch" size={20} color={DS.blue} />
                 <Text style={styles.settingText}>Transfer scorer</Text>
                 <Icon name="chevron-right" size={18} color={DS.textMuted} />
               </TouchableOpacity>
             )}
             {!matchComplete && (
-              <TouchableOpacity style={styles.settingRow} onPress={() => { setShowSettings(false); setEndPrompt(true); }}>
+              <TouchableOpacity accessibilityRole="button" style={styles.settingRow} onPress={() => { setShowSettings(false); setEndPrompt(true); }}>
                 <Icon name="flag-checkered" size={20} color={DS.wicketText} />
                 <Text style={[styles.settingText, { color: DS.wicketText }]}>
                   {isInnings2 ? 'End match' : 'End innings'}
@@ -221,7 +221,7 @@ export function SettingsSheets({ sc }) {
                 <Icon name="chevron-right" size={18} color={DS.textMuted} />
               </TouchableOpacity>
             )}
-            <TouchableOpacity style={styles.modalClose} onPress={() => setShowSettings(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setShowSettings(false)}>
               <Text style={styles.modalCloseText}>Close</Text>
             </TouchableOpacity>
           </View>
@@ -237,7 +237,7 @@ export function SettingsSheets({ sc }) {
             <Text style={styles.modalSub}>They'll be able to resume &amp; score from their My Matches</Text>
             <ScrollView style={{ maxHeight: 320 }}>
               {transferCandidates.map((cand) => (
-                <TouchableOpacity key={cand.userId} style={styles.playerOption} onPress={() => doTransfer(cand)}>
+                <TouchableOpacity accessibilityRole="button" key={cand.userId} style={styles.playerOption} onPress={() => doTransfer(cand)}>
                   <View style={[styles.playerAvatar, { backgroundColor: DS.blue + '33' }]}>
                     <Text style={[styles.playerInitial, { color: DS.blue }]}>{(cand.name || '?').charAt(0).toUpperCase()}</Text>
                   </View>
@@ -246,7 +246,7 @@ export function SettingsSheets({ sc }) {
                 </TouchableOpacity>
               ))}
             </ScrollView>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setTransferPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setTransferPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -267,7 +267,7 @@ export function SettingsSheets({ sc }) {
             {(isInnings2 ? END_REASONS.match : END_REASONS.innings).map((reason) => {
               const picked = pendingEndReason === reason;
               return (
-              <TouchableOpacity key={reason} style={[styles.settingRow, picked && styles.settingRowPickedDanger]}
+              <TouchableOpacity accessibilityRole="button" key={reason} style={[styles.settingRow, picked && styles.settingRowPickedDanger]}
                 onPress={() => setPendingEndReason(reason)}>
                 <Icon name="flag-outline" size={18} color={DS.coral} />
                 <Text style={[styles.settingText, { flex: 1 }, picked && { color: DS.coral }]}>{reason}</Text>
@@ -279,7 +279,7 @@ export function SettingsSheets({ sc }) {
             })}
             {/* Nothing happens until this is pressed — finishInnings() creates the
                 second innings (or completes the match) and there's no way back. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.confirmBtn, pendingEndReason ? styles.confirmBtnDanger : styles.confirmBtnOff]}
               disabled={!pendingEndReason}
               onPress={() => {
@@ -293,7 +293,7 @@ export function SettingsSheets({ sc }) {
                   : 'Pick a reason'}
               </Text>
             </TouchableOpacity>
-            <TouchableOpacity style={styles.modalClose} onPress={() => setEndPrompt(false)}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => setEndPrompt(false)}>
               <Text style={styles.modalCloseText}>Cancel</Text>
             </TouchableOpacity>
           </View>
@@ -331,7 +331,7 @@ export function LevelSheet({ sc }) {
               <Text style={[styles.confirmBtnText, { color: DS.textPrimary }]}>End as a tie</Text>
             </TouchableOpacity>
             {/* The last ball was wrong — take it back and carry on scoring. */}
-            <TouchableOpacity style={styles.modalClose} onPress={() => { setLevelPrompt(null); undoLastBall(); }}>
+            <TouchableOpacity accessibilityRole="button" style={styles.modalClose} onPress={() => { setLevelPrompt(null); undoLastBall(); }}>
               <Text style={styles.modalCloseText}>Undo last ball</Text>
             </TouchableOpacity>
           </View>
