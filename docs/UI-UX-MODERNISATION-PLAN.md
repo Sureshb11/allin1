@@ -1448,6 +1448,12 @@ Video Analysis):
 - **Not checked in the simulator:** the test device is signed out since the expired-session fix, and signing in
   needs the user's phone and code.
 
+**25 Nov 2026 — Statistics, the last label under 11pt** (`screens/StatisticsScreen.js`):
+- The headline stat labels were 10pt and are now `type.micro` (11pt).
+- **App-wide, text below 11pt is 3, all in the dev-only Ball Lab, which is exempt.** Every user-facing screen is now
+  at 11pt or above.
+- The always-black "island" notice stays black on purpose, as its comment says.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

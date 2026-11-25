@@ -1121,7 +1121,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // The one figure this board sorts on, given the weight it earns.
   headlineBox: { alignItems: 'flex-end', minWidth: 56 },
   headlineVal: { fontSize: 18, fontWeight: 'bold', color: DS.lime },
-  headlineLbl: { fontSize: 10, fontWeight: '500', color: DS.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' },
+  headlineLbl: { ...type.micro, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },  // was 10pt, under the 11pt floor
 
   empty: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 16 },
   emptyBox: { 
