@@ -4,6 +4,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert,
   ActivityIndicator, useWindowDimensions, KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { type } from '../theme/tokens';
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput, BottomSheetBackdrop, BottomSheetFooter } from '@gorhom/bottom-sheet';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -601,7 +602,7 @@ export default function TournamentScreen({ navigation, route }) {
       <SectionCard title="Tournament details" subtitle="How it's structured and what's played" icon="cricket">
         
         <View style={{ marginBottom: 16 }}>
-          <Text style={{ fontSize: 13, fontWeight: '700', color: DS.textMuted, marginBottom: 8, marginLeft: 4 }}>CATEGORY <Text style={{ color: DS.lime }}>*</Text></Text>
+          <Text style={{ fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textMuted, marginBottom: 8, marginLeft: 4 }}>CATEGORY <Text style={{ color: DS.lime }}>*</Text></Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {CATEGORIES.map(c => {
               const active = c.value === form.category;
@@ -610,6 +611,7 @@ export default function TournamentScreen({ navigation, route }) {
                   key={c.value}
                   onPress={() => { set({ category: c.value }); clearErr('category'); }}
                   activeOpacity={0.8}
+                  accessibilityRole="radio" accessibilityState={{ checked: active }} accessibilityLabel={c.label}
                   style={[{
                     width: '48%',
                     backgroundColor: active ? DS.lime + '20' : DS.surfaceHigh,
@@ -624,12 +626,12 @@ export default function TournamentScreen({ navigation, route }) {
                   <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: active ? DS.lime : DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name={c.icon} size={18} color={active ? DS.bg : DS.textMuted} />
                   </View>
-                  <Text style={{ color: active ? DS.textPrimary : DS.textVariant, fontSize: 14, fontWeight: active ? '800' : '600' }}>{c.label}</Text>
+                  <Text style={{ color: active ? DS.textPrimary : DS.textVariant, fontSize: type.callout.fontSize, fontWeight: active ? '800' : '600' }}>{c.label}</Text>
                 </TouchableOpacity>
               )
             })}
           </View>
-          {err('category') && <Text style={{ color: '#ff4444', fontSize: 12, marginTop: 6, marginLeft: 4 }}>{err('category')}</Text>}
+          {err('category') && <Text style={{ color: DS.dangerTxt, fontSize: type.caption.fontSize, marginTop: 6, marginLeft: 4 }} accessibilityLiveRegion="polite">{err('category')}</Text>}
         </View>
 
         {!!cfg.variant && (
@@ -735,7 +737,7 @@ export default function TournamentScreen({ navigation, route }) {
                        onChange={(v) => setIn('registration', { currency: v })} />
         </Row>
         {Number(form.registration.entryFee) > 0 && (
-          <Text style={{ color: DS.textSecondary, fontSize: 13, lineHeight: 18, marginTop: -4, marginBottom: 12 }}>
+          <Text style={{ color: DS.textSecondary, fontSize: type.footnote.fontSize, lineHeight: 18, marginTop: -4, marginBottom: 12 }}>
             {form.registration.currency === 'INR'
               ? <>Teams can pay this in the app, straight to your UPI ID. <Text style={{ color: DS.lime, fontWeight: '800' }} onPress={() => navigation.navigate('PayoutSetup')}>Set up payouts</Text></>
               : 'In-app payment works for fees in rupees; teams will pay you directly.'}
@@ -897,7 +899,8 @@ export default function TournamentScreen({ navigation, route }) {
       {summary.map((block) => (
         <SectionCard key={block.title} title={block.title} icon="checkbox-marked-circle-outline"
           right={
-            <TouchableOpacity onPress={() => goTo(block.step)} hitSlop={8} style={styles.editLink}>
+            <TouchableOpacity onPress={() => goTo(block.step)} hitSlop={8} style={styles.editLink}
+              accessibilityRole="button" accessibilityLabel={`Edit ${block.title}`}>
               <Icon name="pencil-outline" size={13} color={DS.lime} />
               <Text style={styles.editLinkText}>Edit</Text>
             </TouchableOpacity>
@@ -1005,7 +1008,10 @@ export default function TournamentScreen({ navigation, route }) {
           const done = i < step, here = i === step;
           return (
             <TouchableOpacity key={s.key} style={{ flex: 1 }} activeOpacity={done ? 0.7 : 1}
-                              onPress={() => done && goTo(i)}>
+                              onPress={() => done && goTo(i)}
+                              accessibilityRole={done ? 'button' : undefined}
+                              accessibilityState={{ selected: here, disabled: !done && !here }}
+                              accessibilityLabel={`Step ${i + 1} of ${STEPS.length}, ${s.label}${done ? ', done' : here ? ', current' : ''}`}>
               <View style={[styles.progressBar, (done || here) && { backgroundColor: DS.lime, shadowColor: DS.lime, shadowOpacity: 0.5, shadowRadius: 6, elevation: 4 }]} />
               <View style={styles.progressLabelRow}>
                 <Icon name={done ? 'check-circle' : s.icon} size={11}
@@ -1063,8 +1069,8 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, backgroundColor: DS.surfaceLow,
   },
   iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: DS.surfaceHigh },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.2 },
-  headerSub: { fontSize: 11, fontWeight: '700', color: DS.textMuted, marginTop: 1 },
+  headerTitle: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.2 },
+  headerSub: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, marginTop: 1 },
   draftBtn: {
     width: 40, height: 40, borderRadius: 999,
     alignItems: 'center', justifyContent: 'center',
@@ -1077,16 +1083,16 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   progressBar: { height: 3, borderRadius: 2, backgroundColor: DS.faint },
   progressLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 5 },
-  progressLabel: { flex: 1, fontSize: 9.5, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.2 },
+  progressLabel: { flex: 1, fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.2 },
 
   privacyNote: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-  privacyText: { flex: 1, fontSize: 11, fontWeight: '600', color: DS.textMuted },
+  privacyText: { flex: 1, fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted },
 
   editLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  editLinkText: { fontSize: 12, fontWeight: '800', color: DS.lime },
+  editLinkText: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.lime },
   sumRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingVertical: 6 },
-  sumKey: { width: 104, fontSize: 12, fontWeight: '700', color: DS.textMuted },
-  sumVal: { flex: 1, fontSize: 13, fontWeight: '700', color: DS.textPrimary, textAlign: 'right' },
+  sumKey: { width: 104, fontSize: type.caption.fontSize, fontWeight: '700', color: DS.textMuted },
+  sumVal: { flex: 1, fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textPrimary, textAlign: 'right' },
 
   previewCard: {
     borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surfaceHigh,
@@ -1094,17 +1100,17 @@ const makeStyles = (DS) => StyleSheet.create({
   previewBanner: { height: 74, backgroundColor: DS.lime + '33', justifyContent: 'flex-start', alignItems: 'flex-start', padding: 8 },
   previewBannerFill: { ...StyleSheet.absoluteFillObject, backgroundColor: DS.lime + '22' },
   previewBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: DS.lime },
-  previewBadgeText: { fontSize: 9, fontWeight: '900', color: DS.onLime, letterSpacing: 0.6 },
-  previewName: { fontSize: 15, fontWeight: '900', color: DS.textPrimary },
-  previewMeta: { fontSize: 11.5, fontWeight: '700', color: DS.textVariant },
+  previewBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0.6 },
+  previewName: { fontSize: type.subhead.fontSize, fontWeight: '900', color: DS.textPrimary },
+  previewMeta: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textVariant },
   previewFoot: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  previewFootText: { fontSize: 10.5, fontWeight: '700', color: DS.textMuted },
+  previewFootText: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted },
 
   legalNote: {
     flexDirection: 'row', gap: 8, alignItems: 'flex-start',
     paddingHorizontal: 4, paddingVertical: 6, marginBottom: 4, marginTop: 16,
   },
-  legalText: { flex: 1, fontSize: 11, fontWeight: '600', color: DS.textMuted, lineHeight: 15 },
+  legalText: { flex: 1, fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, lineHeight: 15 },
 
   submitBtn: {
     backgroundColor: DS.lime,
@@ -1117,7 +1123,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   submitBtnText: {
     color: DS.bg,
-    fontSize: 15,
+    fontSize: type.subhead.fontSize,
     fontWeight: '800',
     letterSpacing: 1.2
   },

@@ -898,6 +898,20 @@ tournament's Leaderboard tab):
 - **Screen readers:** "Ended by mistake? Resume…" announces when it's busy, and the D/L revise row has a hint.
 - **Tokens:** every size is on type tokens, nothing under 11pt (was 4 places), and the score stays at display size.
 - **Not checked in the simulator:** it appears only between the innings of a live match.
+
+**25 Nov 2026 — Create tournament** (`screens/TournamentScreen.js`, Create → Tournament):
+- **Already in place:** five steps plus a review step that is the preview (the plan's "review before publishing"),
+  drafts, and an unsaved-changes guard.
+- **The three native alerts stay.** Each is a real choice: continue a draft or start fresh, discard edits, or leave
+  without publishing.
+- **Screen readers:**
+  - category cards are radios with their checked state;
+  - progress steps read "Step 2 of 5, Format, done", and only completed steps act as buttons;
+  - each review block's Edit names its section;
+  - the category error is announced.
+- **Tokens:** the category error was `#ff4444` and is now `DS.dangerTxt`. Every size is on type tokens, and nothing is
+  under 11pt (the step labels were 9.5pt and still fit at 11pt).
+- **Checked in the simulator:** opened from Create, step 1 with the progress row, then closed with nothing entered.
 ---
 
 ## 6. Screen by screen
