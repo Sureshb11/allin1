@@ -14,6 +14,13 @@ import { getScoringConfig, cnt, pts, decideWinner } from '../sports/scoring';
 import { showToast } from '../components/Toast';
 import KeyboardSafe from '../components/KeyboardSafe';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { type } from '../theme/tokens';
+import { haptic } from '../utils/haptics';
+import { teamCode } from '../utils/names';
+
+// Text-size caps on the pad, as on the cricket pad: the big digits must stay in
+// their buttons at the largest Dynamic Type.
+const PAD_CAP = 1.15;
 const { width: W } = Dimensions.get('window');
 
 
@@ -182,7 +189,7 @@ function CricketScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
       {/* ── Undo + Extras Bar ───────────────────────── */}
       <View style={s.extrasBar}>
         <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity style={s.extrasBtn} onPress={onUndo}>
+          <TouchableOpacity style={s.extrasBtn} onPress={onUndo} accessibilityRole="button" accessibilityLabel="Undo the last event">
             <Icon name="undo" size={14} color={DS.onVariant} />
             <Text style={s.extrasBtnText}>UNDO</Text>
           </TouchableOpacity>
@@ -194,6 +201,7 @@ function CricketScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
               style={s.extrasBtn}
               onPress={() => addBattingEvent(ex)}
               disabled={saving || matchOver}
+              accessibilityRole="button" accessibilityLabel={ex.label}
             >
               <Text style={s.extrasBtnText}>{ex.label.toUpperCase()}</Text>
             </TouchableOpacity>
@@ -232,13 +240,14 @@ function CricketScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
               onPress={() => addBattingEvent(action)}
               disabled={saving || matchOver}
               activeOpacity={0.7}
+              accessibilityRole="button" accessibilityLabel={[action.label, action.sub].filter(Boolean).join(', ')}
             >
               {action.icon ? (
                 <Icon name={action.icon} size={32} color={action.color} />
               ) : (
-                <Text style={numStyle}>{action.label}</Text>
+                <Text style={numStyle} maxFontSizeMultiplier={PAD_CAP}>{action.label}</Text>
               )}
-              <Text style={subStyle}>{action.sub}</Text>
+              <Text style={subStyle} maxFontSizeMultiplier={PAD_CAP}>{action.sub}</Text>
             </TouchableOpacity>
           );
         })}
@@ -345,12 +354,13 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
             key={p.id}
             style={[s.genPlayerChip, on && { backgroundColor: cfg.color, borderColor: cfg.color }]}
             onPress={() => setActiveId(a => ({ ...a, [teamId]: on ? undefined : p.id }))}
+            accessibilityRole="radio" accessibilityState={{ checked: on }}
           >
             <Text style={[s.genPlayerChipTxt, on && { color: DS.white }]} numberOfLines={1}>{p.name}</Text>
           </TouchableOpacity>
         );
       })}
-      <TouchableOpacity style={s.genPlayerAdd} onPress={() => setAddFor(teamId)}>
+      <TouchableOpacity style={s.genPlayerAdd} onPress={() => setAddFor(teamId)} accessibilityRole="button" accessibilityLabel="Add a player">
         <Icon name="plus" size={13} color={DS.tertiary} />
         <Text style={s.genPlayerAddTxt}>Player</Text>
       </TouchableOpacity>
@@ -363,6 +373,8 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
       onPress={() => onAdd(teamId, action, activeId[teamId])}
       disabled={saving || matchOver}
       activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={`${action.label} for ${teamId === match?.team1Id ? (match?.team1 || 'team 1') : (match?.team2 || 'team 2')}`}
     >
       <View style={[s.genActionIcon, { backgroundColor: action.color + '20' }]}>
         <Icon name={action.icon} size={20} color={action.color} />
@@ -475,8 +487,9 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
               return (
                 <View key={e.id} style={{ alignItems: 'center', gap: 2 }}>
                   <EventBall label={e.eventType.slice(0, 3).toUpperCase()} color={color} size={30} />
-                  <Text style={{ fontSize: 8, color: DS.muted, fontWeight: '600' }}>
-                    {isT1 ? (match?.team1 || 'T1').slice(0, 5) : (match?.team2 || 'T2').slice(0, 5)}
+                  {/* teamCode, not slice(0, 5): "Chenn" was a name cut mid-word. */}
+                  <Text style={{ fontSize: type.micro.fontSize, color: DS.muted, fontWeight: '600' }} allowFontScaling={false}>
+                    {teamCode(isT1 ? (match?.team1 || 'Team 1') : (match?.team2 || 'Team 2'))}
                   </Text>
                 </View>
               );
@@ -558,6 +571,12 @@ export default function SportScoringScreen({ route, navigation }) {
 
   const addEvent = useCallback(async (teamId, action, playerId) => {
     if (matchOver) return;
+    // A buzz per event, so the scorer can keep their eyes on play: a warning for
+    // a wicket / card / foul, a celebratory one for a goal or a boundary, a
+    // light tap for the rest.
+    if (/wicket|card|foul|red|yellow/i.test(action.type)) haptic.warn();
+    else if (action.value >= 4 || /goal/i.test(action.type)) haptic.success();
+    else haptic.impact();
     setSaving(true);
     const eventData = {
       sport, teamId,
@@ -575,7 +594,8 @@ export default function SportScoringScreen({ route, navigation }) {
       setEvents(prev => prev.map(e => e.id === tempEvent.id ? { ...tempEvent, id: res.data?.id || tempEvent.id } : e));
     } else {
       setEvents(prev => prev.filter(e => e.id !== tempEvent.id));
-      showToast('Failed to record event', 'error');
+      haptic.warn();
+      showToast(res.error || 'Please try again.', 'error', 4000, { title: 'Couldn’t record that' });
     }
     setSaving(false);
   }, [matchOver, sport, cfg, period, match]);
@@ -583,6 +603,7 @@ export default function SportScoringScreen({ route, navigation }) {
   const undoLast = useCallback(async () => {
     const last = events[events.length - 1];
     if (!last) return;
+    haptic.tick();
     setEvents(prev => prev.slice(0, -1));
     if (match?.id && last.id) {
       await legendsApi.deleteSportEvent(match.id, last.id);
@@ -648,6 +669,7 @@ export default function SportScoringScreen({ route, navigation }) {
             key={p}
             style={[s.periodChip, period === i + 1 && [s.periodChipActive, { backgroundColor: cfg.color }]]}
             onPress={() => setPeriod(i + 1)}
+            accessibilityRole="tab" accessibilityState={{ selected: period === i + 1 }}
           >
             <Text style={[s.periodChipText, period === i + 1 && s.periodChipTextActive]}>{p}</Text>
           </TouchableOpacity>
@@ -694,12 +716,12 @@ const makeS = (DS) => StyleSheet.create({
     width: 26, height: 26, borderRadius: 7,
     backgroundColor: DS.tertiary, alignItems: 'center', justifyContent: 'center',
   },
-  topBarTitle: { fontSize: 16, fontWeight: '900', color: DS.onSurface, letterSpacing: 2 },
+  topBarTitle: { fontSize: type.body.fontSize, fontWeight: '900', color: DS.onSurface, letterSpacing: 2 },
   topBarBadge: {
     backgroundColor: DS.tertiary, borderRadius: 5,
     paddingHorizontal: 6, paddingVertical: 2,
   },
-  topBarBadgeText: { fontSize: 10, fontWeight: '900', color: DS.bg, letterSpacing: 1 },
+  topBarBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg, letterSpacing: 1 },
 
   /* ── Sport Row ────────────────────────────────────── */
   sportRow: {
@@ -710,10 +732,10 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999,
   },
-  sportPillText: { fontSize: 10, fontWeight: '800', letterSpacing: 1.5 },
+  sportPillText: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 1.5 },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
-  liveText: { fontSize: 10, fontWeight: '800', color: DS.live, letterSpacing: 1 },
+  liveText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.live, letterSpacing: 1 },
 
   /* ── Period Bar ───────────────────────────────────── */
   periodBar: { paddingHorizontal: 16, gap: 8, paddingBottom: 10 },
@@ -722,7 +744,7 @@ const makeS = (DS) => StyleSheet.create({
     backgroundColor: DS.cHigh,
   },
   periodChipActive: {},
-  periodChipText: { fontSize: 12, fontWeight: '700', color: DS.muted },
+  periodChipText: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.muted },
   periodChipTextActive: { color: DS.white },
 
   /* ══ CRICKET STYLES ══════════════════════════════════ */
@@ -744,16 +766,16 @@ const makeS = (DS) => StyleSheet.create({
     margin: 3,
   },
   jumbotronLabel: {
-    fontSize: 9, fontWeight: '800', color: DS.tertiary,
+    fontSize: type.micro.fontSize, fontWeight: '800', color: DS.tertiary,
     letterSpacing: 2.5, textTransform: 'uppercase', marginBottom: 2,
   },
   jumbotronScore: { fontSize: 42, fontWeight: '900', color: DS.onSurface, letterSpacing: -1 },
-  jumbotronOvers: { fontSize: 16, fontWeight: '700', color: DS.onVariant },
+  jumbotronOvers: { fontSize: type.body.fontSize, fontWeight: '700', color: DS.onVariant },
   jumbotronTargetLabel: {
-    fontSize: 9, fontWeight: '800', color: DS.secondary,
+    fontSize: type.micro.fontSize, fontWeight: '800', color: DS.secondary,
     letterSpacing: 2, textTransform: 'uppercase',
   },
-  jumbotronNeed: { fontSize: 12, fontWeight: '600', color: DS.onVariant, fontStyle: 'italic', marginTop: 2 },
+  jumbotronNeed: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.onVariant, fontStyle: 'italic', marginTop: 2 },
 
   /* ── Player Cards ─────────────────────────────────── */
   playerRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, marginBottom: 10 },
@@ -761,10 +783,10 @@ const makeS = (DS) => StyleSheet.create({
     flex: 1, backgroundColor: DS.cHigh, borderRadius: 14, padding: 14,
   },
   playerCardLabel: {
-    fontSize: 9, fontWeight: '800', letterSpacing: 2.5, textTransform: 'uppercase', marginBottom: 6,
+    fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 2.5, textTransform: 'uppercase', marginBottom: 6,
   },
-  playerCardName: { fontSize: 16, fontWeight: '800', color: DS.onSurface, marginBottom: 2 },
-  playerCardSub: { fontSize: 11, color: DS.onVariant },
+  playerCardName: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.onSurface, marginBottom: 2 },
+  playerCardSub: { fontSize: type.micro.fontSize, color: DS.onVariant },
 
   /* ── Extras Bar ───────────────────────────────────── */
   extrasBar: {
@@ -778,7 +800,7 @@ const makeS = (DS) => StyleSheet.create({
     backgroundColor: DS.cHigh, borderRadius: 12,
   },
   extrasBtnText: {
-    fontSize: 9, fontWeight: '800', color: DS.onVariant, letterSpacing: 1.5,
+    fontSize: type.micro.fontSize, fontWeight: '800', color: DS.onVariant, letterSpacing: 1.5,
   },
 
   /* ── 3x3 Scoring Grid ────────────────────────────── */
@@ -793,7 +815,7 @@ const makeS = (DS) => StyleSheet.create({
   },
   gridBtnNum: { fontSize: 36, fontWeight: '900', color: DS.onSurface },
   gridBtnSub: {
-    fontSize: 8, fontWeight: '800', color: DS.onVariant,
+    fontSize: type.micro.fontSize, fontWeight: '800', color: DS.onVariant,
     letterSpacing: 1.5, textTransform: 'uppercase',
   },
 
@@ -806,7 +828,7 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12,
   },
   overLogTitle: {
-    fontSize: 10, fontWeight: '800', color: DS.onVariant,
+    fontSize: type.micro.fontSize, fontWeight: '800', color: DS.onVariant,
     letterSpacing: 2.5, textTransform: 'uppercase',
   },
   overBalls: { flexDirection: 'row', gap: 4 },
@@ -815,7 +837,7 @@ const makeS = (DS) => StyleSheet.create({
     backgroundColor: DS.cHighest, borderWidth: 1, borderColor: 'transparent',
     alignItems: 'center', justifyContent: 'center',
   },
-  overBallText: { fontSize: 12, fontWeight: '800' },
+  overBallText: { fontSize: type.caption.fontSize, fontWeight: '800' },
 
   /* ── Momentum Meter ───────────────────────────────── */
   momentumTrack: {
@@ -827,7 +849,7 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', justifyContent: 'space-between', marginTop: 6,
   },
   momentumLabel: {
-    fontSize: 8, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase',
+    fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase',
   },
 
   /* ══ GENERIC STYLES ══════════════════════════════════ */
@@ -837,7 +859,7 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     paddingVertical: 12, marginHorizontal: 14, marginTop: 4, borderRadius: 14,
   },
-  genWinnerTxt: { color: DS.bg, fontSize: 15, fontWeight: '900', letterSpacing: 0.3 },
+  genWinnerTxt: { color: DS.bg, fontSize: type.subhead.fontSize, fontWeight: '900', letterSpacing: 0.3 },
 
   genScoreSection: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
@@ -851,21 +873,21 @@ const makeS = (DS) => StyleSheet.create({
     width: 48, height: 48, borderRadius: 24,
     alignItems: 'center', justifyContent: 'center',
   },
-  genAvatarText: { fontSize: 20, fontWeight: '900' },
-  genTeamName: { fontSize: 12, fontWeight: '700', color: DS.onVariant, textAlign: 'center' },
+  genAvatarText: { fontSize: type.title3.fontSize, fontWeight: '900' },
+  genTeamName: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.onVariant, textAlign: 'center' },
   genScoreVal: { fontSize: 30, fontWeight: '900', color: DS.onSurface },
   genSep: { alignItems: 'center', paddingHorizontal: 10 },
-  genVs: { fontSize: 12, fontWeight: '800', color: DS.dim },
-  genPeriodText: { fontSize: 10, color: DS.muted, fontWeight: '600', marginTop: 4 },
+  genVs: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.dim },
+  genPeriodText: { fontSize: type.micro.fontSize, color: DS.muted, fontWeight: '600', marginTop: 4 },
 
   /* ── Team Sections ────────────────────────────────── */
   genTeamSection: { paddingHorizontal: 14, marginBottom: 14 },
   genTeamHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
   genSectionTitle: {
-    fontSize: 10, fontWeight: '800', color: DS.onVariant,
+    fontSize: type.micro.fontSize, fontWeight: '800', color: DS.onVariant,
     letterSpacing: 2, textTransform: 'uppercase',
   },
-  genScorerHint: { fontSize: 10, fontWeight: '700', color: DS.tertiary },
+  genScorerHint: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.tertiary },
 
   // player picker
   genPlayerStrip: { gap: 8, paddingBottom: 10 },
@@ -873,24 +895,24 @@ const makeS = (DS) => StyleSheet.create({
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
     backgroundColor: DS.cHigh, borderWidth: 1, borderColor: DS.cHigh, maxWidth: 140,
   },
-  genPlayerChipTxt: { fontSize: 12, fontWeight: '700', color: DS.onSurface },
+  genPlayerChipTxt: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.onSurface },
   genPlayerAdd: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
     borderWidth: 1, borderColor: DS.tertiary, borderStyle: 'dashed',
   },
-  genPlayerAddTxt: { fontSize: 12, fontWeight: '800', color: DS.tertiary },
+  genPlayerAddTxt: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.tertiary },
 
   // add-player modal
   genModalBackdrop: { flex: 1, backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center', padding: 28 },
   genModalCard: { width: '100%', backgroundColor: DS.cHigh, borderRadius: 18, padding: 18 },
-  genModalTitle: { fontSize: 15, fontWeight: '800', color: DS.onSurface, marginBottom: 12 },
-  genModalInput: { backgroundColor: DS.cLow, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: DS.onSurface, fontSize: 15 },
+  genModalTitle: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.onSurface, marginBottom: 12 },
+  genModalInput: { backgroundColor: DS.cLow, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: DS.onSurface, fontSize: type.subhead.fontSize },
   genModalBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 14 },
   genModalCancel: { paddingHorizontal: 16, paddingVertical: 10 },
-  genModalCancelTxt: { color: DS.muted, fontSize: 14, fontWeight: '700' },
+  genModalCancelTxt: { color: DS.muted, fontSize: type.callout.fontSize, fontWeight: '700' },
   genModalAdd: { backgroundColor: DS.tertiary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },
-  genModalAddTxt: { color: DS.bg, fontSize: 14, fontWeight: '900' },
+  genModalAddTxt: { color: DS.bg, fontSize: type.callout.fontSize, fontWeight: '900' },
 
   genActionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genActionBtn: {
@@ -902,11 +924,11 @@ const makeS = (DS) => StyleSheet.create({
     width: 36, height: 36, borderRadius: 10,
     alignItems: 'center', justifyContent: 'center',
   },
-  genActionLabel: { fontSize: 13, fontWeight: '700', color: DS.onSurface },
+  genActionLabel: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.onSurface },
   genActionBadge: {
     borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, marginLeft: 'auto',
   },
-  genActionBadgeText: { fontSize: 10, fontWeight: '900', color: DS.white },
+  genActionBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.white },
 
   /* ── Event Log ────────────────────────────────────── */
   genEventLog: { paddingHorizontal: 14, marginBottom: 14 },
@@ -921,9 +943,9 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', paddingVertical: 10,
     borderBottomWidth: 1, borderBottomColor: DS.dim + '20', gap: 8,
   },
-  genTotalsLabel: { flex: 1, fontSize: 13, color: DS.onVariant, fontWeight: '600' },
-  genTotalsScore: { fontSize: 15, fontWeight: '800', minWidth: 50, textAlign: 'center' },
-  genTotalsSep: { fontSize: 13, color: DS.dim },
+  genTotalsLabel: { flex: 1, fontSize: type.footnote.fontSize, color: DS.onVariant, fontWeight: '600' },
+  genTotalsScore: { fontSize: type.subhead.fontSize, fontWeight: '800', minWidth: 50, textAlign: 'center' },
+  genTotalsSep: { fontSize: type.footnote.fontSize, color: DS.dim },
 
   /* ── Shared ───────────────────────────────────────── */
   ballWrap: { borderWidth: 1, alignItems: 'center', justifyContent: 'center' },

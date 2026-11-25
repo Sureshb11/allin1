@@ -870,6 +870,25 @@ tournament's Leaderboard tab):
 - **Tokens:** 0 hex (`DS.onLime || '#fff'` fallbacks), 0 raw sizes. The subtitle names the two teams.
 - **Not checked in the simulator:** it opens only after creating a match in another sport, which would write to
   production.
+
+**25 Nov 2026 — Sport scoring** (`screens/SportScoringScreen.js`, the pad for every sport except cricket):
+- **Haptics per event,** as on the cricket pad. Wickets, cards and fouls buzz a warning; goals and boundaries buzz a
+  success; everything else taps lightly. Undo ticks. A failed save buzzes a warning and toasts the server's reason.
+- **Nothing under 11pt** (was 15 places, some at 8pt). The pad's digits and captions are capped at 1.15×, so they stay
+  inside their buttons at the largest Dynamic Type.
+- **The timeline's team label is `teamCode()`** ("CC"), not `slice(0, 5)` ("Chenn").
+- **Screen readers:**
+  - pad buttons read "4, boundary";
+  - extras and Undo are labelled;
+  - player chips are radios;
+  - action buttons name the team ("Goal for Mumbai Mavericks");
+  - period chips are tabs.
+
+  8 of 12 touchables labelled (was 3).
+- **Tokens:** every text size but the 30–42pt pad digits is on type tokens.
+- **Kept:** the scoring tokens (`theme/scoringTokens.js`, which has its own `primary`) and the layout. End match keeps
+  its confirmation, since it's a committing step.
+- **Not checked in the simulator:** using it means scoring a live match in another sport.
 ---
 
 ## 6. Screen by screen
