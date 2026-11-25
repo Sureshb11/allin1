@@ -51,11 +51,20 @@ class LegendsApi {
       ? global.API_BASE_URL 
       : apiConfig.BASE_URL;
     this.token = null; // in-memory JWT (persisted to AsyncStorage)
+    this._onSessionExpired = null;
+    this._expiring = false;
   }
+
+  // Sign-in tokens last 7 days (backend lib/auth.js). Nothing handled the
+  // expiry: a week after logging in the app still opened "signed in" and every
+  // personal request failed with 401 — "Couldn't load" everywhere, no way back
+  // to Login. App.js registers a handler; request() calls it once per expiry.
+  onSessionExpired(fn) { this._onSessionExpired = fn; }
 
   // ── Auth token persistence ──────────────────────────────────────────
   async setToken(token) {
     this.token = token || null;
+    if (token) this._expiring = false;   // a fresh sign-in re-arms the handler
     try {
       if (token) await AsyncStorage.setItem(TOKEN_KEY, token);
       else await AsyncStorage.removeItem(TOKEN_KEY);
@@ -103,6 +112,13 @@ class LegendsApi {
         const res = await doFetch();
         const json = await res.json().catch(() => ({}));
         if (!res.ok) {
+          // A 401 to a request that carried our token means the session is over
+          // (expired or revoked). Not for /auth/* — a wrong OTP is also a 401.
+          if (res.status === 401 && finalHeaders.Authorization && !path.startsWith('/auth/')
+              && !this._expiring && this._onSessionExpired) {
+            this._expiring = true;
+            Promise.resolve().then(() => this._onSessionExpired());
+          }
           const err = readableError(json?.error) || `HTTP ${res.status}`;
           const e = new Error(err);
           // The message alone can't tell a caller whether retrying is worth it.

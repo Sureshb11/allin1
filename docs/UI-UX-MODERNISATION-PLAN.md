@@ -1405,6 +1405,20 @@ Video Analysis):
 - **Not checked in the simulator:** see the expired-session bug below, which blocks every signed-in screen on the
   test device.
 
+**25 Nov 2026 — Expired sign-ins** (`services/LegendsApi.js`, `App.js`):
+- **Bug: an expired sign-in was never handled.** Tokens last 7 days (`backend/src/lib/auth.js`). After that the app
+  still opened "signed in", every personal request got 401, and the result was "Couldn't load" everywhere, no
+  unread badges, and no way back to Login. Public content (the feed) still loaded, so it just looked broken.
+- **Fix:**
+  - `LegendsApi.request` watches for a 401 on a request that carried our token (outside `/auth/*`, where a wrong OTP
+    is also a 401) and calls a handler once. `onSessionExpired(fn)` registers it, and a fresh `setToken` re-arms it.
+  - App.js's handler does the same clean-up as Log out: unregister push (best effort), clear the token, the current
+    user, the unread counts and the player-setup flag. It then resets to Login with a toast: "Signed out — For your
+    security, please sign in again."
+- **Checked in the simulator:** the test device, whose sign-in had expired, relaunched straight onto Login with the
+  toast. Both bundles build.
+- **Still open:** a refresh token so active users aren't signed out every 7 days. That's a backend change.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

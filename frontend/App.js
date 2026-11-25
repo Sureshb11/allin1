@@ -33,7 +33,12 @@ import RummyHomeScreen from './src/sports/rummy/screens/RummyHomeScreen';
 import RummyNewGameScreen from './src/sports/rummy/screens/RummyNewGameScreen';
 import RummyGameScreen from './src/sports/rummy/screens/RummyGameScreen';
 import SplashScreen from './src/components/SplashScreen';
-import { ToastHost, showNotification } from './src/components/Toast';
+import { ToastHost, showNotification, showToast } from './src/components/Toast';
+import { unregisterFromPush } from './src/services/push';
+import { clearCurrentUser } from './src/utils/currentUser';
+import { clearUnreadCount } from './src/utils/unreadCount';
+import { clearUnreadChats } from './src/utils/unreadChats';
+import { clearPlayerSetup } from './src/utils/playerSetup';
 import { ThemeProvider, useTheme } from './src/theme/ThemeContext';
 import legendsApi from './src/services/LegendsApi';
 import { applyServerConfigs } from './src/sports/scoring';
@@ -81,6 +86,23 @@ const Root = () => {
     legendsApi.getSportConfigs().then((res) => {
       if (res.success) applyServerConfigs(res.data);
     }).catch(() => {});
+  }, []);
+
+  // Expired sign-in → the same clean-up as Log out, then Login with a note.
+  // Push is unregistered best-effort (that call itself may 401 — harmless).
+  useEffect(() => {
+    legendsApi.onSessionExpired(async () => {
+      unregisterFromPush().catch(() => {});
+      await legendsApi.logout();
+      clearCurrentUser();
+      clearUnreadCount();
+      clearUnreadChats();
+      clearPlayerSetup();
+      setIsAuthenticated(false);
+      if (navigationRef.isReady()) navigationRef.reset({ index: 0, routes: [{ name: 'Auth' }] });
+      showToast('For your security, please sign in again.', 'info', 5000, { title: 'Signed out' });
+    });
+    return () => legendsApi.onSessionExpired(null);
   }, []);
 
   // "Open in Local Legends" on a shared scorecard page: locallegends://match/<id>.
