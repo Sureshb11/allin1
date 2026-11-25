@@ -960,6 +960,28 @@ tournament's Leaderboard tab):
 - **Cleanup:** removed about 60 lines of dead header styles and a garbled import block, and replaced the raw `#fff`.
 - **Checked in the simulator:** Marketplace → Sell. Tapping Post with every field empty shows the three errors under
   their fields, nothing is sent, and backing out leaves without a prompt.
+
+**25 Nov 2026 — Sport picker** (`screens/SportPickerScreen.js`):
+- **The honeycomb stays as it is.** On top of it:
+- **List mode, for screen readers and Reduce Motion.**
+  - The same 19 sports as a plain list: icon, name, tag or "Warming up", and a radio for the selection.
+  - It opens in the list when VoiceOver/TalkBack (new `utils/useScreenReader.js`) or Reduce Motion is on. A
+    top-bar button switches both ways, for anyone.
+  - Picking from the list moves the hidden honeycomb too, so switching back shows that sport in the centre, and
+    PLAY, the colour and the tag follow it.
+- **Reduce Motion respected in the honeycomb as well:** no ripple-in, glow breathing, START pulse, focus ring pulse
+  or idle animation. Everything just appears.
+- **The focus tick works on iOS:** it used `Vibration` on Android only, and now uses `haptic.tick()`.
+- **Bug: no way back.** Opened from Profile → Sport, the only exit was choosing a sport, because the edge swipe pans
+  the honeycomb. A labelled back arrow now shows whenever there's a screen to return to. After sign-in there's none,
+  and no arrow.
+- **Screen readers:**
+  - START reads "Play Football", or "Kho-Kho is almost match-ready" with a hint;
+  - the title reads "Choose your arena" as a header.
+- **Checked in the simulator:** You → Sport opens the honeycomb with the new buttons. List mode works, and picking
+  Football re-themes the screen and centres it back in the honeycomb. Back returns to Profile with Sport still
+  Cricket. Nothing was saved, because a sport is saved only by PLAY.
+- **Not checked:** the automatic list with VoiceOver or Reduce Motion actually turned on.
 ---
 
 ## 6. Screen by screen

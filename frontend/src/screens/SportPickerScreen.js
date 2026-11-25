@@ -12,8 +12,8 @@
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { showToast } from '../components/Toast';
 import {
-  View, Text, StyleSheet, TouchableOpacity, StatusBar,
-  Dimensions, PanResponder, Animated, Easing, Vibration, Platform, Image } from
+  View, Text, StyleSheet, TouchableOpacity, StatusBar, ScrollView,
+  Dimensions, PanResponder, Animated, Easing, Image } from
 'react-native';
 import Svg, { Path, Line, Circle, Rect, Defs, RadialGradient, LinearGradient, Stop, Text as SvgText } from 'react-native-svg';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -28,6 +28,10 @@ import { isSportLive } from '../sports';
 import { rawSportColor, sportColor } from '../sports/colors';
 import { useTheme, useThemedStyles, useArenaColors, readableOn } from '../theme/ThemeContext';
 import BrandLogo from '../components/BrandLogo';
+import useReducedMotion from '../utils/useReducedMotion';
+import useScreenReader from '../utils/useScreenReader';
+import { AppText } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const { width: SW } = Dimensions.get('window');
@@ -289,6 +293,15 @@ export default function SportPickerScreen({ navigation }) {
   const [dim, setDim] = useState({ w: SW, h: 560 });
   const [focusId, setFocusId] = useState(initial.id);
 
+  // List mode: the same choice as a plain list of sports. A screen reader can't
+  // pan a honeycomb, and with Reduce Motion the fisheye, pulses and idle
+  // animation are the motion it asked us to drop. Either one starts the screen
+  // in the list; the top-bar button switches both ways, for anyone.
+  const reduceMotion = useReducedMotion();
+  const screenReader = useScreenReader();
+  const [listPref, setListPref] = useState(null);
+  const listMode = listPref ?? (screenReader || reduceMotion);
+
   const panRef = useRef({ ...initial.pan });
   const velRef = useRef({ x: 0, y: 0 });
   const startRef = useRef({ mx: 0, my: 0, px: 0, py: 0 });
@@ -313,6 +326,7 @@ export default function SportPickerScreen({ navigation }) {
   const btnPulseAnim = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    if (reduceMotion) { glowAnim.setValue(1); btnPulseAnim.setValue(1); return undefined; }
     const breath = Animated.loop(Animated.sequence([
       Animated.timing(glowAnim, { toValue: 0.72, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
       Animated.timing(glowAnim, { toValue: 1, duration: 2600, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
@@ -326,13 +340,14 @@ export default function SportPickerScreen({ navigation }) {
     btnPulse.start();
 
     return () => { breath.stop(); btnPulse.stop(); };
-  }, [glowAnim, btnPulseAnim]);
+  }, [glowAnim, btnPulseAnim, reduceMotion]);
 
   // Idle attract: after ~7s untouched, a random disc quietly plays its logo
   // for a beat — the cluster feels inhabited (Watch-style breathing gallery).
   const lastTouchRef = useRef(Date.now());
   const [attractId, setAttractId] = useState(null);
   useEffect(() => {
+    if (reduceMotion || listMode) return undefined;
     const iv = setInterval(() => {
       if (Date.now() - lastTouchRef.current < 6500) return;
       const pool = POSITIONS.filter((p) => p.id !== focusRef.current && hasSportAnim(p.id));
@@ -343,7 +358,7 @@ export default function SportPickerScreen({ navigation }) {
       }
     }, 7000);
     return () => clearInterval(iv);
-  }, []);
+  }, [reduceMotion, listMode]);
 
   const stopInertia = () => {
     if (intRef.current) {cancelAnimationFrame(intRef.current);intRef.current = null;}
@@ -380,9 +395,10 @@ export default function SportPickerScreen({ navigation }) {
     if (best && best.id !== focusRef.current) {
       focusRef.current = best.id;
       setFocusId(best.id);
-      // light haptic "tick" as each disc ratchets into focus (Android only —
-      // iOS Vibration has no short-tick duration and would feel heavy).
-      if (Platform.OS === 'android') Vibration.vibrate(8);
+      // A light tick as each disc ratchets into focus. haptic.tick() is the
+      // cross-platform one; the old Vibration tick was Android-only because a
+      // raw iOS vibration felt heavy.
+      haptic.tick();
       readoutAnim.setValue(0);
       Animated.timing(readoutAnim, {
         toValue: 1, duration: 300, easing: Easing.out(Easing.cubic), useNativeDriver: true
@@ -476,6 +492,16 @@ export default function SportPickerScreen({ navigation }) {
     return () => pulse.stop();
   }, [pulseAnim, enterAnims, titleAnim]);
 
+  // Reduce Motion: no ripple-in and no pulsing ring — everything just appears.
+  // (Its answer can arrive after the first frame, so this settles whatever the
+  // effect above started.)
+  useEffect(() => {
+    if (!reduceMotion) return;
+    enterAnims.forEach((a) => a.setValue(1));
+    titleAnim.setValue(1);
+    pulseAnim.setValue(1);   // the ring's resting state: fully faded
+  }, [reduceMotion, enterAnims, titleAnim, pulseAnim]);
+
   // rubber-band: drift past bounds with resistance (Apple-Watch edge bounce)
   const rb = (v, lo, hi) => v < lo ? lo + (v - lo) * 0.42 : v > hi ? hi + (v - hi) * 0.42 : v;
 
@@ -521,6 +547,15 @@ export default function SportPickerScreen({ navigation }) {
     const easeInOut = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
     animateTo(target, dur, undefined, easeInOut);
   }, [animateTo]);
+
+  // Choosing from the list moves the honeycomb too (unseen), so the focus
+  // effect agrees and switching back shows the same sport in the centre.
+  const pickFromList = useCallback((id) => {
+    const cell = POSITIONS.find((c) => c.id === id);
+    if (!cell || id === focusRef.current) return;
+    stopInertia(); stopAnim();
+    commitPan(-cell.x, -cell.y);
+  }, [commitPan]);
 
   const routeSport = useCallback(async (cell) => {
     const sport = { ...cell, label: cell.name, icon: cell.mci };
@@ -611,11 +646,27 @@ export default function SportPickerScreen({ navigation }) {
       {/* ── TOP BAR ── */}
       <View style={[s.topBar, { paddingTop: insets.top + 8 }]}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
+          {/* Opened from Profile → Sport there's somewhere to go back to, and
+              there was no way there: the edge swipe pans the honeycomb, so the
+              only exit was choosing a sport. After sign-in there's nothing
+              behind it, and no arrow. */}
+          {navigation.canGoBack() &&
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={8}
+            style={[s.avatar, { marginRight: space.md }]} activeOpacity={0.8}
+            onPress={() => navigation.goBack()}>
+            <Icon name="arrow-left" size={20} color={A.ink} />
+          </TouchableOpacity>}
           {/* The brand logo adopts the currently focused sport's color or universal lime */}
           <BrandLogo scale={0.8} textColor={A.ink} badgeColor={moodInk} />
         </View>
 
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <TouchableOpacity accessibilityRole="button" hitSlop={8}
+            accessibilityLabel={listMode ? 'Show sports as a honeycomb' : 'Show sports as a list'}
+            style={[s.avatar, { marginRight: space.sm }]} activeOpacity={0.8}
+            onPress={() => { haptic.tick(); setListPref(!listMode); }}>
+            <Icon name={listMode ? 'hexagon-multiple-outline' : 'format-list-bulleted'} size={18} color={A.ink} />
+          </TouchableOpacity>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Switch theme" hitSlop={8}
             style={s.avatar}
             activeOpacity={0.8}
@@ -631,11 +682,11 @@ export default function SportPickerScreen({ navigation }) {
         opacity: titleAnim,
         transform: [
           { translateY: titleAnim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) },
-          { translateX: panOff.x * -0.05 },
-          { translateY: panOff.y * -0.05 }
+          { translateX: listMode ? 0 : panOff.x * -0.05 },
+          { translateY: listMode ? 0 : panOff.y * -0.05 }
         ],
       }]}>
-        <Text style={s.title1}>CHOOSE YOUR</Text>
+        <Text style={s.title1} accessibilityRole="header" accessibilityLabel="Choose your arena">CHOOSE YOUR</Text>
         {/* ARENA as SVG display type: true 900 weight (the app's bundled font
             is single-weight, so RN Text can't go heavy), a vertical gradient in
             the sport's colour, a soft neon halo on dark, and a speed-line
@@ -664,7 +715,32 @@ export default function SportPickerScreen({ navigation }) {
         </Animated.View>
       </Animated.View>
 
+      {/* ── LIST MODE ── */}
+      {listMode &&
+      <ScrollView style={s.grid} contentContainerStyle={s.list} accessibilityRole="radiogroup">
+        {SPORTS.map((sp) => {
+          const on = sp.id === focusId;
+          const live = isSportLive(sp.id);
+          const ink = sportColor(sp.id, isDark);
+          return (
+            <TouchableOpacity key={sp.id} activeOpacity={0.8}
+              style={[s.listRow, on && { borderColor: ink, backgroundColor: ink + '14' }]} // ui-guard: allow (sport colour tint)
+              onPress={() => pickFromList(sp.id)}   // the focus change ticks
+              accessibilityRole="radio" accessibilityState={{ checked: on }}
+              accessibilityLabel={`${sp.name}, ${live ? sp.tag : 'warming up'}`}>
+              <View style={s.listIcon}><SportIcon id={sp.id} size={26} color={on ? ink : A.ink} /></View>
+              <View style={{ flex: 1 }}>
+                <AppText variant="subhead" weight="800" color={A.ink}>{sp.name}</AppText>
+                <AppText variant="caption" color={A.textMuted}>{live ? sp.tag : 'Warming up'}</AppText>
+              </View>
+              <Icon name={on ? 'radiobox-marked' : 'radiobox-blank'} size={22} color={on ? ink : A.textMuted} />
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>}
+
       {/* ── HONEYCOMB ── */}
+      {!listMode &&
       <View style={s.grid} onLayout={onGridLayout} {...panResponder.panHandlers}>
         {/* Dynamic stage light at the centre — breathes slowly, flares when a new
             disc lands, and parallaxes at ~1/3 pan speed for depth. */}
@@ -746,7 +822,7 @@ export default function SportPickerScreen({ navigation }) {
           </Defs>
           <Rect x="0" y="0" width="100%" height="54" fill="url(#meltBot)" />
         </Svg>
-      </View>
+      </View>}
 
       {/* ── START — solid electric-blue, names the selection ── */}
       <View style={s.startDock}>
@@ -772,6 +848,9 @@ export default function SportPickerScreen({ navigation }) {
               focusLive && { backgroundColor: moodInk, shadowColor: moodInk },
               !focusLive && s.startSoon]}
             activeOpacity={focusLive ? 0.88 : 1}
+            accessibilityRole="button"
+            accessibilityLabel={focusLive ? `Play ${focus.name}` : `${focus.name} is almost match-ready`}
+            accessibilityHint={focusLive ? undefined : 'Cricket is the sport you can play now'}
             onPress={() => {
               haptic.impact();
               if (focusLive) return routeSport(focus);
@@ -841,6 +920,13 @@ const makeS = (A) => StyleSheet.create({
   title2: { fontSize: 48, fontWeight: '900', color: A.lime, letterSpacing: 2, lineHeight: 52 },
 
   grid: { flex: 1, overflow: 'hidden' },
+  list: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm },
+  listRow: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 60,
+    paddingHorizontal: space.md, paddingVertical: space.sm + 2, borderRadius: radius.lg,
+    borderWidth: 1, borderColor: 'transparent',
+  },
+  listIcon: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 
   // Solid electric-blue START — the screen's one loud element, kept tailored:
   // tighter radius, restrained glow, tracked label.
