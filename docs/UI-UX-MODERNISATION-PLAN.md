@@ -1072,6 +1072,18 @@ Video Analysis):
   module scope.
 - **Checked in the simulator:** Profile → Saved posts shows the one saved post under "Saved posts · Cricket". The
   bookmark wasn't tapped, because that would unsave a real post.
+
+**25 Nov 2026 — Scorer board** (`screens/ScorerBoardScreen.js`, Explore → Scorer board):
+- **Screen readers:** each row is one element: "Rank 2, name. 12 matches scored, 1,480 balls. Fielders named 80%,
+  shots mapped not used." It read as six loose fragments. Rows with no player profile aren't announced as buttons.
+- **Top 3** get the medal tokens, as on the other leaderboards. Avatars are `Avatar` (it used a hand-made initials
+  hex), and names wrap to two lines.
+- **Failed state** reads "Check your connection and try again", not the raw server error.
+- **Type and tokens:** all text is `AppText`. The "SCORED" label was 10pt and is now micro (11pt). Spacing and
+  corners are on tokens, and the skeleton is card-shaped with an avatar.
+- **Checked in the simulator:** Explore → Scorer board shows the failed state with Try again. The live API answers
+  404 for `/scorers/leaderboard` even signed out, so the route (commit 5e46ad7) isn't deployed yet. Rows weren't
+  seen.
 ---
 
 ## 6. Screen by screen

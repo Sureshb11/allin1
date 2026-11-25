@@ -6,25 +6,24 @@
 // run-outs, shots mapped where they switched shot capture on — as plain
 // percentages, not a score with invisible weights. See backend lib/scorerBoard.js.
 import React, { useCallback, useLayoutEffect, useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import HexAvatar from '../components/HexAvatar';
 import EmptyState from '../components/EmptyState';
-import { Skeleton } from '../components/ui';
+import { AppText, Avatar, Skeleton } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 import legendsApi from '../services/LegendsApi';
 import { getSelectedSport } from '../utils/selectedSport';
 import { useCurrentUser } from '../utils/currentUser';
 import { fmtNumber, plural } from '../utils/format';
 import { useTabBarClearance } from '../components/AutoHideTabBar';
 
-const initials = (n) => String(n || '?').split(/\s+/).map((w) => w[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
-
 export default function ScorerBoardScreen({ navigation }) {
   const DS = useTheme().colors;
   const s = useThemedStyles(makeStyles);
   const tabClear = useTabBarClearance();
+  const MEDAL = [DS.medalGold, DS.medalSilver, DS.medalBronze];
   const me = useCurrentUser();
   const sport = getSelectedSport().sport?.id || 'cricket';
   const [rows, setRows] = useState([]);
@@ -55,41 +54,52 @@ export default function ScorerBoardScreen({ navigation }) {
 
   const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
-  if (loading) return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List rows={8} /></View>;
+  if (loading) return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List rows={8} card avatar={42} /></View>;
 
   if (error && !rows.length) {
-    return <EmptyState icon="cloud-off-outline" title="Couldn’t load the scorer board" subtitle={error}
+    return <EmptyState icon="cloud-off-outline" title="Couldn’t load the scorer board" subtitle="Check your connection and try again"
       action={{ label: 'Try again', onPress: () => { setLoading(true); load().finally(() => setLoading(false)); } }} />;
   }
 
+  const pct = (v) => (v == null ? '—' : `${v}%`);
   const Stat = ({ icon, label, value }) => (
     <View style={s.stat}>
       <Icon name={icon} size={13} color={DS.textMuted} />
-      <Text style={s.statTxt}>{label} <Text style={s.statVal}>{value == null ? '—' : `${value}%`}</Text></Text>
+      <AppText variant="caption" weight="400" tone="muted">
+        {label} <AppText variant="caption" weight="800">{pct(value)}</AppText>
+      </AppText>
     </View>
   );
 
   const renderItem = ({ item }) => {
     const mine = !!me?.id && item.userId === me.id;
+    const top = item.rank <= 3;
+    // One screen-reader element per row: it read as six loose fragments.
+    const label = `Rank ${item.rank}, ${item.name}${mine ? ', you' : ''}. ${plural(item.matches, 'match', 'matches')} scored, `
+      + `${fmtNumber(item.balls)} balls. Fielders named ${item.fielderPct == null ? 'not recorded' : `${item.fielderPct}%`}, `
+      + `shots mapped ${item.shotPct == null ? 'not used' : `${item.shotPct}%`}.`;
     return (
       <TouchableOpacity activeOpacity={0.8} disabled={!item.playerId}
         onPress={() => navigation.navigate('PlayerProfile', { playerId: item.playerId })}
+        accessibilityRole={item.playerId ? 'button' : undefined} accessibilityLabel={label}
         style={[s.row, mine && s.rowMine]}>
-        <Text style={[s.rank, item.rank <= 3 && s.rankTop]}>{item.rank}</Text>
-        <HexAvatar round size={42} color={DS.surfaceHigh} uri={item.avatarUrl}>
-          {!item.avatarUrl && <Text style={s.init}>{initials(item.name)}</Text>}
-        </HexAvatar>
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text style={s.name} numberOfLines={1}>{item.name}{mine ? '  ·  You' : ''}</Text>
-          <Text style={s.meta}>{plural(item.matches, 'match', 'matches')} · {fmtNumber(item.balls)} balls</Text>
+        <View style={[s.rank, top && { backgroundColor: MEDAL[item.rank - 1] }]}>
+          <AppText variant="footnote" weight="900" tabular color={top ? DS.onLime : DS.textMuted}>{item.rank}</AppText>
+        </View>
+        <Avatar name={item.name} uri={item.avatarUrl} size={42} />
+        <View style={{ flex: 1, gap: space.xs }}>
+          <AppText variant="subhead" weight="800" numberOfLines={2}>{item.name}{mine ? '  ·  You' : ''}</AppText>
+          <AppText variant="caption" weight="400" tone="muted" tabular>
+            {plural(item.matches, 'match', 'matches')} · {fmtNumber(item.balls)} balls
+          </AppText>
           <View style={s.stats}>
             <Stat icon="hand-back-right-outline" label="Fielders named" value={item.fielderPct} />
             <Stat icon="target" label="Shots mapped" value={item.shotPct} />
           </View>
         </View>
         <View style={s.big}>
-          <Text style={s.bigNum}>{item.matches}</Text>
-          <Text style={s.bigLbl}>SCORED</Text>
+          <AppText variant="title2" weight="900" tone="accent" tabular>{item.matches}</AppText>
+          <AppText variant="micro" tone="muted" upper>Scored</AppText>
         </View>
       </TouchableOpacity>
     );
@@ -101,10 +111,12 @@ export default function ScorerBoardScreen({ navigation }) {
       data={rows}
       keyExtractor={(r) => r.userId}
       renderItem={renderItem}
-      contentContainerStyle={[s.list, { paddingBottom: tabClear + 24 }]}
+      contentContainerStyle={[s.list, { paddingBottom: tabClear + space.xxl }]}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}
       ListHeaderComponent={
-        <Text style={s.lead}>The people who keep the book. Ranked by matches scored to a finish.</Text>
+        <AppText variant="callout" weight="400" tone="muted" style={{ marginBottom: space.xs + 2 }}>
+          The people who keep the book. Ranked by matches scored to a finish.
+        </AppText>
       }
       ListEmptyComponent={
         <EmptyState icon="clipboard-text-outline" title="No scored matches yet"
@@ -112,11 +124,11 @@ export default function ScorerBoardScreen({ navigation }) {
       }
       ListFooterComponent={rows.length ? (
         <View style={s.note}>
-          <Text style={s.noteTxt}>
-            <Text style={s.noteB}>Fielders named</Text> — of the catches, stumpings and run-outs, how many say who took them.{'\n'}
-            <Text style={s.noteB}>Shots mapped</Text> — of the balls in matches with shot capture on, how many record the shot. A dash means they haven’t used it.{'\n'}
+          <AppText variant="caption" weight="400" tone="muted">
+            <AppText variant="caption" weight="800">Fielders named</AppText> — of the catches, stumpings and run-outs, how many say who took them.{'\n'}
+            <AppText variant="caption" weight="800">Shots mapped</AppText> — of the balls in matches with shot capture on, how many record the shot. A dash means they haven’t used it.{'\n'}
             A match handed over mid-way counts for whoever finished it.
-          </Text>
+          </AppText>
         </View>
       ) : null}
     />
@@ -124,23 +136,15 @@ export default function ScorerBoardScreen({ navigation }) {
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  list: { padding: 16, gap: 10 },
-  lead: { color: DS.textMuted, fontSize: 14, marginBottom: 6 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.border },
+  list: { padding: space.lg, gap: space.sm + 2, flexGrow: 1 },
+  row: {
+    flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg,
+    backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.border,
+  },
   rowMine: { borderColor: DS.lime },
-  rank: { width: 22, textAlign: 'center', fontSize: 16, fontWeight: '900', color: DS.textMuted },
-  rankTop: { color: DS.lime },
-  init: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
-  name: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
-  meta: { fontSize: 12, color: DS.textMuted },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  stat: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  statTxt: { fontSize: 12, color: DS.textMuted },
-  statVal: { fontWeight: '800', color: DS.textPrimary },
+  rank: { width: 28, height: 28, borderRadius: radius.sm, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm + 2 },
+  stat: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
   big: { alignItems: 'center', minWidth: 52 },
-  bigNum: { fontSize: 24, fontWeight: '900', color: DS.lime },
-  bigLbl: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: DS.textMuted },
-  note: { marginTop: 10, padding: 12, borderRadius: 12, backgroundColor: DS.surfaceHigh },
-  noteTxt: { fontSize: 12, lineHeight: 18, color: DS.textMuted },
-  noteB: { fontWeight: '800', color: DS.textPrimary },
+  note: { marginTop: space.sm + 2, padding: space.md, borderRadius: radius.md, backgroundColor: DS.surfaceHigh },
 });
