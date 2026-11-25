@@ -1383,6 +1383,37 @@ Video Analysis):
   account's primary sport on production.
 ---
 
+## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
+
+`npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.
+
+| Measure | Now | Target |
+|---|---|---|
+| Raw inputs without keyboard handling | **0** | 0 ✓ |
+| Icon-only buttons without a label | **0** | 0 ✓ |
+| WCAG AA contrast pairs (3 themes) | **all pass** | all ✓ |
+| Lint errors | **0** (4,910 style warnings) | 0 ✓ |
+| Text below 11pt | 9 (SignUp 5 — dead, Ball Lab 3 — exempt, **Statistics 1**) | 0 |
+| Hard-coded colours in screens | 86 (GoLive 14 + Ball Lab 9 exempt; **TossLineup 15**, TournamentDetail 9, Scorecard 8) | ≤ 20 |
+| Spinners in screens | 12 (TeamProfile 4, Profile 2; several are in-button / upload spinners, which is fine) | lists use skeletons |
+| Distinct font sizes / corner radii | 37 / 37 | ≤ 12 / ≤ 8 |
+| Screens with an EmptyState / pull-to-refresh | 41 / 27 of 79 | every list screen |
+
+**Dead screens found:**
+- `SignUpScreen` and `MobileVerificationScreen` (auth stack). Nothing opens SignUp, because phone + OTP login on
+  LoginScreen creates accounts itself, and MobileVerification is reached only from SignUp. Both are unreachable.
+  SignUp also accounts for 5 of the 9 sub-11pt texts.
+- `ClubProfile` is unreachable too, skipped by decision (see above).
+
+**Largest screens the pass hasn't reached:**
+- Scorecard (3,131 lines; most of the stray font sizes and radii);
+- the live-scoring sheets in `screens/scoring/` (ScoringScreen keeps its signature look);
+- TossLineup (the most raw colours);
+- Quiz, Video Analysis and Pavilion.
+
+**Blocked outside the app:** the backend deploy. Bookings, payments, badges (`/badges/mine`), the scorer board, team
+profiles (D-Vigo-S XI fails on production) and the duplicate "Match finished" fix all wait on it.
+
 ## 6. Screen by screen
 
 Effort: **S** a day or less · **M** 2–3 days · **L** a week. Priority: **P1** most-used or most broken · **P2** next ·
