@@ -1466,6 +1466,20 @@ unchanged):
   says "selected"; and `scoring/styles.js` still holds 17 distinct font sizes.
 - **Not checked in the simulator:** scoring needs a live match, and the test device is signed out.
 
+**25 Nov 2026 — Daily quiz** (`screens/QuizScreen.js`):
+- **It promised rewards that don't exist:** "Top 10 — 100 points, Top 50 — 50, everyone 10". The server
+  (`routes/quizzes.js`) gives 10 points per correct answer and your rank among today's players, so the card is now
+  "Scoring: 10 points for each correct answer, and your rank among everyone who played today."
+- **Bug: double submit.** The timer reaching 0:00 and a Submit tap could both submit, which saves two results.
+  A ref now lets only one through (it re-arms if the submit fails), and Submit shows a spinner while it saves.
+- **A failed load read "No quiz today".** It's now "Couldn't load today's quiz" with Try again, while "No quiz
+  today" says when to come back.
+- **Difficulty colours:** Easy, Medium and Hard used fixed hex picked for the dark theme. They're now `success`,
+  `warn` and `dangerTxt`.
+- **Screen readers:** the answers are radios ("B: Sachin Tendulkar", checked); the progress reads "Question 3 of 10,
+  2:14 left"; Previous, Next and Start are buttons, with disabled and busy states.
+- **Not checked in the simulator:** the test device is signed out.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.
