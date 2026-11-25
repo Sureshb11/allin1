@@ -40,6 +40,7 @@ import { showToast } from '../components/Toast';
 import KeyboardSafe from '../components/KeyboardSafe';
 import { fmtPrice, fmtTime } from '../utils/format';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import EmptyState from '../components/EmptyState';
 // Module scope, not inside the skeleton's render body. Declared there it was a
 // new component type every render, so React remounted every bar instead of
 // updating it — which restarts the shimmer, so the one continuous sweep this
@@ -920,6 +921,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
   const [grounds, setGrounds] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [query, setQuery] = useState('');
   // When the Pavilion drives this pane, each ground type is a PAGE in its pager:
   // the prop is the source of truth, the local chip row is hidden, and the local
@@ -1050,6 +1052,9 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
     // library in it — so there is no honest coordinate to send. The API keeps
     // its distance sort for when there is one.
     const res = await LegendsApi.getGrounds(params);
+    // A failed load read "No grounds yet — add the first one". Grounds already
+    // on screen stay when a refresh fails.
+    setLoadFailed(!res.success);
     if (res.success) {
       setGrounds(res.data.grounds);
       setMeta({ typeCounts: res.data.typeCounts, total: res.data.total });
@@ -1230,15 +1235,10 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
           )}
           contentContainerStyle={{padding: 16}}
           ListEmptyComponent={
-            <View style={styles.emptyBox}>
-              <View style={styles.emptyIconWrap}><Icon name="check-all" size={32} color={DS.lime} /></View>
-              <Text style={styles.emptyText}>{adminScope === 'all' ? 'No grounds yet' : 'All caught up'}</Text>
-              <Text style={styles.emptySubText}>
-                {adminScope === 'all'
-                  ? 'Nobody has added a ground. They appear here as soon as someone does.'
-                  : 'Every ground has been reviewed. Switch to All grounds to change bookings on one.'}
-              </Text>
-            </View>
+            <EmptyState icon="check-all" title={adminScope === 'all' ? 'No grounds yet' : 'All caught up'}
+              subtitle={adminScope === 'all'
+                ? 'Nobody has added a ground. They appear here as soon as someone does.'
+                : 'Every ground has been reviewed. Switch to All grounds to change bookings on one.'} />
           }
         />
         <AdminReviewModal
@@ -1341,25 +1341,13 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
                 // because there is nothing in it — they have nothing to adjust,
                 // and the sentence blames them for it. The second case is real:
                 // a fresh install, or a database with no grounds in it yet.
-                <View style={styles.emptyState}>
-                  <View style={styles.emptyBox}>
-                    <View style={styles.emptyIconWrap}><Icon name="stadium" size={32} color={DS.lime} /></View>
-                    {query.trim() || type !== 'All' ? (
-                      <>
-                        <Text style={styles.emptyText}>No grounds found</Text>
-                        <Text style={styles.emptySubText}>Try adjusting your filters or search query.</Text>
-                      </>
-                    ) : (
-                      <>
-                        <Text style={styles.emptyText}>No grounds yet</Text>
-                        <Text style={styles.emptySubText}>
-                          {user ? 'Add the first one — tap the + button below.'
-                                : 'Sign in to add the first one.'}
-                        </Text>
-                      </>
-                    )}
-                  </View>
-                </View>
+                loadFailed
+                  ? <EmptyState icon="cloud-off-outline" title="Couldn't load grounds" subtitle="Check your connection and try again."
+                      action={{ label: 'Try again', icon: 'refresh', onPress: () => fetchGrounds() }} />
+                  : query.trim() || type !== 'All'
+                    ? <EmptyState icon="stadium" title="No grounds found" subtitle="Try adjusting your filters or search query." />
+                    : <EmptyState icon="stadium" title="No grounds yet"
+                        subtitle={user ? 'Add the first one — tap the + button below.' : 'Sign in to add the first one.'} />
               }
             />
           </Reanimated.View>

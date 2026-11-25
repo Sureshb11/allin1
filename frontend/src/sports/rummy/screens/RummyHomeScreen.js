@@ -5,7 +5,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, TextInput,
-  KeyboardAvoidingView, Platform,
+  KeyboardAvoidingView, Platform, RefreshControl,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { showToast } from '../../../components/Toast';
@@ -38,13 +38,15 @@ export default function RummyHomeScreen({ navigation }) {
   // A failed load read as "No games yet". Games already on screen stay.
   const loadGames = useCallback(() => {
     setLoading(true);
-    legendsApi.getRummyGames().then((res) => {
+    return legendsApi.getRummyGames().then((res) => {
       setFailed(!res?.success);
       if (res?.success) setGames(res.data || []);
       setLoading(false);
     });
   }, []);
   useFocusEffect(useCallback(() => { loadGames(); loadRoster(); }, [loadGames, loadRoster]));
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => { setRefreshing(true); loadRoster(); await loadGames(); setRefreshing(false); };
 
   const addPlayer = async () => {
     const name = newPlayer.trim();
@@ -90,6 +92,7 @@ export default function RummyHomeScreen({ navigation }) {
       {/* The "add a player" field sits mid-page; the keyboard used to cover it. */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={A.lime} colors={[A.lime]} />}
         keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}>
         <View style={{ marginBottom: 16 }}>
           <SportSwitcher navigation={navigation} current={{ id: 'rummy', name: 'Rummy', icon: 'cards-playing-outline' }} />

@@ -4,7 +4,7 @@
 // profile has no sport for what you're looking for.
 import { useState, useCallback, useLayoutEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Alert } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView, StatusBar, Alert, RefreshControl } from 'react-native';
 import legendsApi from '../services/LegendsApi';
 import { setSelectedSport } from '../utils/selectedSport';
 import { sportMeta } from '../sports';
@@ -24,6 +24,7 @@ export default function MySportsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [switching, setSwitching] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   // This screen draws its own <ScreenHeader/>.
   useLayoutEffect(() => { navigation.setOptions({ headerShown: false }); }, [navigation]);
@@ -37,6 +38,7 @@ export default function MySportsScreen({ navigation }) {
     setLoading(false);
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  const onRefresh = async () => { setRefreshing(true); await load(); setRefreshing(false); };
 
   // The picker lives on the root stack, beside MainApp.
   const openPicker = () => (navigation.getParent('RootStack') || navigation).navigate('SportPicker');
@@ -71,7 +73,8 @@ export default function MySportsScreen({ navigation }) {
         action={{ label: 'Choose a sport', onPress: openPicker }} />;
     }
     return (
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.body}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}>
         <AppText variant="footnote" weight="400" tone="muted">Sports you follow · tap one to make it your active sport</AppText>
         {sports.map((us) => {
           const m = sportMeta(us.sport);

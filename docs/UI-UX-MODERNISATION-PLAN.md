@@ -1538,6 +1538,22 @@ unchanged):
   - the camera UI and Ball Lab (23) are now reported on their own line;
   - `ui:guard` errors 44 → 0, lint shows 0 errors, and both bundles build.
 
+**25 Nov 2026 — List states sweep** (Grounds, Scout, Team stat leaderboard, My sports, Rummy home):
+- **Scoped to real lists.** Most screens without `EmptyState` or pull-to-refresh are forms (edit screens, Start match,
+  Payout setup, Rummy new game) or live screens (scoring, chat, Go Live), which need neither. The real data lists
+  with a gap were these five.
+- **Bug: three lists showed a failed load as empty.**
+  - Grounds said "No grounds yet — add the first one";
+  - Scout said "No listings yet — post the first one";
+  - the team stat board said "Nobody on this board yet".
+  - Each now shows `cloud-off-outline` with Try again, and rows already on screen stay.
+- **Empty states:** Grounds' (browse and admin) are now `EmptyState`, keeping their wording. Scout's rich empty
+  state (hidden listings, post a listing) stays as it is.
+- **Pull-to-refresh** was added to the team stat leaderboard, My sports and Rummy home.
+- **Audit:** screens with an EmptyState 42 → 44, and with pull-to-refresh 27 → 30. The rest of the 77 aren't lists.
+- **Checked:** lint shows 0 errors, the guard is clean, and both bundles build. **Not checked by eye:** these are
+  signed-in screens.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

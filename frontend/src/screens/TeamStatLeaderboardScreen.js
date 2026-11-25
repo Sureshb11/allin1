@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, Pressable, Image } from 'react-native';
+import { View, Text, TouchableOpacity, ScrollView, StyleSheet, Modal, Pressable, Image, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import ViewShot from 'react-native-view-shot';
@@ -38,6 +38,9 @@ export default function TeamStatLeaderboardScreen() {
   const cols = (board?.cols || []).filter(([, attr]) => attr !== board?.key);
 
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [reload, setReload] = useState(0);
   const [data, setData] = useState([]);
   const [options, setOptions] = useState({ years: [], matchTypes: [], oppositions: [] });
   const [filters, setFilters] = useState({});
@@ -79,15 +82,20 @@ export default function TeamStatLeaderboardScreen() {
 
   // Fetch stats whenever filters change
   useEffect(() => {
-    setLoading(true);
+    if (!refreshing) setLoading(true);
     const req = isTournament
       ? legendsApi.getTournamentStats(tournamentId)
       : legendsApi.getTeamStats(teamId, filters);
     req.then((r) => {
+      // A failed load read "Nobody on this board yet". Rows on screen stay.
+      setFailed(!r.success);
       if (r.success) setData(r.data.leaderboards?.[boardKey] || []);
       setLoading(false);
+      setRefreshing(false);
     });
-  }, [teamId, tournamentId, isTournament, filters, boardKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [teamId, tournamentId, isTournament, filters, boardKey, reload]);
+  const onRefresh = () => { setRefreshing(true); setReload((n) => n + 1); };
 
   // ── Podium ─────────────────────────────────────────────────────────────────
   // It REPLACES rows 1-3 rather than sitting above them, which is what makes it
@@ -192,6 +200,9 @@ export default function TeamStatLeaderboardScreen() {
 
       {loading ? (
         <Skeleton.List rows={8} avatar={28} />
+      ) : failed && data.length === 0 ? (
+        <EmptyState icon="cloud-off-outline" title="Couldn't load this board" subtitle="Check your connection and try again."
+          action={{ label: 'Try again', icon: 'refresh', onPress: () => setReload((n) => n + 1) }} />
       ) : data.length === 0 ? (
         <EmptyState icon="podium" title={active ? 'Nobody on this board for these filters' : 'Nobody on this board yet'}
           subtitle={active ? 'Try a different year, format or opposition.' : 'It fills in as scored matches are played.'}
@@ -201,7 +212,8 @@ export default function TeamStatLeaderboardScreen() {
         // reserving its height just parks a blank band under the last row. Same
         // mistake as the drawer footers earlier — padding kept for a thing that
         // is no longer there.
-        <ScrollView style={s.tableWrap} contentContainerStyle={{ paddingBottom: 24 }}>
+        <ScrollView style={s.tableWrap} contentContainerStyle={{ paddingBottom: 24 }}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}>
           <ViewShot ref={shotRef} options={{ format: 'jpg', quality: 0.9 }}>
           {showPodium && (
             <View style={s.podium}>

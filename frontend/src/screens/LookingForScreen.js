@@ -88,6 +88,7 @@ function MagneticFAB({ onPress, DS }) {
 }
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import EmptyState from '../components/EmptyState';
 
 const DynamicIsland = React.forwardRef((props, ref) => {
   const [msg, setMsg] = useState('');
@@ -512,6 +513,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
   // Guards a page request against the filter changing underneath it — a slow
   // page for "player" must not append into a board now showing "ground".
   const reqIdRef = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async (typeArg, queryArg) => {
     const rid = ++reqIdRef.current;
@@ -523,6 +525,8 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
     });
     if (rid === reqIdRef.current) {
       setIsFetching(false);
+      // A failed load read "No listings yet — post the first one".
+      setLoadFailed(!res.success);
       if (res.success) {
         setPosts(res.data);
         setCounts(res.counts);
@@ -1137,6 +1141,8 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
           ListEmptyComponent={
             // Placeholder rows while a new filter loads, as the first load has.
             isFetching ? <Skeleton.List rows={6} /> :
+            loadFailed ? <EmptyState icon="cloud-off-outline" title="Couldn't load listings" subtitle="Check your connection and try again."
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => load(activeTypeRef.current, queryRef.current) }} /> :
             <View style={styles.empty}>
               <View style={styles.emptyBox}>
                 <View style={styles.emptyIconWrap}>
