@@ -1,5 +1,10 @@
 import React, { useEffect } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, StatusBar } from 'react-native';
+import { View, StyleSheet, StatusBar } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, Steps } from '../components/ui';
+import { space, type } from '../theme/tokens';
+import useReducedMotion from '../utils/useReducedMotion';
+import { HS_STEPS } from './historicalStats/StepLayout';
 import Animated, { 
   useSharedValue, 
   useAnimatedProps, 
@@ -12,30 +17,38 @@ import Animated, {
 import Svg, { Path, Circle } from 'react-native-svg';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
-import GradientButton from '../components/GradientButton';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
-export default function HistoricalStatsSuccessScreen({ navigation }) {
+export default function HistoricalStatsSuccessScreen({ navigation, route }) {
   const { colors: DS, isDark } = useTheme();
   const s = useThemedStyles(makeStyles);
+  const insets = useSafeAreaInsets();
+  const reduceMotion = useReducedMotion();
+  const sport = route.params?.sport;
 
   const checkProgress = useSharedValue(0);
   const circleProgress = useSharedValue(0);
   const scaleAnim = useSharedValue(0.5);
 
   useEffect(() => {
+    // Under Reduce Motion the tick is simply there (the haptic still plays).
+    if (reduceMotion) {
+      scaleAnim.value = 1; circleProgress.value = 1; checkProgress.value = 1;
+      haptic.success();
+      return undefined;
+    }
     // Sequence the success animations
     scaleAnim.value = withSpring(1, { damping: 12, stiffness: 90 });
     circleProgress.value = withTiming(1, { duration: 600, easing: Easing.out(Easing.cubic) });
     
-    setTimeout(() => {
+    const t = setTimeout(() => {
       checkProgress.value = withTiming(1, { duration: 500, easing: Easing.out(Easing.cubic) });
       haptic.success();
     }, 400);
-
-  }, [scaleAnim, circleProgress, checkProgress]);
+    return () => clearTimeout(t);
+  }, [scaleAnim, circleProgress, checkProgress, reduceMotion]);
 
   const circleProps = useAnimatedProps(() => {
     const circumference = 2 * Math.PI * 46; // r=46
@@ -54,8 +67,9 @@ export default function HistoricalStatsSuccessScreen({ navigation }) {
   });
 
   return (
-    <SafeAreaView style={s.screen}>
+    <View style={[s.screen, { paddingTop: insets.top + space.lg, paddingBottom: insets.bottom }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
+      <Steps steps={HS_STEPS} current={2} style={{ marginHorizontal: space.xl }} />
       
       <View style={s.body}>
         <Animated.View style={[s.iconContainer, { transform: [{ scale: scaleAnim }] }]}>
@@ -87,35 +101,25 @@ export default function HistoricalStatsSuccessScreen({ navigation }) {
           </Svg>
         </Animated.View>
 
-        <Animated.Text entering={FadeInDown.duration(500).delay(600)} style={s.h1}>
-          Stats Submitted!
+        <Animated.Text entering={reduceMotion ? undefined : FadeInDown.duration(500).delay(600)} style={s.h1} accessibilityRole="header">
+          Stats submitted
         </Animated.Text>
         
-        <Animated.Text entering={FadeInDown.duration(500).delay(700)} style={s.sub}>
-          Your historical stats have been securely saved and submitted for verification. They will appear on your profile once approved.
+        <Animated.Text entering={reduceMotion ? undefined : FadeInDown.duration(500).delay(700)} style={s.sub}>
+          An admin checks your screenshots, then your past stats appear on your profile. Profile shows where it's up to.
         </Animated.Text>
       </View>
 
-      <Animated.View entering={FadeIn.duration(600).delay(900)} style={s.footer}>
-        <GradientButton
-          label="Continue to App"
-          icon="arrow-right"
-          iconRight
+      <Animated.View entering={reduceMotion ? undefined : FadeIn.duration(600).delay(900)} style={s.footer}>
+        {/* Reset, so you can't swipe back onto this screen. The sport rides
+            along: it was dropped, and MainApp fell back to its default. */}
+        <Button label="Continue" icon="arrow-right" iconRight size="lg" fullWidth
           onPress={() => {
             haptic.impact();
-            // Reset navigation stack to MainApp so they can't swipe back to the success screen
-            navigation.reset({
-              index: 0,
-              routes: [{ name: 'MainApp' }],
-            });
-          }}
-          height={56}
-          style={s.primaryBtn}
-          textStyle={{ fontSize: 16 }}
-          colors={[DS.lime, DS.lime]}
-        />
+            navigation.reset({ index: 0, routes: [{ name: 'MainApp', params: sport ? { sport } : undefined }] });
+          }} />
       </Animated.View>
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -134,9 +138,9 @@ const makeStyles = (DS) => StyleSheet.create({
     elevation: 10,
   },
 
-  h1: { fontSize: 32, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.5, textAlign: 'center' },
-  sub: { fontSize: 16, fontWeight: '600', color: DS.textMuted, marginTop: 16, lineHeight: 24, textAlign: 'center' },
+  // Animated.Text can't be AppText, so these take the type roles directly.
+  h1: { ...type.title1, color: DS.textPrimary, textAlign: 'center' },
+  sub: { ...type.body, color: DS.textMuted, marginTop: space.lg, textAlign: 'center' },
 
-  footer: { paddingHorizontal: 24, paddingBottom: 32 },
-  primaryBtn: { borderRadius: 16 },
+  footer: { paddingHorizontal: space.xl, paddingBottom: space.xl },
 });

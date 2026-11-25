@@ -1,18 +1,23 @@
+// Upload up to three screenshots of past stats; they go to an admin to check.
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, SafeAreaView, TouchableOpacity, StatusBar, Image, ScrollView } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, Image, ScrollView } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
-import GradientButton from '../components/GradientButton';
 import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { ActivityIndicator } from 'react-native';
-import SegmentedControl from '../components/SegmentedControl';
+import { AppText, Button, Tabs } from '../components/ui';
+import { radius, space } from '../theme/tokens';
+import StepLayout from './historicalStats/StepLayout';
+
+const BALL_TYPES = [
+  { key: 'overall', label: 'Overall' }, { key: 'leather', label: 'Leather' },
+  { key: 'tennis', label: 'Tennis' }, { key: 'indoor', label: 'Box' },
+];
 
 export default function HistoricalStatsUploadScreen({ navigation, route }) {
-  const { colors: DS, isDark } = useTheme();
+  const { colors: DS } = useTheme();
   const s = useThemedStyles(makeStyles);
   const sport = route.params?.sport;
   
@@ -53,7 +58,7 @@ export default function HistoricalStatsUploadScreen({ navigation, route }) {
     try {
       const profileRes = await legendsApi.getUserProfile(sport?.id);
       if (!profileRes.success || !profileRes.player?.id) {
-        showToast('Could not find your player profile.', 'error');
+        showToast('Couldn’t find your player profile.', 'error');
         setSubmitting(false);
         return;
       }
@@ -65,179 +70,106 @@ export default function HistoricalStatsUploadScreen({ navigation, route }) {
       });
       
       if (res.success) {
-        navigation.navigate('HistoricalStatsSuccess');
+        navigation.navigate('HistoricalStatsSuccess', { sport });
       } else {
         showToast(res.error || 'Failed to submit stats.', 'error');
       }
     } catch (e) {
-      showToast('An error occurred while uploading.', 'error');
+      showToast('The upload didn’t go through. Please try again.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const ready = imageUris.length > 0 && confirmed;
   return (
-    <SafeAreaView style={s.screen}>
-      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
-      
-      <View style={s.topBar}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" onPress={() => navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-          <Icon name="chevron-left" size={26} color={DS.textPrimary} />
+    <StepLayout step={1} title="Upload scorecards"
+      subtitle="Up to 3 screenshots of your batting, bowling or fielding stats. An admin checks them before they show on your profile."
+      footer={
+        <>
+          {/* Why Submit is disabled, instead of a button that just greys out. */}
+          {!ready && !submitting && (
+            <AppText variant="caption" tone="muted" align="center" style={{ marginBottom: space.sm }}>
+              {imageUris.length === 0 ? 'Add at least one screenshot.' : 'Tick the confirmation above to submit.'}
+            </AppText>
+          )}
+          <Button label={submitting ? 'Uploading…' : 'Submit for review'} icon="cloud-upload-outline" size="lg" fullWidth
+            loading={submitting} disabled={!ready} onPress={handleExtract} />
+        </>
+      }>
+      {imageUris.length === 0 ? (
+        <TouchableOpacity style={s.dropzone} activeOpacity={0.8} onPress={pickImage}
+          accessibilityRole="button" accessibilityLabel="Select screenshots, up to 3">
+          <Icon name="image-multiple-outline" size={40} color={DS.lime} />
+          <AppText variant="subhead" weight="800" style={{ marginTop: space.lg }}>Tap to select screenshots</AppText>
+          <AppText variant="footnote" tone="muted" style={{ marginTop: space.xs + 2 }}>Up to 3 images (JPG or PNG)</AppText>
         </TouchableOpacity>
-      </View>
-
-      <View style={s.body}>
-        <Text style={s.h1}>Upload Scorecards</Text>
-        <Text style={s.sub}>Upload up to 3 screenshots for batting, bowling, or fielding stats.</Text>
-
-        {imageUris.length === 0 ? (
-          <TouchableOpacity 
-            style={s.dropzone} 
-            activeOpacity={0.8} 
-            onPress={pickImage}
-          >
-            <View style={s.dropzoneInner}>
-              <Icon name="image-multiple-outline" size={40} color={DS.lime} />
-              <Text style={s.dropzoneText}>Tap to select screenshots</Text>
-              <Text style={s.dropzoneSub}>Select up to 3 images (JPG, PNG)</Text>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.previewScroll}>
+          {imageUris.map((img, index) => (
+            <View key={img.uri || index} style={s.previewWrapper}>
+              <Image source={{ uri: img.uri }} style={s.previewImage} resizeMode="cover"
+                accessible accessibilityLabel={`Screenshot ${index + 1}`} />
+              <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Remove screenshot ${index + 1}`} hitSlop={8}
+                style={s.removeBtn} onPress={() => removeImage(index)}>
+                <Icon name="close" size={16} color={DS.white} />
+              </TouchableOpacity>
             </View>
-          </TouchableOpacity>
-        ) : (
-          <View style={s.previewContainer}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.previewScroll}>
-              {imageUris.map((img, index) => (
-                <View key={index} style={s.previewWrapper}>
-                  <Image source={{ uri: img.uri }} style={s.previewImage} resizeMode="cover" />
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={s.removeBtn} onPress={() => removeImage(index)}>
-                    <Icon name="close" size={16} color="#fff" />
-                  </TouchableOpacity>
-                </View>
-              ))}
-              
-              {imageUris.length < 3 && (
-                <TouchableOpacity style={s.addMoreBtn} onPress={pickImage} activeOpacity={0.8}>
-                  <Icon name="plus" size={32} color={DS.lime} />
-                  <Text style={s.addMoreText}>Add</Text>
-                </TouchableOpacity>
-              )}
-            </ScrollView>
-          </View>
-        )}
-
-        {imageUris.length > 0 && (
-          <View style={{ marginTop: 24 }}>
-            <Text style={{ color: DS.textMuted, fontSize: 13, fontWeight: '600', marginBottom: 12, textTransform: 'uppercase', letterSpacing: 0.5 }}>
-              These stats are for:
-            </Text>
-            <SegmentedControl
-              options={[
-                { id: 'overall', label: 'OVERALL' },
-                { id: 'leather', label: 'LEATHER' },
-                { id: 'tennis', label: 'TENNIS' },
-                { id: 'indoor', label: 'BOX CRICKET' },
-              ]}
-              value={ballType}
-              onChange={setBallType}
-              style={{ marginBottom: 24, height: 42 }}
-            />
-            <TouchableOpacity 
-              style={s.confirmBox} 
-              activeOpacity={0.9} 
-              onPress={() => {
-                haptic.tick();
-                setConfirmed(!confirmed);
-              }}
-            >
-              <View style={[s.checkbox, confirmed && s.checkboxActive]}>
-                {confirmed && <Icon name="check" size={16} color="#fff" />}
-              </View>
-              <Text style={s.confirmText}>
-                I confirm these are my stats and I have the right to upload them.
-              </Text>
+          ))}
+          {imageUris.length < 3 && (
+            <TouchableOpacity style={s.addMoreBtn} onPress={pickImage} activeOpacity={0.8}
+              accessibilityRole="button" accessibilityLabel="Add another screenshot">
+              <Icon name="plus" size={32} color={DS.lime} />
+              <AppText variant="callout" weight="800" tone="accent" style={{ marginTop: space.sm }}>Add</AppText>
             </TouchableOpacity>
-          </View>
-        )}
-      </View>
+          )}
+        </ScrollView>
+      )}
 
-      <View style={s.footer}>
-        {submitting ? (
-          <View style={s.uploadingState}>
-            <ActivityIndicator size="large" color={DS.lime} />
-            <Text style={s.uploadingText}>Uploading proof to Admin...</Text>
-          </View>
-        ) : (
-          <GradientButton
-            label="Submit Proof"
-            icon="cloud-upload"
-            iconRight
-            onPress={handleExtract}
-            disabled={imageUris.length === 0 || !confirmed}
-            height={56}
-            style={s.primaryBtn}
-            textStyle={{ fontSize: 16 }}
-            colors={[DS.lime, DS.lime]}
-          />
-        )}
-      </View>
-    </SafeAreaView>
+      {imageUris.length > 0 && (
+        <View style={{ marginTop: space.xl, gap: space.md }}>
+          <AppText variant="micro" tone="muted" upper accessibilityRole="header">These stats are for</AppText>
+          <Tabs variant="segmented" items={BALL_TYPES} value={ballType} onChange={setBallType} />
+          <TouchableOpacity style={s.confirmBox} activeOpacity={0.9}
+            onPress={() => { haptic.tick(); setConfirmed(!confirmed); }}
+            accessibilityRole="checkbox" accessibilityState={{ checked: confirmed }}
+            accessibilityLabel="I confirm these are my stats and I have the right to upload them">
+            <View style={[s.checkbox, confirmed && s.checkboxActive]}>
+              {confirmed && <Icon name="check" size={16} color={DS.onLime} />}
+            </View>
+            <AppText variant="callout" weight="400" tone="secondary" style={{ flex: 1 }}>
+              I confirm these are my stats and I have the right to upload them.
+            </AppText>
+          </TouchableOpacity>
+        </View>
+      )}
+    </StepLayout>
   );
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  screen: { flex: 1, backgroundColor: DS.bg },
-  topBar: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 18, paddingTop: 12, paddingBottom: 12,
-  },
-  body: { flex: 1, paddingHorizontal: 24, paddingTop: 10 },
-  h1: { fontSize: 32, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.6 },
-  sub: { fontSize: 15, fontWeight: '600', color: DS.textMuted, marginTop: 12, lineHeight: 22, marginBottom: 32 },
-  
   dropzone: {
-    height: 220, borderRadius: 24, borderWidth: 2, borderColor: DS.surfaceHighest || '#2a2f42',
-    borderStyle: 'dashed', backgroundColor: DS.surfaceHigh,
-    alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
+    height: 220, borderRadius: radius.xxl, borderWidth: 2, borderColor: DS.border, borderStyle: 'dashed',
+    backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center', padding: space.xl,
   },
-  dropzoneInner: { alignItems: 'center', padding: 20 },
-  dropzoneText: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginTop: 16 },
-  dropzoneSub: { fontSize: 13, fontWeight: '600', color: DS.textMuted, marginTop: 6 },
-  
-  previewContainer: { height: 260 },
-  previewScroll: { gap: 16, paddingRight: 24 },
-  previewWrapper: {
-    width: 180, height: 240, borderRadius: 20, overflow: 'hidden',
-    borderWidth: 2, borderColor: DS.lime,
-  },
+  previewScroll: { gap: space.lg, paddingRight: space.xl },
+  previewWrapper: { width: 180, height: 240, borderRadius: radius.xl, overflow: 'hidden', borderWidth: 2, borderColor: DS.lime },
   previewImage: { width: '100%', height: '100%' },
   removeBtn: {
-    position: 'absolute', top: 12, right: 12, width: 32, height: 32, borderRadius: 16,
-    backgroundColor: 'rgba(0,0,0,0.6)', alignItems: 'center', justifyContent: 'center',
+    position: 'absolute', top: space.md, right: space.md, width: 32, height: 32, borderRadius: radius.full,
+    backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center',
   },
   addMoreBtn: {
-    width: 120, height: 240, borderRadius: 20, borderWidth: 2, borderColor: DS.surfaceHighest || '#2a2f42',
-    borderStyle: 'dashed', backgroundColor: DS.surfaceHigh,
-    alignItems: 'center', justifyContent: 'center',
+    width: 120, height: 240, borderRadius: radius.xl, borderWidth: 2, borderColor: DS.border, borderStyle: 'dashed',
+    backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center',
   },
-  addMoreText: { fontSize: 14, fontWeight: '800', color: DS.lime, marginTop: 8 },
-  
   checkbox: {
-    width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: DS.surfaceHighest,
+    width: 24, height: 24, borderRadius: radius.xs + 2, borderWidth: 2, borderColor: DS.border,
     alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surface,
   },
   checkboxActive: { backgroundColor: DS.lime, borderColor: DS.lime },
   confirmBox: {
-    flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 24,
-    backgroundColor: DS.surfaceHigh, padding: 16, borderRadius: 16,
-    borderWidth: 1, borderColor: DS.surfaceHighest || '#2a2f42'
+    flexDirection: 'row', alignItems: 'center', gap: space.lg, backgroundColor: DS.surface, padding: space.lg,
+    borderRadius: radius.lg, borderWidth: 1, borderColor: DS.border,
   },
-  confirmText: { flex: 1, fontSize: 14, fontWeight: '600', color: DS.textSecondary, lineHeight: 20 },
-  
-  footer: { paddingHorizontal: 24, paddingBottom: 40, paddingTop: 16 },
-  primaryBtn: { borderRadius: 16 },
-  uploadingState: {
-    alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12
-  },
-  uploadingText: {
-    fontSize: 16, fontWeight: '800', color: DS.lime
-  }
 });

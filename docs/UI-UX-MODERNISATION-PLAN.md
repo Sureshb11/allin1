@@ -1295,6 +1295,37 @@ Video Analysis):
 - **Type:** all text is `AppText` (the 12.5pt and 13.5pt sizes are gone), with spacing on tokens.
 - **Not checked in the simulator:** it opens only for non-cricket matches, and reaching one means switching the
   account's active sport, which writes to the profile.
+
+**25 Nov 2026 — Past-stats flow** (`HistoricalStats{Question,Source,Upload,Success}Screen.js`, new
+`screens/historicalStats/StepLayout.js` + `Choice.js`):
+- **One layout, as planned.** The four screens each drew their own top bar, 32pt title and footer. Now they share
+  `StepLayout`:
+  - the standard `ScreenHeader` with back and an optional Skip;
+  - a `Steps` strip (Source · Upload · Done; Question is the yes/no before it);
+  - a title and subtitle, a scrolling body, and a footer pinned above the home indicator.
+  - The choice rows are one `Choice` component.
+  - The four screens went from 571 lines to 379, plus the shared parts.
+- **Bugs:**
+  - Source's "Enter Manually" had a chevron, as if available, and opened a native `alert()` saying "coming soon",
+    as did "Connect Platform". Both are now dimmed "Later" rows that do nothing, and the copy no longer names other
+    companies' apps.
+  - Source's Skip went back, which in onboarding landed on the question you'd just answered. In onboarding it now
+    finishes the flow; from Profile it goes back.
+  - Question said "cricket stats" whatever the sport. It uses the sport's name.
+  - Success's Continue reset to MainApp without the sport, so the app fell back to its default. The sport is
+    passed through now.
+  - Icons were white on lime, which is low contrast. They're `onLime` now.
+- **Upload:**
+  - the confirmation is a real checkbox (role and checked state);
+  - each remove button reads "Remove screenshot 2" (it said "Close");
+  - the ball type uses segmented `Tabs`;
+  - Submit is a `Button` that says why it's disabled ("Add at least one screenshot." or "Tick the confirmation
+    above").
+  - "Submit Proof" / "Uploading proof to Admin…" now read "Submit for review" / "Uploading…".
+- **Success:** under Reduce Motion the tick is simply there, and the timer is cleaned up on unmount. The copy says
+  where to watch the review (Profile).
+- **Not checked in the simulator:** the flow appears during onboarding, or on Profile only until past stats are
+  approved, and this account's are approved.
 ---
 
 ## 6. Screen by screen
