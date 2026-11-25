@@ -58,7 +58,6 @@ import ChatsScreen from '../screens/ChatsScreen';
 import CoachingScreen from '../screens/CoachingScreen';
 import UmpireScreen from '../screens/UmpireScreen';
 import TournamentDetailScreen from '../screens/TournamentDetailScreen';
-import MatchInsightsScreen from '../screens/MatchInsightsScreen';
 import QuizResultScreen from '../screens/QuizResultScreen';
 import PavilionScreen from '../screens/PavilionScreen';
 import PostsListScreen from '../screens/PostsListScreen';
@@ -397,7 +396,6 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
     <Stack.Screen name="MyBookings" component={MyBookingsScreen} options={{ headerShown: true, headerTitle: 'My bookings' }} />
     <Stack.Screen name="TournamentDetail" component={TournamentDetailScreen} options={{ headerShown: false }} />
     <Stack.Screen name="GroundDetail" component={GroundDetailScreen} options={{ headerShown: false }} />
-    <Stack.Screen name="MatchInsights" component={MatchInsightsScreen} options={{ headerShown: false }} />
     {/* Daily Quiz lands here after Submit. The eight routes that pointed at
         PlaceholderScreen are gone: six were never opened, the Badge filter
         button is removed, and this one is a real screen now. */}

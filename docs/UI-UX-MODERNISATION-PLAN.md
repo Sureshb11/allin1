@@ -1268,6 +1268,15 @@ Video Analysis):
   - the dots sit on a scrim and announce "Photo 2 of 3";
   - spacing and corners are on tokens.
 - **Not checked in the simulator:** there are no listings to open.
+
+**25 Nov 2026 — Match insights removed** (`screens/MatchInsightsScreen.js`):
+- **It had already been retired, but the code stayed.** TeamProfile's match rows were its only route in, and an
+  earlier change pointed them at Scorecard, like every other match tap ("retiring it here", in TeamProfile's
+  comment). The screen and its route stayed registered with nothing able to open them.
+- **Deleted:** the file, its import and its route, as with My Cricket and PlaceholderScreen.
+- **Kept:** `LegendsApi.getMatchInsights` and the backend's `/matches/:id/insights`, which are harmless if Scorecard
+  ever wants them.
+- **The plan's "charts on the token palette" is moot.** Both the dev and release bundles build.
 ---
 
 ## 6. Screen by screen
