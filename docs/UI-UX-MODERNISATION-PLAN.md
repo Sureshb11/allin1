@@ -855,6 +855,21 @@ tournament's Leaderboard tab):
 - **Tokens:** 0 hex (was 5, all `DS.onLime || '#fff'` fallbacks and an rgba backdrop), and 0 raw sizes (was 10).
 - **Not checked in the simulator:** the screen appears only for a brand-new account, and I didn't create one in
   production to see it.
+
+**25 Nov 2026 — Match setup** (`screens/MatchSetupScreen.js`, toss and squads for every sport except cricket):
+- **A failed load isn't an empty team.** Failed roster requests read "No players in this team yet", and Start then
+  refused for want of a squad. It's now `cloud-off` with Try again.
+- **An empty team offers "Add players"**, which opens its Squad tab.
+- **Start match:**
+  - it's a `Button`, disabled until the toss and the choice are in;
+  - a line above it says which is missing (instead of a toast after the tap);
+  - the footer clears the home indicator by the measured inset (was a fixed 28pt).
+- **Loading** is skeleton rows (it's a list), under the header with its way back.
+- **Screen readers:** toss winner and choice are radios, team tabs are tabs ("Mumbai Mavericks, 11 of 18 picked"),
+  and player rows are checkboxes. Team and player names wrap to two lines.
+- **Tokens:** 0 hex (`DS.onLime || '#fff'` fallbacks), 0 raw sizes. The subtitle names the two teams.
+- **Not checked in the simulator:** it opens only after creating a match in another sport, which would write to
+  production.
 ---
 
 ## 6. Screen by screen
