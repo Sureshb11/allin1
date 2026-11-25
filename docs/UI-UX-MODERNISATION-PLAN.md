@@ -982,6 +982,19 @@ tournament's Leaderboard tab):
   Football re-themes the screen and centres it back in the honeycomb. Back returns to Profile with Sport still
   Cricket. Nothing was saved, because a sport is saved only by PLAY.
 - **Not checked:** the automatic list with VoiceOver or Reduce Motion actually turned on.
+
+**25 Nov 2026 — My stats** (`screens/MyPerformanceScreen.js`, Pavilion → My Stats; standalone from MyCricket and
+Video Analysis):
+- **A failed load is not "No stats yet".** It now shows `cloud-off-outline` with Try again, and stats already on
+  screen stay when a pull-to-refresh fails.
+- **Standalone header:** the hand-drawn hero is now `<ScreenHeader title="My Performance" />`, above the scroll, so
+  the back arrow no longer scrolls away.
+- **Loading:** the skeleton is built from the shared `Skeleton` (it had its own shimmer) and keeps the same
+  career-line-then-table shape.
+- **Empty:** `EmptyState` with "Start a match". It said "Score a live match" with a cricket icon on every sport.
+- **Cleanup:** removed a `careerStatus` state that nothing ever set, two unused imports and the raw-size styles.
+- **Checked in the simulator:** Pavilion → My Stats shows the career board and the share button as before.
+- **Not checked:** the standalone route, and the failed-load state.
 ---
 
 ## 6. Screen by screen
