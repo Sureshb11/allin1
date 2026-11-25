@@ -103,6 +103,9 @@ npm run build:android     # release APK (cd android && ./gradlew assembleRelease
 Naming touch-points if you ever rename again: `index.js` (`registerComponent`),
 `android/app/src/main/java/com/local/legends/MainActivity.kt` (`getMainComponentName`),
 `ios/allin1/AppDelegate.mm` (`moduleName`) — all must share the same JS app key.
+iOS uses the UIScene lifecycle (iOS 27 won't launch an SDK-27 app without it): `SceneDelegate` in
+`ios/allin1/AppDelegate.mm` starts React Native when the scene connects and passes `locallegends://` links on.
+The simulator runs iOS 26.3, which doesn't enforce this — check launch-level changes on a real phone.
 Android builds don't need the BSB drive: `gradlew` / `settings.gradle` use its Node and Gradle cache only when it's
 mounted, else Homebrew or `/usr/local` Node and `~/.gradle`. The SDK is in `~/Library/Android/sdk` (API 35,
 build-tools 35.0.0, NDK 25.1.8937393); with no system Java, run Gradle with
