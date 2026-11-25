@@ -1,11 +1,13 @@
 import React, { useState, useCallback } from 'react';
 import { showToast } from './Toast';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { makeControls, controlColors } from '../theme/controls';
 import legendsApi from '../services/LegendsApi';
 import { haptic } from '../utils/haptics';
+import { Avatar, Button, Skeleton } from './ui';
+import { space, type } from '../theme/tokens';
 
 // The interval.
 //
@@ -90,14 +92,13 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
       style={s.candidate}
       activeOpacity={0.8}
       disabled={!!handing}
+      accessibilityRole="button"
+      accessibilityLabel={`Hand scoring to ${c.name}${c.teamName ? `, ${c.teamName}` : ''}`}
+      accessibilityState={{ busy: handing === c.userId }}
       onPress={() => handOver(c)}>
-      {c.avatarUrl
-        ? <Image source={{ uri: c.avatarUrl }} style={s.candidateAvatar} />
-        : <View style={[s.candidateAvatar, s.candidateAvatarFallback]}>
-            <Text style={s.candidateInitial}>{(c.name || '?').charAt(0).toUpperCase()}</Text>
-          </View>}
+      <Avatar name={c.name || '?'} uri={c.avatarUrl} size={36} />
       <View style={{ flex: 1 }}>
-        <Text style={s.candidateName} numberOfLines={1}>{c.name}</Text>
+        <Text style={s.candidateName} numberOfLines={2}>{c.name}</Text>
         {!!c.teamName && <Text style={s.candidateTeam} numberOfLines={1}>{c.teamName}</Text>}
       </View>
       {handing === c.userId
@@ -135,7 +136,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
         {/* Rain took overs: the chase's revised target is set here, before the
             openers walk out, from the official DLS calculator. */}
         {!!onRevise && (
-          <TouchableOpacity onPress={onRevise} style={s.reviseRow} accessibilityRole="button">
+          <TouchableOpacity onPress={onRevise} style={s.reviseRow} accessibilityRole="button" accessibilityHint="Revise the target for a rain-shortened chase">
             <Icon name="weather-pouring" size={16} color={DS.textMuted} />
             <Text style={s.reviseTxt}>{data.revisedBy ? 'Rain again? Cut the chase’s overs' : 'Rain cut the overs? Set the chase’s overs'}</Text>
             <Icon name="chevron-right" size={16} color={DS.textMuted} />
@@ -195,6 +196,8 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
           style={s.undoRow}
           activeOpacity={0.7}
           disabled={undoing}
+          accessibilityRole="button"
+          accessibilityState={{ busy: undoing }}
           onPress={async () => {
             setUndoing(true);
             const r = await onResumeFirst();
@@ -212,14 +215,11 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
 
       {/* Who scores the second innings */}
       <View style={s.actions}>
-        <TouchableOpacity style={[C.btnGhost, s.action]} onPress={openPicker} activeOpacity={0.85}>
-          <Icon name="account-switch" size={18} color={CONTROL.green} />
-          <Text style={C.btnGhostText}>Hand over scoring</Text>
-        </TouchableOpacity>
-        <TouchableOpacity style={[C.btnPrimary, s.action]} onPress={() => { haptic.impact(); onContinue?.(); }} activeOpacity={0.85}>
-          <Icon name="play-circle" size={18} color={CONTROL.onGreen} />
-          <Text style={C.btnPrimaryText}>Continue scoring</Text>
-        </TouchableOpacity>
+        <Button label="Hand over" icon="account-switch" variant="secondary" onPress={openPicker}
+          accessibilityLabel="Hand over scoring" style={s.action} />
+        {/* Says what it starts: it was "Continue scoring". */}
+        <Button label={data.superOver ? 'Start the chase' : 'Start 2nd innings'} icon="play-circle"
+          onPress={() => { haptic.impact(); onContinue?.(); }} style={s.action} />
       </View>
 
       <Modal visible={picking} transparent animationType="slide" onRequestClose={() => setPicking(false)}>
@@ -232,7 +232,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
             </Text>
 
             {loading ? (
-              <ActivityIndicator style={{ marginVertical: 24 }} color={CONTROL.green} />
+              <Skeleton.List rows={3} avatar={36} />
             ) : (
               <ScrollView style={{ maxHeight: 380 }}>
                 {!!error && <Text style={s.error}>{error}</Text>}
@@ -256,9 +256,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
               </ScrollView>
             )}
 
-            <TouchableOpacity style={s.cancel} onPress={() => setPicking(false)}>
-              <Text style={s.cancelTxt}>Cancel</Text>
-            </TouchableOpacity>
+            <Button label="Cancel" variant="ghost" fullWidth onPress={() => setPicking(false)} style={{ marginTop: space.sm }} />
           </View>
         </View>
       </Modal>
@@ -276,37 +274,37 @@ const makeStyles = (DS) => {
     alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: CONTROL.greenSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999,
   },
-  badgeTxt: { fontSize: 11, fontWeight: '900', color: CONTROL.green, letterSpacing: 1 },
+  badgeTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: CONTROL.green, letterSpacing: 1 },
 
   scoreCard: { alignItems: 'center', paddingVertical: 8, gap: 2 },
-  teamLine: { fontSize: 15, fontWeight: '800', color: DS.textVariant },
-  score: { fontSize: 44, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
-  oversLine: { fontSize: 13, fontWeight: '700', color: DS.textMuted, fontVariant: ['tabular-nums'] },
-  reason: { fontSize: 12, fontWeight: '600', color: DS.textMuted, marginTop: 2, fontStyle: 'italic' },
+  teamLine: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textVariant },
+  score: { fontSize: type.display.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.5, fontVariant: ['tabular-nums'] },
+  oversLine: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textMuted, fontVariant: ['tabular-nums'] },
+  reason: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2, fontStyle: 'italic' },
 
   targetCard: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
     backgroundColor: CONTROL.green, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
   },
-  targetTxt: { fontSize: 14, fontWeight: '700', color: CONTROL.onGreen, flexShrink: 1 },
-  targetNum: { fontSize: 17, fontWeight: '900' },
+  targetTxt: { fontSize: type.callout.fontSize, fontWeight: '700', color: CONTROL.onGreen, flexShrink: 1 },
+  targetNum: { fontSize: type.headline.fontSize, fontWeight: '900' },
   reviseRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 10, paddingHorizontal: 4, marginTop: -4, marginBottom: 8 },
-  reviseTxt: { flex: 1, fontSize: 13, fontWeight: '700', color: DS.textMuted },
+  reviseTxt: { flex: 1, fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textMuted },
 
   figureRow: { flexDirection: 'row', gap: 8 },
   figure: { flex: 1, gap: 2 },
-  figureVal: { fontSize: 19, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
-  figureLbl: { fontSize: 11.5, fontWeight: '700', color: DS.textPrimary },
-  figureSub: { fontSize: 10, fontWeight: '600', color: DS.textMuted, fontVariant: ['tabular-nums'] },
+  figureVal: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
+  figureLbl: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textPrimary },
+  figureSub: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, fontVariant: ['tabular-nums'] },
 
   detailRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  detailTxt: { fontSize: 12.5, fontWeight: '600', color: DS.textVariant, flexShrink: 1 },
+  detailTxt: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.textVariant, flexShrink: 1 },
 
   undoRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
     paddingVertical: 12, paddingHorizontal: 16,
   },
-  undoTxt: { fontSize: 12.5, fontWeight: '700', color: DS.textMuted },
+  undoTxt: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textMuted },
   actions: {
     flexDirection: 'row', gap: 10, padding: 16, paddingBottom: 28,
     borderTopWidth: 1, borderTopColor: DS.border, backgroundColor: DS.bg,
@@ -316,20 +314,20 @@ const makeStyles = (DS) => {
   overlay: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'flex-end' },
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30, gap: 4 },
   handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.surfaceHighest, marginBottom: 10 },
-  sheetTitle: { fontSize: 18, fontWeight: '900', color: DS.textPrimary },
-  sheetSub: { fontSize: 12.5, fontWeight: '600', color: DS.textMuted, lineHeight: 18, marginBottom: 8 },
-  group: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
+  sheetTitle: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary },
+  sheetSub: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.textMuted, lineHeight: 18, marginBottom: 8 },
+  group: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
 
   candidate: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
   candidateAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: DS.surfaceHigh },
   candidateAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  candidateInitial: { fontSize: 15, fontWeight: '900', color: CONTROL.green },
-  candidateName: { fontSize: 14.5, fontWeight: '700', color: DS.textPrimary },
-  candidateTeam: { fontSize: 11.5, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
+  candidateInitial: { fontSize: type.subhead.fontSize, fontWeight: '900', color: CONTROL.green },
+  candidateName: { fontSize: type.callout.fontSize, fontWeight: '700', color: DS.textPrimary },
+  candidateTeam: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
 
-  error: { fontSize: 12.5, fontWeight: '700', color: DS.live, paddingVertical: 10 },
-  empty: { fontSize: 12.5, fontWeight: '600', color: DS.textMuted, lineHeight: 19, paddingVertical: 18 },
+  error: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.live, paddingVertical: 10 },
+  empty: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.textMuted, lineHeight: 19, paddingVertical: 18 },
   cancel: { alignItems: 'center', paddingVertical: 14, marginTop: 6 },
-  cancelTxt: { fontSize: 14, fontWeight: '800', color: DS.textMuted },
+  cancelTxt: { fontSize: type.callout.fontSize, fontWeight: '800', color: DS.textMuted },
   });
 };

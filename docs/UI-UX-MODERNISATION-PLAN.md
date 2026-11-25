@@ -889,6 +889,15 @@ tournament's Leaderboard tab):
 - **Kept:** the scoring tokens (`theme/scoringTokens.js`, which has its own `primary`) and the layout. End match keeps
   its confirmation, since it's a committing step.
 - **Not checked in the simulator:** using it means scoring a live match in another sport.
+
+**25 Nov 2026 — Innings break** (`components/InningsBreakScreen.js`, between the innings of a cricket match):
+- **The primary action says what it starts:** "Start 2nd innings", or "Start the chase" for a Super Over. It was
+  "Continue scoring". It and "Hand over" are `Button`s.
+- **The hand-over picker** loads with skeleton rows (it was a spinner). Candidates use `Avatar`, read "Hand scoring
+  to <name>, <team>", and names wrap to two lines. Cancel is a `Button`.
+- **Screen readers:** "Ended by mistake? Resume…" announces when it's busy, and the D/L revise row has a hint.
+- **Tokens:** every size is on type tokens, nothing under 11pt (was 4 places), and the score stays at display size.
+- **Not checked in the simulator:** it appears only between the innings of a live match.
 ---
 
 ## 6. Screen by screen
