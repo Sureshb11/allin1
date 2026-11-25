@@ -1436,6 +1436,18 @@ Video Analysis):
   checkbox roles, labelled captain and keeper toggles, and a flip that respects Reduce Motion.
 - **Not checked in the simulator:** it's reached by creating a match, which writes to production.
 
+**25 Nov 2026 — Tournament detail, colours and the Stats spinner** (`screens/TournamentDetailScreen.js`):
+- **Team avatars** were a hard-coded `#0a5227`, the *light* theme's accent green, on every theme. They're now
+  `DS.limeDark`, the deep green each theme defines, and white initials still read on it.
+- **Dead styles removed:** `orangeLead` and `purpleLead` were defined and never used.
+- **The Stats tab's spinner is now `Skeleton.List`**, shaped like the leaderboard rows.
+- **The modal backdrop's raw rgba is now `DS.overlay`.**
+- **Kept on purpose, and marked:** the black gradient that keeps text readable over the cover photo, and the frosted
+  white chip on it. Both sit on a photo, so they don't follow the theme. The shadows' `#000` stays too.
+- **App-wide:** hard-coded colours 76 → 73, and spinners now 10.
+- **Not checked in the simulator:** the test device is signed out since the expired-session fix, and signing in
+  needs the user's phone and code.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

@@ -26,7 +26,7 @@ import useFilterSwipe, { filterEntering } from '../utils/useFilterSwipe';
 import KeyboardSafe from '../components/KeyboardSafe';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import ScreenHeader from '../components/ScreenHeader';
-import { Button } from '../components/ui';
+import { Button, Skeleton } from '../components/ui';
 import { space, type } from '../theme/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDate, fmtTime, fmtMoney, CURRENCY_SIGN, plural } from '../utils/format';
@@ -88,8 +88,6 @@ const TEAMS_COLLAPSED = 5;
 
 const SERIES_AWARD_ICON = { batter: 'cricket', bowler: 'bowling', fielder: 'hand-back-right' };
 
-// Single-accent: all avatars are the deep green (white initials read on both themes).
-const avatarColor = () => '#0a5227';
 const captainOf = (team) => team?.captain?.name || team?.captainName || (team?.players && team.players[0]?.name) || 'TBD';
 const initials2 = (name) => {
   const w = (name || '').trim().split(/\s+/).filter(Boolean);
@@ -976,7 +974,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               {/* Position in the list. With sixteen near-identical rows, "which
                   one was Mumbai again" is a counting exercise without it. */}
               <Text style={styles.teamSno}>{idx + 1}</Text>
-              <HexAvatar size={38} color={avatarColor(team.name)}>
+              <HexAvatar size={38} color={DS.limeDark}>
                 <Text style={styles.teamAvatarText}>{team.name?.charAt(0).toUpperCase()}</Text>
               </HexAvatar>
               <View style={{ flex: 1 }}>
@@ -1038,7 +1036,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
           {joinRequests.map(({ team, requester, squadSize, record, unread, requestNote: note }) => (
             <View key={team.id} style={styles.requestCard}>
               <View style={styles.teamRow}>
-                <HexAvatar size={38} color={avatarColor(team.name)}>
+                <HexAvatar size={38} color={DS.limeDark}>
                   <Text style={styles.teamAvatarText}>{team.name?.charAt(0).toUpperCase()}</Text>
                 </HexAvatar>
                 <View style={{ flex: 1 }}>
@@ -1100,7 +1098,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
           {yourRequests.map((r) => (
             <View key={r.id} style={styles.requestCard}>
               <View style={styles.teamRow}>
-                <HexAvatar size={38} color={avatarColor(r.team?.name || '')}>
+                <HexAvatar size={38} color={DS.limeDark}>
                   <Text style={styles.teamAvatarText}>{r.team?.name?.charAt(0).toUpperCase()}</Text>
                 </HexAvatar>
                 <View style={{ flex: 1 }}>
@@ -1524,7 +1522,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
 
   const renderLeaders = () => {
     if (!leaderboard) {
-      return <View style={styles.centered}><ActivityIndicator color={DS.lime} /></View>;
+      return <Skeleton.List rows={6} avatar={38} />;
     }
     // `awards` are the real honours — Player of the Series and the best batter /
     // bowler / fielder, on the same MVP points that decide Man of the Match, so
@@ -2005,7 +2003,7 @@ const makeStyles = (DS) => StyleSheet.create({
   coverScrim: { ...StyleSheet.absoluteFillObject, width: '100%', height: '100%' },
   logoImg: { width: 46, height: 46, borderRadius: 14, backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.lime },
   headerChips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 12 },
-  metaChipOnCover: { backgroundColor: '#ffffff2e' },
+  metaChipOnCover: { backgroundColor: '#ffffff2e' }, // ui-guard: allow (frosted chip on the cover photo, any theme)
   editBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 11, paddingVertical: 7, borderRadius: 999, borderWidth: 1.5, borderColor: DS.textPrimary },
   editBtnText: { fontSize: 12, fontWeight: '800', color: DS.textPrimary },
   teamSno: { width: 20, fontSize: 12, fontWeight: '800', color: DS.textMuted, fontVariant: ['tabular-nums'] },
@@ -2055,8 +2053,6 @@ const makeStyles = (DS) => StyleSheet.create({
   leaderTeam: { fontSize: 11, color: DS.textMuted, marginTop: 1 },
   leaderSub: { fontSize: type.micro.fontSize, color: DS.textMuted, marginTop: 2 },
   leaderMain: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, minWidth: 42, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  orangeLead: { borderLeftWidth: 3, borderLeftColor: '#ff8c1a' },
-  purpleLead: { borderLeftWidth: 3, borderLeftColor: '#a855f7' },
   mvpCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DS.lime, borderRadius: 14, padding: 14, marginBottom: 12 },
   mvpLabel: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.onLime, opacity: 0.75, letterSpacing: 0.5, textTransform: 'uppercase' },
   mvpName: { fontSize: 18, fontWeight: '800', color: DS.onLime },
@@ -2236,7 +2232,7 @@ const makeStyles = (DS) => StyleSheet.create({
   payBtnText: { fontSize: 14, fontWeight: '800', color: DS.onLime },
   primaryBtn: { backgroundColor: DS.lime, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 16, marginTop: 20 },
   primaryBtnText: { fontSize: 14, fontWeight: '800', color: DS.bg },
-  modalBg: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
+  modalBg: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'flex-end' },
   modalContent: { backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, maxHeight: '80%' },
   modalHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 },
   modalTitle: { fontSize: 18, fontWeight: '800', color: DS.textPrimary },
