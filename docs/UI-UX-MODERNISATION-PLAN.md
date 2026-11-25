@@ -1131,6 +1131,23 @@ Video Analysis):
     Nothing was sent.
   - Umpires: District now returns its 2 umpires. Before, it returned none.
 - **Not checked:** the register submit, because it would create a real listing.
+
+**25 Nov 2026 — Premium** (`screens/PremiumScreen.js`, Explore → Premium):
+- **It promised things the app doesn't do:**
+  - "24/7 premium customer support";
+  - "Unlimited Storage";
+  - "AI-powered video analysis";
+  - "Advanced Analytics … tactical reports";
+  - "booking discounts" on premium grounds.
+- **Now it says what's true:** "Everything is free. There's no paid plan."
+  - Six features that really exist, each a `ListRow` that opens it: scoring, career stats and rankings,
+    tournaments, ground booking, and find players. Live streaming is listed without a link, because it starts from
+    a match you're scoring.
+  - The streaming row shows the real limits: 8 matches a month, 5 hours each.
+  - "Not built yet: Video analysis".
+- **Tokens:** the raw `#ffd700` and `#ef4444` and the green wash are gone; the crown uses `medalGold` on `tintGold`.
+  130 lines are down to 83.
+- **Checked in the simulator:** Explore → Premium shows the honest list, and the Tournaments row opens Tournaments.
 ---
 
 ## 6. Screen by screen
