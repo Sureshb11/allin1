@@ -943,6 +943,23 @@ tournament's Leaderboard tab):
 - **The Cancel and Decline alerts stay:** both are destructive and the other person is told.
 - **Checked in the simulator:** My bookings opens on the failed-load state. The live API answers 404 for
   `/grounds/bookings/mine` and `/owner` even signed out, so those routes aren't deployed yet. Rows weren't seen.
+
+**25 Nov 2026 — Create a listing** (`screens/CreateProductScreen.js`, Marketplace → Sell):
+- **Errors go under the field.** They were toasts, one at a time, that disappeared while you scrolled to find the
+  field. Now all three show at once, with the warning haptic, and typing clears that field's error.
+- **Post waits for an upload.** You could post while a photo was still uploading, and the listing went out without
+  it. Post now reads "Uploading photo…" and is disabled until the upload finishes.
+- **"Venue" is now "Location".** The field had a search key and said "Search for a venue…", but it is free text and
+  nothing ever searched. Its helper says what it's for ("Where a buyer can collect it").
+- **Primitives:**
+  - the fields are `TextField`s, with required marks and length limits of 80 / 1000;
+  - the categories are `Chip`s;
+  - photos are `AppImage`s, with "Photos · 2 of 5" above them.
+- **Screen readers:** Add photo is labelled and reports busy; each remove button reads "Remove photo 2" (it said
+  "Close").
+- **Cleanup:** removed about 60 lines of dead header styles and a garbled import block, and replaced the raw `#fff`.
+- **Checked in the simulator:** Marketplace → Sell. Tapping Post with every field empty shows the three errors under
+  their fields, nothing is sent, and backing out leaves without a prompt.
 ---
 
 ## 6. Screen by screen

@@ -1,69 +1,73 @@
-import { useFocusOrder } from "../utils/keyboard";
-import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useLayoutEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TextInput, TouchableOpacity, ActivityIndicator, StatusBar, Image } from 'react-native';
+// Create a listing — Marketplace → Sell.
+//
+// Photos (up to 5), a category, then the listing itself. Errors go under the
+// field that needs fixing (they used to be toasts that vanished while you
+// scrolled to find the field), and Post waits for a photo still uploading.
+import React, { useState, useLayoutEffect } from 'react';
+import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, StatusBar } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { pickAndUploadImage } from '../utils/imageUpload';
-
-
-
-
-
-
-
-
-
-
-
-
+import { useFocusOrder } from '../utils/keyboard';
+import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { showToast } from '../components/Toast';
 import { getSelectedSport } from '../utils/selectedSport';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
-import { Button, FormScreen } from '../components/ui';
-const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
+import { haptic } from '../utils/haptics';
+import { AppImage, AppText, Button, Chip, FormScreen, TextField } from '../components/ui';
+import { radius, space } from '../theme/tokens';
+
+const MAX_PHOTOS = 5;
+const CATEGORIES = [
+  { id: 'equipment', name: 'Equipment' },
+  { id: 'services', name: 'Services' },
+  { id: 'apparel', name: 'Apparel' },
+  { id: 'accessories', name: 'Accessories' },
+];
+
+const CreateProductScreen = ({ navigation }) => {
+  const DS = useTheme().colors;
+  const styles = useThemedStyles(makeStyles);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [price, setPrice] = useState('');
   const [category, setCategory] = useState('equipment');
   const [location, setLocation] = useState('');
+  const [errors, setErrors] = useState({});
   const getFieldProps = useFocusOrder(['title', 'description', 'price', 'location']);
   const [loading, setLoading] = useState(false);
   const [images, setImages] = useState([]);
   const [uploading, setUploading] = useState(false);
 
-  const addPhoto = async () => {
-    setUploading(true);
-    const r = await pickAndUploadImage('marketplace');
-    setUploading(false);
-    if (r.url) setImages((prev) => [...prev, r.url].slice(0, 5));   // up to 5 photos
-    else if (r.error) showToast(r.error, 'error', 3400, { title: 'Upload failed' });
-  };
-
   useLayoutEffect(() => {
-    navigation.setOptions({
-      headerShown: true,
-      headerBackVisible: true,
-      headerTitle: 'Create a Listing',
-    });
+    navigation.setOptions({ headerShown: true, headerBackVisible: true, headerTitle: 'Create a listing' });
   }, [navigation]);
-
-  const categories = [
-  { id: 'equipment', name: 'Equipment' },
-  { id: 'services', name: 'Services' },
-  { id: 'apparel', name: 'Apparel' },
-  { id: 'accessories', name: 'Accessories' }];
-
 
   // Back asks before discarding a half-written listing.
   const { markSaved } = useUnsavedChangesGuard({ title, description, price, location, images, category });
 
+  // Typing in a field clears its error.
+  const edit = (key, set) => (v) => { set(v); if (errors[key]) setErrors((e) => ({ ...e, [key]: undefined })); };
+
+  const addPhoto = async () => {
+    setUploading(true);
+    const r = await pickAndUploadImage('marketplace');
+    setUploading(false);
+    if (r.url) setImages((prev) => [...prev, r.url].slice(0, MAX_PHOTOS));
+    else if (r.error) showToast(r.error, 'error', 4000, { title: 'Upload failed' });
+  };
+
   const handleCreate = async () => {
-    if (!title.trim()) return showToast('Title is required', 'error');
-    if (!description.trim()) return showToast('Description is required', 'error');
     // Whole rupees only: parseInt let "12abc" through as 12, and "-5" reached the
     // server and came back as a raw validation error.
     const priceNum = String(price).replace(/[,\s₹]/g, '');
-    if (!/^\d+$/.test(priceNum)) return showToast('Enter the price in whole rupees, e.g. 1500', 'error');
+    const next = {
+      title: title.trim() ? undefined : 'Give the listing a headline',
+      description: description.trim() ? undefined : 'Say what it is and what condition it’s in',
+      price: /^\d+$/.test(priceNum) ? undefined : 'Enter the price in whole rupees, e.g. 1500',
+    };
+    setErrors(next);
+    if (next.title || next.description || next.price) { haptic.warn(); return; }
 
     setLoading(true);
     try {
@@ -78,13 +82,12 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
         location: location.trim() || undefined,
         images,
       });
-
       if (res.success) {
         showToast('Your listing is live', 'success');
         markSaved();
         navigation.goBack();
       } else {
-        showToast(res.error || 'Failed to create listing', 'error');
+        showToast(res.error || 'Couldn’t post the listing', 'error');
       }
     } catch (error) {
       showToast('Something went wrong', 'error');
@@ -95,223 +98,87 @@ const CreateProductScreen = ({ navigation }) => {const DS = useTheme().colors;co
 
   return (
     <View style={styles.screen}>
-      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.surfaceLow} />
-
+      <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
       {/* FormScreen keeps the focused field above the keyboard and pins Post. */}
-      <FormScreen contentContainerStyle={{ paddingVertical: 0 }}
-        footer={<Button label="Post listing" icon="tag-outline" fullWidth loading={loading} onPress={handleCreate} />}>
+      <FormScreen
+        footer={
+          <Button label={uploading ? 'Uploading photo…' : 'Post listing'} icon="tag-outline" fullWidth
+            loading={loading} disabled={uploading} onPress={handleCreate} />
+        }>
 
-        {/* Photos */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>PHOTOS</Text>
+          <AppText variant="footnote" weight="700" tone="secondary" accessibilityRole="header">
+            Photos · {images.length} of {MAX_PHOTOS}
+          </AppText>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
             {images.map((uri, i) => (
-              <View key={i} style={styles.photoThumbWrap}>
-                <Image source={{ uri }} style={styles.photoThumb} />
-                <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.photoThumbX} onPress={() => setImages((prev) => prev.filter((_, x) => x !== i))}>
-                  <Icon name="close" size={14} color="#fff" />
+              <View key={uri} style={styles.photoWrap}>
+                <AppImage uri={uri} radius={radius.md} style={styles.photo} />
+                <TouchableOpacity style={styles.photoX} hitSlop={8}
+                  accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`}
+                  onPress={() => setImages((prev) => prev.filter((_, x) => x !== i))}>
+                  <Icon name="close" size={14} color={DS.white} />
                 </TouchableOpacity>
               </View>
             ))}
-            {images.length < 5 &&
-              <TouchableOpacity style={styles.addPhotoBtn} onPress={addPhoto} disabled={uploading}>
-                {uploading ? <ActivityIndicator size="small" color={DS.lime} />
-                  : <><Icon name="camera-plus" size={24} color={DS.lime} /><Text style={styles.addPhotoTxt}>Add photo</Text></>}
+            {images.length < MAX_PHOTOS && (
+              <TouchableOpacity style={styles.addPhoto} onPress={addPhoto} disabled={uploading}
+                accessibilityRole="button" accessibilityLabel="Add photo" accessibilityState={{ busy: uploading, disabled: uploading }}>
+                {uploading
+                  ? <ActivityIndicator size="small" color={DS.lime} />
+                  : <><Icon name="camera-plus" size={24} color={DS.lime} /><AppText variant="micro" weight="700" tone="accent">Add photo</AppText></>}
               </TouchableOpacity>
-            }
+            )}
           </ScrollView>
         </View>
 
-        {/* Category Section */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>SELECT CATEGORY</Text>
-          <View style={styles.categoriesRow}>
-            {categories.map((c) =>
-            <TouchableOpacity
-              key={c.id}
-              style={[
-              styles.categoryChip,
-              category === c.id && styles.categoryChipActive]
-              }
-              onPress={() => setCategory(c.id)}>
-                <Text numberOfLines={1}
-                style={[
-                styles.categoryChipText,
-                category === c.id && styles.categoryChipTextActive]
-                }>
-                  {c.name}
-                </Text>
-              </TouchableOpacity>
-            )}
+          <AppText variant="footnote" weight="700" tone="secondary" accessibilityRole="header">Category</AppText>
+          <View style={styles.chips}>
+            {CATEGORIES.map((c) => (
+              <Chip key={c.id} label={c.name} selected={category === c.id} onPress={() => setCategory(c.id)} />
+            ))}
           </View>
         </View>
 
-        {/* Form Fields */}
-        <View style={styles.formCard}>
-          <Text style={styles.label}>Headline</Text>
-          <TextInput
-            style={styles.input}
-            value={title}
-            onChangeText={setTitle}
-            placeholder="e.g. English Willow Bat"
-            placeholderTextColor={DS.textMuted}
+        <View style={styles.fields}>
+          <TextField label="Headline" required value={title} onChangeText={edit('title', setTitle)}
+            placeholder="e.g. English willow bat" error={errors.title} maxLength={80}
             {...getFieldProps('title')} />
-          
-
-          <Text style={styles.label}>Description</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            value={description}
-            onChangeText={setDescription}
-            placeholder="Describe your item..."
-            placeholderTextColor={DS.textMuted}
-            multiline
-            numberOfLines={4}
+          <TextField label="Description" required value={description} onChangeText={edit('description', setDescription)}
+            placeholder="Condition, size, what’s included" error={errors.description} multiline maxLength={1000}
             {...getFieldProps('description')} />
-          
-
-          <Text style={styles.label}>Price (INR)</Text>
-          <TextInput
-            style={styles.input}
-            value={price}
-            onChangeText={setPrice}
-            placeholder="e.g. 5000"
-            placeholderTextColor={DS.textMuted}
-            keyboardType="numeric"
+          <TextField label="Price (₹)" required value={price} onChangeText={edit('price', setPrice)}
+            placeholder="e.g. 5000" error={errors.price} keyboardType="number-pad" icon="currency-inr"
             {...getFieldProps('price')} />
-          
-
-          <Text style={styles.label}>Venue</Text>
-          <TextInput returnKeyType="search" autoCorrect={false} autoCapitalize="none" clearButtonMode="while-editing"
-            style={styles.input}
-            value={location}
-            onChangeText={setLocation}
-            placeholder="Search for a venue..."
-            placeholderTextColor={DS.textMuted}
+          {/* Free text. It was labelled "Venue" with a "Search for a venue…"
+              placeholder and a search key, but nothing ever searched. */}
+          <TextField label="Location" value={location} onChangeText={setLocation}
+            placeholder="e.g. Koramangala, Bengaluru" helper="Where a buyer can collect it"
             {...getFieldProps('location', handleCreate)} />
-          
         </View>
-
       </FormScreen>
-    </View>);
-
+    </View>
+  );
 };
 
 const makeStyles = (DS) => StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: DS.bg
+  screen: { flex: 1, backgroundColor: DS.bg },
+  section: { marginBottom: space.xl, gap: space.md },
+  photoRow: { gap: space.md, paddingTop: space.xs + 2, paddingRight: space.lg },
+  photoWrap: { position: 'relative' },
+  photo: { width: 90, height: 90 },
+  photoX: {
+    position: 'absolute', top: -6, right: -6, width: 24, height: 24, borderRadius: radius.full,
+    backgroundColor: DS.coral, alignItems: 'center', justifyContent: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    backgroundColor: DS.bg
+  addPhoto: {
+    width: 90, height: 90, borderRadius: radius.md, borderWidth: 1.5, borderColor: DS.lime, borderStyle: 'dashed',
+    alignItems: 'center', justifyContent: 'center', gap: space.xs,
   },
-  headerBackBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: DS.surfaceHigh,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  headerBackArrow: {
-    color: DS.textPrimary,
-    fontSize: 18,
-    fontWeight: '600'
-  },
-  headerTitle: {
-    color: DS.textPrimary,
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: 1.2
-  },
-  headerProfileIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: DS.surfaceHighest,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  headerProfileText: {
-    color: DS.textVariant,
-    fontSize: 14,
-    fontWeight: '600'
-  },
-  section: {
-    marginTop: 8,
-    marginBottom: 20
-  },
-  sectionTitle: {
-    color: DS.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.4,
-    marginBottom: 14
-  },
-  photoRow: { gap: 10, paddingRight: 16 },
-  photoThumbWrap: { position: 'relative' },
-  photoThumb: { width: 90, height: 90, borderRadius: 12, backgroundColor: DS.surfaceHigh },
-  photoThumbX: { position: 'absolute', top: -6, right: -6, width: 22, height: 22, borderRadius: 11, backgroundColor: DS.coral, alignItems: 'center', justifyContent: 'center' },
-  addPhotoBtn: { width: 90, height: 90, borderRadius: 12, borderWidth: 1.5, borderColor: DS.lime, borderStyle: 'dashed', alignItems: 'center', justifyContent: 'center', gap: 4 },
-  addPhotoTxt: { color: DS.lime, fontSize: 11, fontWeight: '700' },
-  categoriesRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10
-  },
-  categoryChip: {
-    backgroundColor: DS.surfaceHigh,
-    borderRadius: 24,
-    paddingHorizontal: 18,
-    paddingVertical: 10
-  },
-  categoryChipActive: {
-    backgroundColor: DS.lime
-  },
-  categoryChipText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: DS.textMuted
-  },
-  categoryChipTextActive: {
-    color: DS.bg
-  },
-  formCard: {
-    backgroundColor: DS.surfaceHigh,
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 24
-  },
-  label: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: DS.textMuted,
-    letterSpacing: 0.8,
-    marginBottom: 8,
-    marginTop: 16,
-    textTransform: 'uppercase'
-  },
-  input: {
-    backgroundColor: DS.surfaceLow,
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    fontSize: 15,
-    color: DS.textPrimary,
-    borderWidth: 0
-  },
-  textArea: {
-    height: 110,
-    textAlignVertical: 'top',
-    paddingTop: 13
-  }
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  fields: { gap: space.lg, marginBottom: space.xl },
 });
 
 export default CreateProductScreen;
