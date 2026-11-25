@@ -1148,6 +1148,22 @@ Video Analysis):
 - **Tokens:** the raw `#ffd700` and `#ef4444` and the green wash are gone; the crown uses `medalGold` on `tintGold`.
   130 lines are down to 83.
 - **Checked in the simulator:** Explore → Premium shows the honest list, and the Tournaments row opens Tournaments.
+
+**25 Nov 2026 — Get paid** (`screens/PayoutSetupScreen.js`, Explore → Get paid):
+- **Already in place:**
+  - the Razorpay trust notes (we never hold the money, the split, and settlement timing);
+  - a masked UPI label (`ab••••@okhdfcbank`);
+  - a success toast.
+- **Off the old kit:**
+  - FormKit `Field` / `SectionCard` / `GradientButton` are now `TextField`, `Card` and `Button`;
+  - fields carry autofill hints (name, phone, email);
+  - validation errors play the warning haptic.
+- **"Keep ab••••@okhdfcbank" is a real button.** It was bare `Text` with `onPress`: no role, and a tap target one
+  line tall. "Change UPI ID" is a secondary `Button`.
+- **Failed load** reads "Check your connection and try again", not the raw server error.
+- **Tokens:** all text is `AppText`, and spacing and corners are on tokens.
+- **Checked in the simulator:** Explore → Get paid shows the failed state. The live API answers 404 for
+  `/payments/payout-account` even signed out, so payments aren't deployed yet. The form wasn't seen.
 ---
 
 ## 6. Screen by screen

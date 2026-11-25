@@ -6,16 +6,17 @@
 // settled to the UPI ID entered here. The server keeps only Razorpay's account
 // id and a masked label (ab••••@okhdfcbank), never the UPI ID itself.
 import React, { useCallback, useEffect, useLayoutEffect, useState } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { Field, SectionCard } from '../components/FormKit';
-import GradientButton from '../components/GradientButton';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import KeyboardSafe from '../components/KeyboardSafe';
 import { showToast } from '../components/Toast';
+import { AppText, Button, Card, TextField } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 import legendsApi from '../services/LegendsApi';
 import { splitNote } from '../utils/payments';
+import { haptic } from '../utils/haptics';
 
 const VPA = /^[\w.\-]{2,256}@[a-zA-Z][\w]{1,64}$/;
 
@@ -58,7 +59,7 @@ export default function PayoutSetupScreen({ navigation }) {
     if (!/^\+?\d{10,15}$/.test(form.phone.replace(/\s/g, ''))) e.phone = 'Enter a 10-digit mobile number';
     if (!VPA.test(form.vpa.trim())) e.vpa = 'A UPI ID looks like name@okhdfcbank';
     setErrs(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) { haptic.warn(); return; }
     setBusy(true);
     const res = await legendsApi.setupPayoutAccount({
       name: form.name.trim(), email: form.email.trim(), phone: form.phone.replace(/\s/g, ''), vpa: form.vpa.trim(),
@@ -73,7 +74,7 @@ export default function PayoutSetupScreen({ navigation }) {
 
   if (loading) return <LoadingState label="Checking your payout account…" />;
   if (error && !state) {
-    return <EmptyState icon="cloud-off-outline" title="Couldn’t load your payout account" subtitle={error}
+    return <EmptyState icon="cloud-off-outline" title="Couldn’t load your payout account" subtitle="Check your connection and try again."
                        action={{ label: 'Try again', onPress: load }} />;
   }
   if (state && !state.configured) {
@@ -88,39 +89,48 @@ export default function PayoutSetupScreen({ navigation }) {
     <KeyboardSafe>
       <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
         {account && (
-          <View style={s.accountCard}>
+          <Card style={s.accountCard}>
             <View style={s.accountIcon}><Icon name="check-decagram" size={22} color={DS.lime} /></View>
-            <View style={{ flex: 1 }}>
-              <Text style={s.accountTitle}>Payouts go to {account.label}</Text>
-              <Text style={s.accountSub}>
+            <View style={{ flex: 1, gap: space.xs }}>
+              <AppText variant="headline">Payouts go to {account.label}</AppText>
+              <AppText variant="footnote" weight="400" tone="secondary">
                 Entry fees for your tournaments and fees for your grounds are paid straight to this UPI ID.
-              </Text>
+              </AppText>
             </View>
-          </View>
+          </Card>
         )}
 
         {showForm ? (
-          <SectionCard title={account ? 'Change UPI ID' : 'Where should payments go?'} icon="bank-transfer-in"
-                       subtitle="Teams paying your entry fee, and players booking your ground, pay here.">
-            <Field label="Full name" required value={form.name} onChangeText={set('name')} error={errs.name}
-                   autoCapitalize="words" hint="As on your bank account — Razorpay checks it against the UPI ID" />
-            <Field label="Mobile" required value={form.phone} onChangeText={set('phone')} error={errs.phone}
-                   keyboardType="phone-pad" prefix="+91" maxLength={13} />
-            <Field label="Email" required value={form.email} onChangeText={set('email')} error={errs.email}
-                   keyboardType="email-address" autoCapitalize="none" />
-            <Field label="UPI ID" required value={form.vpa} onChangeText={set('vpa')} error={errs.vpa}
-                   autoCapitalize="none" autoCorrect={false} hint="name@okhdfcbank, 98xxxxxx@ybl, …" />
-            <GradientButton label={account ? 'Save new UPI ID' : 'Start receiving payments'} icon="check"
-                            onPress={save} loading={busy} disabled={busy} />
+          <Card style={{ gap: space.md }}>
+            <View style={{ gap: space.xs }}>
+              <View style={s.inline}>
+                <Icon name="bank-transfer-in" size={18} color={DS.lime} />
+                <AppText variant="headline" accessibilityRole="header">{account ? 'Change UPI ID' : 'Where should payments go?'}</AppText>
+              </View>
+              <AppText variant="footnote" weight="400" tone="secondary">
+                Teams paying your entry fee, and players booking your ground, pay here.
+              </AppText>
+            </View>
+            <TextField label="Full name" required value={form.name} onChangeText={set('name')} error={errs.name}
+              autoCapitalize="words" textContentType="name" autoComplete="name"
+              helper="As on your bank account — Razorpay checks it against the UPI ID" />
+            <TextField label="Mobile (+91)" required value={form.phone} onChangeText={set('phone')} error={errs.phone}
+              keyboardType="phone-pad" maxLength={13} textContentType="telephoneNumber" autoComplete="tel" placeholder="98xxxxxxxx" />
+            <TextField label="Email" required value={form.email} onChangeText={set('email')} error={errs.email}
+              keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" autoComplete="email" />
+            <TextField label="UPI ID" required value={form.vpa} onChangeText={set('vpa')} error={errs.vpa}
+              autoCapitalize="none" autoCorrect={false} placeholder="name@okhdfcbank"
+              helper="Like name@okhdfcbank or 98xxxxxx@ybl. We keep only a masked label." />
+            <Button label={account ? 'Save new UPI ID' : 'Start receiving payments'} icon="check" fullWidth
+              onPress={save} loading={busy} />
+            {/* A real button: it was bare Text with onPress — no role, and a
+                tap target the height of one line. */}
             {account && (
-              <Text style={s.cancel} onPress={() => setEditing(false)}>Keep {account.label}</Text>
+              <Button label={`Keep ${account.label}`} variant="ghost" fullWidth onPress={() => setEditing(false)} />
             )}
-          </SectionCard>
+          </Card>
         ) : (
-          <TouchableOpacity style={s.changeBtn} onPress={() => setEditing(true)} accessibilityRole="button">
-            <Icon name="pencil-outline" size={16} color={DS.textPrimary} />
-            <Text style={s.changeText}>Change UPI ID</Text>
-          </TouchableOpacity>
+          <Button label="Change UPI ID" icon="pencil-outline" variant="secondary" fullWidth onPress={() => setEditing(true)} />
         )}
 
         <View style={s.notes}>
@@ -137,27 +147,18 @@ function Note({ icon, text, s, DS }) {
   return (
     <View style={s.note}>
       <Icon name={icon} size={16} color={DS.textSecondary} />
-      <Text style={s.noteText}>{text}</Text>
+      <AppText variant="footnote" weight="400" tone="secondary" style={{ flex: 1 }}>{text}</AppText>
     </View>
   );
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  body: { padding: 16, paddingBottom: 48, gap: 16 },
-  accountCard: {
-    flexDirection: 'row', gap: 12, alignItems: 'flex-start', padding: 16,
-    backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border,
+  body: { padding: space.lg, paddingBottom: space['5xl'], gap: space.lg },
+  accountCard: { flexDirection: 'row', gap: space.md, alignItems: 'flex-start' },
+  accountIcon: {
+    width: 38, height: 38, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.tintAccent,
   },
-  accountIcon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh || DS.bg },
-  accountTitle: { color: DS.textPrimary, fontSize: 16, fontWeight: '800' },
-  accountSub: { color: DS.textSecondary, fontSize: 13, marginTop: 4, lineHeight: 18 },
-  changeBtn: {
-    flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', height: 48,
-    borderRadius: 14, borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surfaceHigh,
-  },
-  changeText: { color: DS.textPrimary, fontSize: 15, fontWeight: '800' },
-  cancel: { color: DS.textSecondary, fontSize: 14, fontWeight: '700', textAlign: 'center', marginTop: 14 },
-  notes: { gap: 10, paddingHorizontal: 4 },
-  note: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  noteText: { flex: 1, color: DS.textSecondary, fontSize: 13, lineHeight: 18 },
+  inline: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  notes: { gap: space.sm + 2, paddingHorizontal: space.xs },
+  note: { flexDirection: 'row', gap: space.sm + 2, alignItems: 'flex-start' },
 });
