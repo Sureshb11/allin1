@@ -1403,6 +1403,9 @@ Video Analysis):
 - `SignUpScreen` and `MobileVerificationScreen` (auth stack). Nothing opens SignUp, because phone + OTP login on
   LoginScreen creates accounts itself, and MobileVerification is reached only from SignUp. Both are unreachable.
   SignUp also accounts for 5 of the 9 sub-11pt texts.
+  **Removed the same day:** both files and their routes are gone, and `OtpInput` (still used by Login) lost its
+  stale comment. Both bundles build, and Login renders on a signed-out simulator. Text below 11pt is now 4 (Ball Lab
+  3, which is exempt, plus Statistics 1), and the audit covers 77 screens.
 - `ClubProfile` is unreachable too, skipped by decision (see above).
 
 **Largest screens the pass hasn't reached:**

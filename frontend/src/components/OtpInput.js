@@ -1,5 +1,4 @@
-// OtpInput — the verification-code boxes, shared by Login's code step and
-// MobileVerificationScreen.
+// OtpInput — the verification-code boxes on Login's code step.
 //
 //   <OtpInput value={code} onChange={setCode} onComplete={verify} error={err} shakeKey={n} />
 //
