@@ -1102,6 +1102,35 @@ Video Analysis):
 - **No hero image:** stories have no image field, so the plan's "fixed image ratio" doesn't apply yet.
 - **Checked in the simulator:** Explore → News shows "Cricket news · 8 stories". Tapping the first story opens its
   full text, with the chevron flipped.
+
+**25 Nov 2026 — Coaching and Umpires** (`screens/CoachingScreen.js`, `screens/UmpireScreen.js`, Explore):
+- **Bug: every umpire level filter was empty.** Levels are stored lowercase (`local`, `district`, `state`) and the
+  server matches exactly, but the app sent `District`. Registering also saved `Club`, a second spelling. The app now
+  sends and saves lowercase, with capitalised labels.
+- **Missing filters:** "Local" umpires and "All-round" coaches exist in the data, but had no chip, so they could
+  only be found under All.
+- **Bug: Register as an umpire never checked its result.**
+  - A failure closed the sheet as if it had worked, and an empty name did nothing.
+  - Now a missing name shows an error under the field, a failure shows a toast and keeps the form, and success
+    says "You're listed".
+- **Coach cards:**
+  - one touchable per card, labelled with the whole row. A Book button was nested inside a card that did the same
+    thing.
+  - The booking date error goes under the field.
+  - Prices use `fmtPrice`.
+- **Umpire cards:**
+  - a contact that's a phone number can be tapped to call;
+  - availability is a `StatusPill`, and the level is one tinted pill. The raw `#e8b4f8` and the per-level colour
+    fills are gone.
+- **Primitives:**
+  - `Chip` filters, `Avatar`, `AppText`, `TextField`, `Button` with loading, and `IconButton` close;
+  - empty states per filter, with Show all or Register.
+  - No raw colours, sizes or spinners remain in either file.
+- **Checked in the simulator:**
+  - Coaching lists coaches, opens the booking sheet, and Request with no date shows the error under the field.
+    Nothing was sent.
+  - Umpires: District now returns its 2 umpires. Before, it returned none.
+- **Not checked:** the register submit, because it would create a real listing.
 ---
 
 ## 6. Screen by screen
