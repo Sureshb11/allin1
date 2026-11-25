@@ -4,7 +4,7 @@ import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, Alert,
   ActivityIndicator, useWindowDimensions, KeyboardAvoidingView, Platform,
 } from 'react-native';
-import { type } from '../theme/tokens';
+import { type, radius as radiusScale } from '../theme/tokens';
 import { BottomSheetModal, BottomSheetScrollView, BottomSheetTextInput, BottomSheetBackdrop, BottomSheetFooter } from '@gorhom/bottom-sheet';
 import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -615,7 +615,7 @@ export default function TournamentScreen({ navigation, route }) {
                   style={[{
                     width: '48%',
                     backgroundColor: active ? DS.lime + '20' : DS.surfaceHigh,
-                    borderRadius: 14,
+                    borderRadius: radiusScale.lg,
                     padding: 14,
                     borderWidth: 1,
                     borderColor: active ? DS.lime : DS.border,
@@ -623,7 +623,7 @@ export default function TournamentScreen({ navigation, route }) {
                     gap: 12
                   }]}
                 >
-                  <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: active ? DS.lime : DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' }}>
+                  <View style={{ width: 36, height: 36, borderRadius: radiusScale.full, backgroundColor: active ? DS.lime : DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' }}>
                     <Icon name={c.icon} size={18} color={active ? DS.bg : DS.textMuted} />
                   </View>
                   <Text style={{ color: active ? DS.textPrimary : DS.textVariant, fontSize: type.callout.fontSize, fontWeight: active ? '800' : '600' }}>{c.label}</Text>
@@ -1068,11 +1068,11 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10,
     paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10, backgroundColor: DS.surfaceLow,
   },
-  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: DS.surfaceHigh },
+  iconBtn: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh },
   headerTitle: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.2 },
   headerSub: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, marginTop: 1 },
   draftBtn: {
-    width: 40, height: 40, borderRadius: 999,
+    width: 40, height: 40, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 1.5, borderColor: DS.lime, backgroundColor: 'transparent',
   },
@@ -1081,7 +1081,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', gap: 6, paddingHorizontal: 14, paddingBottom: 12,
     backgroundColor: DS.surfaceLow, borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
-  progressBar: { height: 3, borderRadius: 2, backgroundColor: DS.faint },
+  progressBar: { height: 3, borderRadius: radiusScale.full, backgroundColor: DS.faint },
   progressLabelRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 5 },
   progressLabel: { flex: 1, fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.2 },
 
@@ -1095,11 +1095,11 @@ const makeStyles = (DS) => StyleSheet.create({
   sumVal: { flex: 1, fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textPrimary, textAlign: 'right' },
 
   previewCard: {
-    borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surfaceHigh,
+    borderRadius: radiusScale.lg, overflow: 'hidden', borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surfaceHigh,
   },
   previewBanner: { height: 74, backgroundColor: DS.lime + '33', justifyContent: 'flex-start', alignItems: 'flex-start', padding: 8 },
   previewBannerFill: { ...StyleSheet.absoluteFillObject, backgroundColor: DS.lime + '22' },
-  previewBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999, backgroundColor: DS.lime },
+  previewBadge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: radiusScale.full, backgroundColor: DS.lime },
   previewBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0.6 },
   previewName: { fontSize: type.subhead.fontSize, fontWeight: '900', color: DS.textPrimary },
   previewMeta: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textVariant },
@@ -1115,7 +1115,7 @@ const makeStyles = (DS) => StyleSheet.create({
   submitBtn: {
     backgroundColor: DS.lime,
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: radiusScale.md,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 32,

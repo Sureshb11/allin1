@@ -16,6 +16,7 @@ import Svg, { Defs, LinearGradient as SvgGrad, Stop, Rect } from 'react-native-s
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export default function GradientButton({
   label,
@@ -94,11 +95,11 @@ export default function GradientButton({
 
 const styles = StyleSheet.create({
   btn: {
-    borderRadius: 16,
+    borderRadius: radiusScale.lg,
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 2, elevation: 2 },
-  label: { fontSize: 16, fontWeight: '800', letterSpacing: 0.8 },
+  label: { fontSize: typeScale.body.fontSize, fontWeight: '800', letterSpacing: 0.8 },
 });

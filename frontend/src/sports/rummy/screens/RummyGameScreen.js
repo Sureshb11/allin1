@@ -11,7 +11,7 @@ import {
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, TextField } from '../../../components/ui';
-import { radius, space, type } from '../../../theme/tokens';
+import { radius, space, type, type as typeScale, radius as radiusScale } from '../../../theme/tokens';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
 
@@ -232,13 +232,13 @@ const makeStyles = (A) => StyleSheet.create({
   root: { flex: 1, backgroundColor: A.navy1 },  // ScreenHeader clears the status bar
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingTop: 6, paddingBottom: 8 },
   iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, color: A.ink, fontSize: 17, fontWeight: '800', marginHorizontal: 4 },
+  title: { flex: 1, color: A.ink, fontSize: typeScale.headline.fontSize, fontWeight: '800', marginHorizontal: 4 },
 
   settings: { backgroundColor: A.navy2, paddingHorizontal: 18, paddingVertical: 10, gap: 4 },
   setRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  setItem: { color: A.inkDim, fontSize: 13 },
+  setItem: { color: A.inkDim, fontSize: typeScale.footnote.fontSize },
   setVal: { color: A.ink, fontWeight: '800' },
-  rounds: { color: A.lime, fontSize: 13, fontWeight: '800', textAlign: 'center', marginTop: 2 },
+  rounds: { color: A.lime, fontSize: typeScale.footnote.fontSize, fontWeight: '800', textAlign: 'center', marginTop: 2 },
 
   playerRow: { flexDirection: 'row', backgroundColor: A.cell, borderBottomWidth: 1, borderBottomColor: A.line },
   playerCol: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRightWidth: 1, borderRightColor: A.line },
@@ -246,36 +246,36 @@ const makeStyles = (A) => StyleSheet.create({
   // Same width as each round row's number column, so the columns line up.
   roundNumHead: { width: 40, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: A.line },
   roundNumHeadTxt: { ...type.micro, color: A.inkDim },
-  playerName: { color: A.ink, fontSize: 13, fontWeight: '800' },
+  playerName: { color: A.ink, fontSize: typeScale.footnote.fontSize, fontWeight: '800' },
   outName: { color: A.dangerTxt, textDecorationLine: 'line-through' },
-  playerTotal: { color: A.ink, fontSize: 24, fontWeight: '900', marginTop: 2 },
+  playerTotal: { color: A.ink, fontSize: typeScale.title2.fontSize, fontWeight: '900', marginTop: 2 },
   playerLeft: { ...type.micro, letterSpacing: 0, color: A.inkDim, marginTop: 1 },
 
   empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
-  emptyTxt: { color: A.inkDim, fontSize: 13 },
+  emptyTxt: { color: A.inkDim, fontSize: typeScale.footnote.fontSize },
   roundRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: A.line },
-  roundNum: { width: 40, textAlign: 'center', color: A.inkDim, fontSize: 14, fontWeight: '800' },
-  roundCell: { flex: 1, textAlign: 'center', color: A.ink, fontSize: 16, fontWeight: '700' },
+  roundNum: { width: 40, textAlign: 'center', color: A.inkDim, fontSize: typeScale.callout.fontSize, fontWeight: '800' },
+  roundCell: { flex: 1, textAlign: 'center', color: A.ink, fontSize: typeScale.body.fontSize, fontWeight: '700' },
 
   footer: { padding: 16, borderTopWidth: 1, borderTopColor: A.line },
   winBanner: { flexDirection: 'row', gap: space.sm, justifyContent: 'center', backgroundColor: A.cellHi, borderRadius: radius.full, paddingVertical: space.lg, alignItems: 'center' },
-  winTxt: { color: A.lime, fontSize: 17, fontWeight: '900' },
+  winTxt: { color: A.lime, fontSize: typeScale.headline.fontSize, fontWeight: '900' },
 
   menuBackdrop: { flex: 1, backgroundColor: A.overlay },
-  menu: { position: 'absolute', top: 90, right: 12, backgroundColor: A.cell, borderRadius: 12, paddingVertical: 6, minWidth: 180, borderWidth: 1, borderColor: A.line },
+  menu: { position: 'absolute', top: 90, right: 12, backgroundColor: A.cell, borderRadius: radiusScale.md, paddingVertical: 6, minWidth: 180, borderWidth: 1, borderColor: A.line },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
-  menuTxt: { color: A.ink, fontSize: 15, fontWeight: '600' },
+  menuTxt: { color: A.ink, fontSize: typeScale.subhead.fontSize, fontWeight: '600' },
 
   sheetBackdrop: { flex: 1, backgroundColor: A.overlay },
   sheet: { backgroundColor: A.navy2, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, paddingBottom: 26 },
-  grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: A.cellHi, alignSelf: 'center', marginBottom: 12 },
-  sheetTitle: { color: A.ink, fontSize: 16, fontWeight: '800', marginBottom: 12 },
+  grab: { width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: A.cellHi, alignSelf: 'center', marginBottom: 12 },
+  sheetTitle: { color: A.ink, fontSize: typeScale.body.fontSize, fontWeight: '800', marginBottom: 12 },
   entRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
-  entName: { width: 70, color: A.ink, fontSize: 14, fontWeight: '700' },
+  entName: { width: 70, color: A.ink, fontSize: typeScale.callout.fontSize, fontWeight: '700' },
   quickRow: { flexDirection: 'row', gap: 6, flex: 1 },
-  quick: { flex: 1, backgroundColor: A.cell, borderRadius: 8, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: A.line },
-  quickTxt: { color: A.lime, fontSize: 12, fontWeight: '800' },
-  entInput: { width: 54, backgroundColor: A.cell, borderRadius: 8, paddingVertical: 8, textAlign: 'center', color: A.ink, fontSize: 16, fontWeight: '800', borderWidth: 1, borderColor: A.line },
-  saveBtn: { backgroundColor: A.lime, borderRadius: 16, paddingVertical: 15, alignItems: 'center', marginTop: 14 },
-  saveTxt: { color: A.navy0, fontSize: 15, fontWeight: '900' },
+  quick: { flex: 1, backgroundColor: A.cell, borderRadius: radiusScale.sm, paddingVertical: 8, alignItems: 'center', borderWidth: 1, borderColor: A.line },
+  quickTxt: { color: A.lime, fontSize: typeScale.caption.fontSize, fontWeight: '800' },
+  entInput: { width: 54, backgroundColor: A.cell, borderRadius: radiusScale.sm, paddingVertical: 8, textAlign: 'center', color: A.ink, fontSize: typeScale.body.fontSize, fontWeight: '800', borderWidth: 1, borderColor: A.line },
+  saveBtn: { backgroundColor: A.lime, borderRadius: radiusScale.lg, paddingVertical: 15, alignItems: 'center', marginTop: 14 },
+  saveTxt: { color: A.navy0, fontSize: typeScale.subhead.fontSize, fontWeight: '900' },
 });

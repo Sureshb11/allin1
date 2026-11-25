@@ -31,7 +31,7 @@ import { STREAM_TARGETS, TARGET_ORDER, resolveTarget, fmtOnAir } from '../utils/
 import { activateKeepAwake, deactivateKeepAwake } from '../utils/keepAwake';
 import { streamKind } from '../utils/streamLinks';
 import { useTheme } from '../theme/ThemeContext';
-import { radius, space, type } from '../theme/tokens';
+import { radius, space, type, radius as radiusScale } from '../theme/tokens';
 import { haptic } from '../utils/haptics';
 
 const SUMMARY_POLL_MS = 5000;
@@ -435,25 +435,25 @@ const styles = StyleSheet.create({
   noCamBtn: { marginTop: 16, paddingHorizontal: 18, paddingVertical: 10, borderRadius: radius.xl, backgroundColor: CAM.raised },
   noCamBtnText: { color: CAM.white, fontWeight: '800' },
   top: { position: 'absolute', top: 0, left: 0, right: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16 },
-  round: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: CAM.scrim },
+  round: { width: 42, height: 42, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: CAM.scrim },
   title: { color: CAM.white, fontSize: type.headline.fontSize, fontWeight: '900', letterSpacing: 0.3 },
-  liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 34, borderRadius: 17, backgroundColor: RED },
+  liveBadge: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, height: 34, borderRadius: radiusScale.full, backgroundColor: RED },
   liveBadgeWait: { backgroundColor: CAM.scrimStrong },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: CAM.white },
+  liveDot: { width: 8, height: 8, borderRadius: radiusScale.full, backgroundColor: CAM.white },
   liveText: { color: CAM.white, fontSize: type.footnote.fontSize, fontWeight: '900', letterSpacing: 1, fontVariant: ['tabular-nums'] },
   liveControls: { position: 'absolute', left: 0, right: 0, bottom: 0, alignItems: 'center' },
   bitrate: { color: CAM.ink, fontSize: type.caption.fontSize, fontWeight: '800', marginBottom: 10, textShadowColor: '#000', textShadowRadius: 4 },
   controlRow: { flexDirection: 'row', alignItems: 'center', gap: 36 },
-  ctl: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
-  endBtn: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: CAM.white, alignItems: 'center', justifyContent: 'center' },
-  endSquare: { width: 28, height: 28, borderRadius: 6, backgroundColor: RED },
+  ctl: { width: 52, height: 52, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(0,0,0,0.5)' },
+  endBtn: { width: 76, height: 76, borderRadius: radiusScale.full, borderWidth: 4, borderColor: CAM.white, alignItems: 'center', justifyContent: 'center' },
+  endSquare: { width: 28, height: 28, borderRadius: radiusScale.sm, backgroundColor: RED },
   sheetWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, maxHeight: '72%' },
   sheet: { backgroundColor: CAM.sheet, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 18, paddingTop: 14 },
   hint: { flexDirection: 'row', gap: 8, alignItems: 'center', padding: 10, borderRadius: radius.md, backgroundColor: CAM.limeWash, marginBottom: 4 },
   hintText: { flex: 1, color: CAM.ink, fontSize: type.caption.fontSize, fontWeight: '700' },
   label: { color: CAM.muted, fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 1, marginTop: 14, marginBottom: 6 },
   chips: { flexDirection: 'row', gap: 8 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: 18, backgroundColor: CAM.raised },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 14, height: 36, borderRadius: radiusScale.full, backgroundColor: CAM.raised },
   chipOn: { backgroundColor: LIME },
   chipText: { color: CAM.ink, fontWeight: '800', fontSize: type.footnote.fontSize },
   chipTextOn: { color: CAM.onLime },
@@ -471,10 +471,10 @@ const styles = StyleSheet.create({
   localRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   localText: { flex: 1, color: CAM.ink, fontSize: type.callout.fontSize, fontWeight: '700' },
   limitWarn: { color: CAM.amber, fontSize: type.footnote.fontSize, fontWeight: '900', marginBottom: 6, textShadowColor: '#000', textShadowRadius: 4 },
-  goBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: 27, backgroundColor: RED, marginTop: 14 },
+  goBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10, height: 54, borderRadius: radiusScale.full, backgroundColor: RED, marginTop: 14 },
   goBtnOff: { opacity: 0.45 },
   goWhy: { color: CAM.muted, fontSize: type.caption.fontSize, textAlign: 'center', marginTop: space.md },
   linkRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 2, marginTop: space.sm + 2 },
-  goDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: CAM.white },
+  goDot: { width: 12, height: 12, borderRadius: radiusScale.full, backgroundColor: CAM.white },
   goText: { color: CAM.white, fontSize: type.headline.fontSize, fontWeight: '900', letterSpacing: 1.5 },
 });

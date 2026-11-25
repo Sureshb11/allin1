@@ -11,6 +11,7 @@ import { useSheetAwareInput } from './create';
 
 import KeyboardSafe from './KeyboardSafe';
 import { fmtDate as fmtDateShared, fmtTime as fmtTimeShared } from '../utils/format';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 // Form primitives.
 //
 // Built for Create Tournament, which is ~60 inputs across ten sections — at that
@@ -427,7 +428,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: SPACE.sm, marginBottom: SPACE.md },
   cardIcon: {
-    width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center',
+    width: 30, height: 30, borderRadius: radiusScale.md, alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.lime + '1f',
   },
   cardTitle: { ...TYPE.section, color: DS.textMuted },
@@ -440,8 +441,8 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   floatLabel: { position: 'absolute', fontWeight: '700', letterSpacing: 0.3 },
   input: { padding: 0, paddingTop: 2, ...TYPE.input, color: DS.textPrimary },
-  affix: { fontSize: 14, fontWeight: '800', color: DS.textMuted },
-  counter: { fontSize: 10, fontWeight: '700', color: DS.textMuted },
+  affix: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textMuted },
+  counter: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted },
 
   groupLabel: { ...TYPE.label, color: DS.textVariant, marginBottom: SPACE.sm },
   noteRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 5, paddingHorizontal: 2 },
@@ -459,16 +460,16 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', height: TAP,
     borderRadius: RADIUS.field, borderWidth: 1.5, backgroundColor: DS.surfaceHigh, paddingHorizontal: 6,
   },
-  stepBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
+  stepBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderRadius: radiusScale.md },
   stepValue: {
-    flex: 1, textAlign: 'center', fontSize: 16, fontWeight: '800', color: DS.textPrimary,
+    flex: 1, textAlign: 'center', fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary,
     padding: 0, fontVariant: ['tabular-nums'],
   },
-  stepSuffix: { fontSize: 11, fontWeight: '700', color: DS.textMuted, marginRight: 4 },
+  stepSuffix: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted, marginRight: 4 },
 
   toggleRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
   toggleDivider: { borderBottomWidth: 1, borderBottomColor: DS.faint },
-  toggleLabel: { ...TYPE.input, fontSize: 14, color: DS.textPrimary },
+  toggleLabel: { ...TYPE.input, fontSize: typeScale.callout.fontSize, color: DS.textPrimary },
   toggleDesc: { ...TYPE.helper, color: DS.textMuted, marginTop: 2 },
 
   selectWrap: {
@@ -482,14 +483,14 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: RADIUS.sheet, borderTopRightRadius: RADIUS.sheet,
     paddingHorizontal: SPACE.lg, paddingTop: SPACE.sm, paddingBottom: SPACE.xxl,
   },
-  sheetGrab: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: DS.faint, marginBottom: 12 },
-  sheetTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginBottom: 12 },
-  sheetEmpty: { fontSize: 13, fontWeight: '600', color: DS.textMuted, paddingVertical: 22, textAlign: 'center' },
+  sheetGrab: { alignSelf: 'center', width: 38, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.faint, marginBottom: 12 },
+  sheetTitle: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 12 },
+  sheetEmpty: { fontSize: typeScale.footnote.fontSize, fontWeight: '600', color: DS.textMuted, paddingVertical: 22, textAlign: 'center' },
   searchWrap: {
     flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, paddingHorizontal: 14,
-    borderRadius: 999, backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border, marginBottom: 8,
+    borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border, marginBottom: 8,
   },
-  searchInput: { flex: 1, fontSize: 14, fontWeight: '600', color: DS.textPrimary, padding: 0 },
+  searchInput: { flex: 1, fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textPrimary, padding: 0 },
   optionRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: DS.faint,
@@ -502,22 +503,22 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   imageFill: { width: '100%', height: '100%' },
   imageClear: {
-    position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: 11,
+    position: 'absolute', top: 6, right: 6, width: 22, height: 22, borderRadius: radiusScale.full,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
   },
   imageHint: { ...TYPE.helper, color: DS.textMuted, marginTop: 5 },
 
   reorderRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, paddingHorizontal: 10,
-    backgroundColor: DS.surfaceHigh, borderRadius: 12, marginBottom: 7,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, marginBottom: 7,
     borderWidth: 1, borderColor: DS.border,
   },
   reorderRank: {
-    width: 22, height: 22, borderRadius: 8, backgroundColor: DS.lime,
+    width: 22, height: 22, borderRadius: radiusScale.sm, backgroundColor: DS.lime,
     alignItems: 'center', justifyContent: 'center',
   },
-  reorderRankText: { fontSize: 11, fontWeight: '900', color: DS.onLime },
-  reorderLabel: { fontSize: 13.5, fontWeight: '700', color: DS.textPrimary },
-  reorderMeta: { fontSize: 10.5, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
+  reorderRankText: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: DS.onLime },
+  reorderLabel: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textPrimary },
+  reorderMeta: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
   reorderBtn: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
 });

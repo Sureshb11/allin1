@@ -15,6 +15,7 @@ import { useTheme } from '../theme/ThemeContext';
 import { pickAndUploadImage, captureAndUploadImage } from '../utils/imageUpload';
 import legendsApi from '../services/LegendsApi';
 import { showToast } from './Toast';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export default function MatchPhotos({ matchId, style }) {
   const { colors: DS } = useTheme();
@@ -91,26 +92,26 @@ export default function MatchPhotos({ matchId, style }) {
 const makeStyles = (DS) => StyleSheet.create({
   btn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: DS.lime, paddingVertical: 13, borderRadius: 12,
+    backgroundColor: DS.lime, paddingVertical: 13, borderRadius: radiusScale.md,
   },
-  btnText: { color: DS.onLime, fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
+  btnText: { color: DS.onLime, fontSize: typeScale.footnote.fontSize, fontWeight: '800', letterSpacing: 0.5 },
   count: {
-    minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5,
+    minWidth: 20, height: 20, borderRadius: radiusScale.full, paddingHorizontal: 5,
     backgroundColor: 'rgba(0,0,0,0.22)', alignItems: 'center', justifyContent: 'center',
   },
-  countTxt: { color: DS.onLime, fontSize: 11, fontWeight: '900' },
+  countTxt: { color: DS.onLime, fontSize: typeScale.micro.fontSize, fontWeight: '900' },
   strip: { marginTop: 10 },
-  thumb: { width: 64, height: 64, borderRadius: 10, backgroundColor: DS.surfaceHigh },
+  thumb: { width: 64, height: 64, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh },
 
   overlay: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', padding: 28 },
-  sheet: { backgroundColor: DS.surfaceHigh, borderRadius: 20, padding: 22, width: '100%' },
-  title: { fontSize: 19, fontWeight: '800', color: DS.textPrimary },
-  sub: { fontSize: 13, color: DS.textMuted, marginTop: 4, marginBottom: 16 },
+  sheet: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.xl, padding: 22, width: '100%' },
+  title: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
+  sub: { fontSize: typeScale.footnote.fontSize, color: DS.textMuted, marginTop: 4, marginBottom: 16 },
   opt: {
     flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 12,
-    backgroundColor: DS.surfaceLow, borderRadius: 12, marginBottom: 10,
+    backgroundColor: DS.surfaceLow, borderRadius: radiusScale.md, marginBottom: 10,
   },
-  optTxt: { fontSize: 15, fontWeight: '700', color: DS.textPrimary },
+  optTxt: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
   close: { alignSelf: 'center', marginTop: 8, paddingVertical: 10, paddingHorizontal: 24 },
-  closeTxt: { color: DS.textMuted, fontSize: 15, fontWeight: '700' },
+  closeTxt: { color: DS.textMuted, fontSize: typeScale.subhead.fontSize, fontWeight: '700' },
 });

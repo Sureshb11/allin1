@@ -5,6 +5,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import {
   PRIMARY_ROLES, BATTING_STYLES, BOWLING_STYLES, defaultBowlingStyle,
 } from '../sports/cricketProfile';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // The three questions that describe a cricketer: what they are, which hand they
 // bat with, and how they bowl. Shared by the onboarding step and Edit Player
@@ -121,52 +122,52 @@ export default function PlayerRoleFields({ value, onChange, errors = {} }) {
 
 const makeStyles = (DS) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 9 },
-  label: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.4 },
-  req: { fontSize: 10, fontWeight: '800', color: DS.lime, letterSpacing: 0.4 },
-  opt: { fontSize: 10, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4 },
+  label: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.4 },
+  req: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 0.4 },
+  opt: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4 },
 
   cardGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   card: {
-    width: '48%', borderRadius: 12, padding: 10,
+    width: '48%', borderRadius: radiusScale.md, padding: 10,
     backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.border,
   },
   cardOn: { borderColor: DS.lime, backgroundColor: DS.lime + '12' },
   cardIcon: {
-    width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
+    width: 28, height: 28, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.surfaceHighest, marginBottom: 6,
   },
-  cardTitle: { fontSize: 13, fontWeight: '900', color: DS.textPrimary },
-  cardBlurb: { fontSize: 10, fontWeight: '600', color: DS.textMuted, marginTop: 2, lineHeight: 12 },
+  cardTitle: { fontSize: typeScale.footnote.fontSize, fontWeight: '900', color: DS.textPrimary },
+  cardBlurb: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2, lineHeight: 13 },
   cardTick: { position: 'absolute', top: 8, right: 8 },
 
   segment: { flexDirection: 'row', gap: 8 },
   segBtn: {
-    flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center',
+    flex: 1, paddingVertical: 12, borderRadius: radiusScale.md, alignItems: 'center',
     backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.border,
   },
   segBtnOn: { borderColor: DS.lime, backgroundColor: DS.lime + '12' },
-  segText: { fontSize: 13.5, fontWeight: '800', color: DS.textVariant },
+  segText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textVariant },
   segTextOn: { color: DS.lime },
 
   select: {
     flexDirection: 'row', alignItems: 'center', gap: 9, height: 50, paddingHorizontal: 14,
-    borderRadius: 12, backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.border,
+    borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.border,
   },
-  selectText: { flex: 1, fontSize: 14, fontWeight: '700', color: DS.textPrimary },
+  selectText: { flex: 1, fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textPrimary },
 
-  err: { fontSize: 11, fontWeight: '700', color: DS.coral, marginTop: 6 },
+  err: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.coral, marginTop: 6 },
 
   backdrop: { flex: 1, backgroundColor: '#0009' },
   sheet: {
     backgroundColor: DS.surfaceLow, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28,
   },
-  grab: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: DS.faint, marginBottom: 12 },
-  sheetTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginBottom: 6 },
-  groupLabel: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8, marginTop: 14, marginBottom: 2 },
+  grab: { alignSelf: 'center', width: 38, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.faint, marginBottom: 12 },
+  sheetTitle: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 6 },
+  groupLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8, marginTop: 14, marginBottom: 2 },
   optionRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
-  optionText: { fontSize: 14.5, fontWeight: '600', color: DS.textPrimary },
+  optionText: { fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textPrimary },
 });

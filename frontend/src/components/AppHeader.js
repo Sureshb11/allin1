@@ -11,12 +11,14 @@ import BrandLogo from './BrandLogo';
 import HexAvatar from './HexAvatar';
 import ExploreMenu from './ExploreMenu';
 import { Text } from 'react-native';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // Unread badges: wide enough for their digits, and not scaled with the text
 // size — a 17pt pill holding "51" at 1.2× read "5…". The bell's and the chat
 // button's accessibility labels already say the full count.
 const badgeLabel = (n) => (n > 99 ? '99+' : String(n));
-const badgeWidth = (n) => ({ minWidth: [17, 17, 23, 29][badgeLabel(n).length] || 29 });
+// Sized for 11pt digits (the text floor); at 17pt the box clipped them.
+const badgeWidth = (n) => ({ minWidth: [19, 19, 26, 32][badgeLabel(n).length] || 32 });
 
 export default function AppHeader({ transparent = false }) {
   const navigation = useNavigation();
@@ -120,11 +122,11 @@ const styles = StyleSheet.create({
   // badge does. The border is the header's own colour, so the badge reads as
   // lifted off the icon rather than fused to it.
   badge: {
-    position: 'absolute', top: -5, right: -7,
-    minWidth: 17, height: 17, borderRadius: 9, borderWidth: 2,
+    position: 'absolute', top: -6, right: -8,
+    minWidth: 19, height: 19, borderRadius: radiusScale.full, borderWidth: 2,
     paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center',
   },
-  badgeTxt: { color: '#fff', fontSize: 9.5, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  badgeTxt: { color: '#fff', fontSize: typeScale.micro.fontSize, fontWeight: '900', fontVariant: ['tabular-nums'] },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -144,6 +146,6 @@ const styles = StyleSheet.create({
   avatar: {
     width: 26,
     height: 26,
-    borderRadius: 13,
+    borderRadius: radiusScale.full,
   },
 });

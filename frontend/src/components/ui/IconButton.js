@@ -12,7 +12,7 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../theme/ThemeContext';
-import { touch } from '../../theme/tokens';
+import { touch, radius as radiusScale } from '../../theme/tokens';
 import { haptic } from '../../utils/haptics';
 import AppText from './AppText';
 
@@ -42,7 +42,7 @@ export default function IconButton({
       <Icon name={icon} size={iconSize || Math.round(size * 0.55)} color={fg} />
       {!!badge && (
         <View style={{
-          position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: 9,
+          position: 'absolute', top: -2, right: -2, minWidth: 18, height: 18, paddingHorizontal: 4, borderRadius: radiusScale.full,
           backgroundColor: DS.danger, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: DS.bg,
         }}>
           <AppText variant="micro" color="#ffffff" maxFontSizeMultiplier={1}>{badge > 99 ? '99+' : String(badge)}</AppText>

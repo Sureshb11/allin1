@@ -56,9 +56,18 @@ if (process.argv.includes('--json')) {
   process.exit(0);
 }
 
-const all = everything.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+// The distinct-size and -radius counts skip the pixel-exact art the UI guard
+// also exempts (the burned-in score bar, the ball art, the camera UI) plus the
+// dev-only Ball Lab: those are drawn to exact pixels on purpose. They're counted
+// on their own line below so nothing is hidden.
+const ART = [/ScoreBarOverlay\.js$/, /components[\\/]CricketBall[\\/]/, /GoLiveScreen\.js$/, /BallLabScreen\.js$/];
+const isArt = (f) => ART.some((re) => re.test(f));
+const all = everything.filter((f) => !isArt(f)).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
+const art = everything.filter(isArt).map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const allSizes = new Set([...all.matchAll(/fontSize:\s*(\d+(?:\.\d+)?)/g)].map((m) => m[1]));
 const radii = new Set([...all.matchAll(/borderRadius:\s*(\d+)/g)].map((m) => m[1]));
+const artSizes = new Set([...art.matchAll(/fontSize:\s*(\d+(?:\.\d+)?)/g)].map((m) => m[1]));
+const artRadii = new Set([...art.matchAll(/borderRadius:\s*(\d+)/g)].map((m) => m[1]));
 const sum = (k) => rows.reduce((n, r) => n + (typeof r[k] === 'number' ? r[k] : r[k] ? 1 : 0), 0);
 const n = rows.length;
 const kbGaps = rows.filter((r) => r.formInputs > 0 && !r.keyboard).map((r) => r.screen);
@@ -68,6 +77,7 @@ const line = (label, value, target) => console.log(`  ${label.padEnd(44)} ${Stri
 line('distinct font sizes (screens + components)', allSizes.size, '≤ 12');
 line('text below 11pt (screens)', sum('tinyText'), '0');
 line('distinct corner radii (screens + components)', radii.size, '≤ 8');
+line('  pixel-exact art, exempt (sizes / radii)', `${artSizes.size} / ${artRadii.size}`, 'n/a');
 line('hard-coded colours in screens', sum('hex'), '≤ 20, documented');
 line('text on the type scale (AppText / type.*)', count(/<AppText\b|\btype\.\w+|Typography\./g, all), 'every text');
 line('screens using components/ui', rows.filter((r) => r.usesUi).length + `/${n}`, 'all, screen by screen');

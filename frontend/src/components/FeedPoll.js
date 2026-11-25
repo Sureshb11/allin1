@@ -17,6 +17,7 @@ import legendsApi from '../services/LegendsApi';
 import { showToast } from './Toast';
 import { haptic } from '../utils/haptics';
 import { fmtNumber } from '../utils/format';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export const MAX_POLL_OPTIONS = 6;
 
@@ -148,23 +149,23 @@ export function PollOptionsEditor({ options, setOptions, multi, setMulti, disabl
 export const pollAnswers = (options) => [...new Set(options.map((o) => o.trim()).filter(Boolean))];
 
 const makeStyles = (DS) => StyleSheet.create({
-  wrap: { marginHorizontal: 14, marginBottom: 6, padding: 14, borderRadius: 16, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.border, gap: 8 },
+  wrap: { marginHorizontal: 14, marginBottom: 6, padding: 14, borderRadius: radiusScale.lg, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.border, gap: 8 },
   kickerRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  kicker: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: DS.lime },
-  question: { fontSize: 17, fontWeight: '800', color: DS.textPrimary, lineHeight: 23, marginBottom: 2 },
-  opt: { borderRadius: 12, borderWidth: 1, borderColor: DS.border, overflow: 'hidden', backgroundColor: DS.surfaceHigh },
+  kicker: { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1, color: DS.lime },
+  question: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, lineHeight: 24, marginBottom: 2 },
+  opt: { borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.border, overflow: 'hidden', backgroundColor: DS.surfaceHigh },
   optOn: { borderColor: DS.lime },
   fill: { position: 'absolute', top: 0, bottom: 0, left: 0, backgroundColor: DS.lime + '22' },
   fillLead: { backgroundColor: DS.lime + '3d' },
   optRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 11 },
-  optTxt: { flex: 1, fontSize: 15, fontWeight: '600', color: DS.textPrimary },
+  optTxt: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textPrimary },
   optTxtOn: { color: DS.lime, fontWeight: '800' },
-  pct: { fontSize: 14, fontWeight: '700', color: DS.textMuted },
-  foot: { fontSize: 12, color: DS.textMuted, marginTop: 2 },
-  editRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: DS.border, borderRadius: 12, paddingHorizontal: 12, backgroundColor: DS.surface },
-  editInput: { flex: 1, color: DS.textPrimary, fontSize: 15, paddingVertical: 10 },
+  pct: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textMuted },
+  foot: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 2 },
+  editRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: DS.border, borderRadius: radiusScale.md, paddingHorizontal: 12, backgroundColor: DS.surface },
+  editInput: { flex: 1, color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, paddingVertical: 10 },
   addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
-  addTxt: { color: DS.lime, fontWeight: '700', fontSize: 14 },
+  addTxt: { color: DS.lime, fontWeight: '700', fontSize: typeScale.callout.fontSize },
   multiRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: 4 },
-  multiTxt: { color: DS.textPrimary, fontSize: 14, fontWeight: '600' },
+  multiTxt: { color: DS.textPrimary, fontSize: typeScale.callout.fontSize, fontWeight: '600' },
 });

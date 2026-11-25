@@ -31,7 +31,7 @@ import BrandLogo from '../components/BrandLogo';
 import useReducedMotion from '../utils/useReducedMotion';
 import useScreenReader from '../utils/useScreenReader';
 import { AppText } from '../components/ui';
-import { radius, space } from '../theme/tokens';
+import { radius, space, type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 const { width: SW } = Dimensions.get('window');
@@ -906,18 +906,18 @@ const makeS = (A) => StyleSheet.create({
     paddingTop: 52, paddingHorizontal: 18, paddingBottom: 2
   },
   backBtn: { padding: 6, marginLeft: -6 },
-  brand: { flex: 1, marginLeft: 8, fontSize: 16, fontWeight: '900', color: A.ink, letterSpacing: 1 },
+  brand: { flex: 1, marginLeft: 8, fontSize: typeScale.body.fontSize, fontWeight: '900', color: A.ink, letterSpacing: 1 },
   avatar: {
-    width: 36, height: 36, borderRadius: 18,
+    width: 36, height: 36, borderRadius: radiusScale.full,
     backgroundColor: A.cellHi, alignItems: 'center', justifyContent: 'center'
   },
-  avatarImg: { width: 36, height: 36, borderRadius: 18 },
+  avatarImg: { width: 36, height: 36, borderRadius: radiusScale.full },
 
   titleBlock: { alignItems: 'center', paddingTop: 8, paddingBottom: 6, paddingHorizontal: 24 },
   // Editorial type: a quiet tracked kicker over a big clean white headline —
   // scale contrast does the work, not colour or italics.
-  title1: { fontSize: 11, fontWeight: '700', color: A.textMuted, letterSpacing: 4.5, marginBottom: 6 },
-  title2: { fontSize: 48, fontWeight: '900', color: A.lime, letterSpacing: 2, lineHeight: 52 },
+  title1: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: A.textMuted, letterSpacing: 4.5, marginBottom: 6 },
+  title2: { fontSize: typeScale.display.fontSize, fontWeight: '900', color: A.lime, letterSpacing: 2, lineHeight: 52 },
 
   grid: { flex: 1, overflow: 'hidden' },
   list: { paddingHorizontal: space.lg, paddingVertical: space.sm, gap: space.sm },
@@ -933,12 +933,12 @@ const makeS = (A) => StyleSheet.create({
   startDock: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 30 },
   startSolid: {
     alignSelf: 'center', paddingHorizontal: 40,
-    height: 56, borderRadius: 16, backgroundColor: A.blueDeep,
+    height: 56, borderRadius: radiusScale.lg, backgroundColor: A.blueDeep,
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
     shadowColor: A.blueDeep, shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.35, shadowRadius: 14, elevation: 8
   },
-  startSolidTxt: { fontSize: 15, fontWeight: '800', color: '#ffffff', letterSpacing: 3 },
+  startSolidTxt: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: '#ffffff', letterSpacing: 3 },
   // Not-yet-shipped sport: a quiet outlined slab instead of the loud solid CTA,
   // so it reads as unavailable at a glance rather than as a broken button.
   startSoon: {
@@ -950,9 +950,9 @@ const makeS = (A) => StyleSheet.create({
   tagBadge: {
     alignSelf: 'center', marginBottom: 16,
     paddingHorizontal: 16, paddingVertical: 6,
-    borderRadius: 20, backgroundColor: A.lime + '1A',
+    borderRadius: radiusScale.xl, backgroundColor: A.lime + '1A',
     borderWidth: 1, borderColor: A.lime + '40',
     shadowColor: A.lime, shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }
   },
-  tagText: { color: A.lime, fontSize: 11, fontWeight: '800', letterSpacing: 2 }
+  tagText: { color: A.lime, fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 2 }
 });

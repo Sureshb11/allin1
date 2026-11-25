@@ -3,6 +3,7 @@ import { TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
+import { radius as radiusScale } from '../theme/tokens';
 
 export default function ThemeToggleButton({ style }) {
   const { toggle, isDark, colors } = useTheme();
@@ -24,7 +25,7 @@ export default function ThemeToggleButton({ style }) {
 const styles = StyleSheet.create({
   btn: {
     padding: 8,
-    borderRadius: 24,
+    borderRadius: radiusScale.xxl,
     backgroundColor: 'rgba(128,128,128,0.1)',
   }
 });

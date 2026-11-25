@@ -11,7 +11,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeContext';
-import { radius, space } from '../../theme/tokens';
+import { radius, space, radius as radiusScale } from '../../theme/tokens';
 import useReducedMotion from '../../utils/useReducedMotion';
 import AppText from './AppText';
 
@@ -79,7 +79,7 @@ export default function StatusPill({ status, label, size = 'md', style }) {
         backgroundColor: C.bg, borderWidth: 1, borderColor: C.border,
       }, style]}
     >
-      {k.dot && <Animated.View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: C.fg, opacity: pulse }} />}
+      {k.dot && <Animated.View style={{ width: 6, height: 6, borderRadius: radiusScale.full, backgroundColor: C.fg, opacity: pulse }} />}
       <AppText variant="micro" weight="900" color={C.fg} maxFontSizeMultiplier={1.2}>{label || k.label}</AppText>
     </View>
   );

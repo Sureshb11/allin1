@@ -4,7 +4,7 @@ import {
   TextInput, Modal, ScrollView, RefreshControl, Animated, Linking, Alert, LayoutAnimation
 } from 'react-native';
 import { Skeleton } from '../components/ui';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 import { GestureDetector, Gesture } from 'react-native-gesture-handler';
 import { useFilterSwipe, filterEntering } from '../utils/useFilterSwipe';
@@ -77,7 +77,7 @@ function MagneticFAB({ onPress, DS }) {
     <GestureDetector gesture={pan}>
       <Reanimated.View style={[
         style, 
-        { position: 'absolute', bottom: 40, right: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: DS.lime, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, zIndex: 999 }
+        { position: 'absolute', bottom: 40, right: 20, width: 56, height: 56, borderRadius: radiusScale.full, backgroundColor: DS.lime, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6, zIndex: 999 }
       ]}>
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Post a listing" hitSlop={8} activeOpacity={0.8} onPress={onPress} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
           <Icon name="plus" size={30} color={DS.bg} />
@@ -116,7 +116,7 @@ const DynamicIsland = React.forwardRef((props, ref) => {
 
   return (
     <Reanimated.View style={[
-      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
+      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: radiusScale.xxl, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
       {/* the island is always black; a light-mode green vanishes on it */}
@@ -146,7 +146,7 @@ function ScoutSkeleton({ DS }) {
   return (
     <View style={{ padding: 16, gap: 14 }}>
       {[0, 1, 2].map((i) => (
-        <View key={i} style={{ backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 14, gap: 12, overflow: 'hidden' }}>
+        <View key={i} style={{ backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, padding: 14, gap: 12, overflow: 'hidden' }}>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Bar DS={DS} w={34} h={34} r={17} shimmer={shimmers[i]} />
             <View style={{ gap: 6 }}>
@@ -994,7 +994,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 20 }]}>
         <Icon name="account-search-outline" size={48} color={DS.textMuted} style={{ marginBottom: 16 }} />
-        <Text style={{ color: DS.text, fontSize: 16, textAlign: 'center', marginBottom: 20 }}>
+        <Text style={{ color: DS.text, fontSize: typeScale.body.fontSize, textAlign: 'center', marginBottom: 20 }}>
           Your sport preference is required to use Scout.
         </Text>
         <PrimaryButton label="Update Profile" onPress={() => navigation.navigate('MySports')} />
@@ -1312,18 +1312,18 @@ const makeStyles = (DS) => StyleSheet.create({
   brandBar: { flexDirection: 'row', alignItems: 'center', backgroundColor: 'transparent', paddingTop: 48, paddingBottom: 14, paddingHorizontal: 16 },
   // 40x40: a 22px icon with 4px padding was a 30px target, well under the 44pt
   // minimum and the easiest thing on the screen to miss.
-  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
-  addBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', marginRight: 6 },
+  addBtn: { width: 40, height: 40, borderRadius: radiusScale.full, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
 
   /* Hero */
   hero: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 4, backgroundColor: DS.bg },
-  heroTitle: { fontSize: 20, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.5 },
-  heroSubtitle: { fontSize: 12, color: DS.textMuted, marginTop: 2, lineHeight: 18 },
+  heroTitle: { fontSize: typeScale.title3.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.5 },
+  heroSubtitle: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 2, lineHeight: 18 },
 
   /* Search — pill-shaped, prominent. */
   searchWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8, backgroundColor: DS.bg },
-  searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surfaceHigh, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, gap: 8, borderWidth: 0 },
-  searchInput: { flex: 1, fontSize: 15, color: DS.textPrimary, padding: 0 },
+  searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.full, paddingHorizontal: 16, paddingVertical: 10, gap: 8, borderWidth: 0 },
+  searchInput: { flex: 1, fontSize: typeScale.subhead.fontSize, color: DS.textPrimary, padding: 0 },
 
   /* Filter chips — labelled + counted; the row scrolls under a self-driven Pan. */
   tabs: { backgroundColor: DS.bg, flexGrow: 0, flexShrink: 0, borderBottomWidth: 1, borderBottomColor: DS.faint },
@@ -1339,11 +1339,11 @@ const makeStyles = (DS) => StyleSheet.create({
   tabActive: { borderBottomColor: DS.lime },
   // Zero listings: still there, still tappable, just visibly quieter.
   tabEmpty: { opacity: 0.45 },
-  tabText: { fontSize: 14, color: DS.textVariant, fontWeight: '600', includeFontPadding: false },
+  tabText: { fontSize: typeScale.callout.fontSize, color: DS.textVariant, fontWeight: '600', includeFontPadding: false },
   tabTextActive: { color: DS.lime, fontWeight: 'bold' },
-  tabCountWrap: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: 999, backgroundColor: DS.surfaceHigh },
+  tabCountWrap: { paddingHorizontal: 6, paddingVertical: 2, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh },
   tabCountWrapActive: { backgroundColor: DS.lime + '15' },
-  tabCount: { fontSize: 11, color: DS.textMuted, fontWeight: '600', includeFontPadding: false },
+  tabCount: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, fontWeight: '600', includeFontPadding: false },
   tabCountActive: { color: DS.lime, fontWeight: '800', opacity: 1 },
 
   /* List — bordered rows, not floating cards: ~5 listings a screen instead of 2. */
@@ -1354,11 +1354,11 @@ const makeStyles = (DS) => StyleSheet.create({
 
   row: { 
     flexDirection: 'row', alignItems: 'flex-start', gap: 12, padding: 14,
-    backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, 
+    backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, 
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 3, elevation: 2 
   },
   rowIconAvatar: {
-    width: 34, height: 34, borderRadius: 17, backgroundColor: DS.surfaceHigh,
+    width: 34, height: 34, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh,
     alignItems: 'center', justifyContent: 'center',
   },
   rowMain: { flex: 1, minWidth: 0, gap: 2 },
@@ -1366,10 +1366,10 @@ const makeStyles = (DS) => StyleSheet.create({
   // 14.5 rather than 15: the full title is longer than the stripped ask it
   // replaced, and this keeps the common case on one line inside the ~190px the
   // fixed-width action column leaves.
-  rowAsk: { fontSize: 14, fontWeight: '600', color: DS.textPrimary, letterSpacing: -0.2, lineHeight: 18 },
-  rowWho: { fontSize: 12, color: DS.textVariant, fontWeight: '500' },
-  rowMeta: { fontSize: 12, color: DS.textMuted },
-  rowNote: { fontSize: 11, color: DS.textVariant, marginTop: 3, lineHeight: 15 },
+  rowAsk: { fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textPrimary, letterSpacing: -0.2, lineHeight: 18 },
+  rowWho: { fontSize: typeScale.caption.fontSize, color: DS.textVariant, fontWeight: '500' },
+  rowMeta: { fontSize: typeScale.caption.fontSize, color: DS.textMuted },
+  rowNote: { fontSize: typeScale.micro.fontSize, color: DS.textVariant, marginTop: 3, lineHeight: 15 },
 
   /* One action per row, right-aligned so they form a single scannable column.
      The three variants below carry IDENTICAL geometry on purpose — a row whose
@@ -1379,28 +1379,28 @@ const makeStyles = (DS) => StyleSheet.create({
      inside the box, so the 1px-bordered variants would otherwise sit taller. */
   rowCta: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
-    minWidth: 72, height: 32, borderRadius: 8, paddingHorizontal: 10, marginTop: 2,
+    minWidth: 72, height: 32, borderRadius: radiusScale.sm, paddingHorizontal: 10, marginTop: 2,
     // Near-black primary (pav().control, applied inline — it's theme-derived).
     // The green accent already carries selected chips, avatar initials, ghost
     // buttons and the empty-state CTA; a green Connect on every row turned the
     // list into a green stripe and left the accent meaning nothing.
     borderWidth: 1, borderColor: DS.faint,
   },
-  rowCtaText: { fontSize: 11, fontWeight: '800' },
+  rowCtaText: { fontSize: typeScale.micro.fontSize, fontWeight: '800' },
   rowGhostBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4,
-    minWidth: 72, height: 32, borderRadius: 8, paddingHorizontal: 10, marginTop: 2,
+    minWidth: 72, height: 32, borderRadius: radiusScale.sm, paddingHorizontal: 10, marginTop: 2,
     borderWidth: 1.5, borderColor: DS.lime,
   },
-  rowGhostText: { fontSize: 11, fontWeight: '800', color: DS.lime },
+  rowGhostText: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.lime },
   ownerActions: { flexDirection: 'row', gap: 10, marginTop: 14 },
   ownerBtn: { flex: 1, height: 38, marginTop: 0 },
   rowFlag: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    minWidth: 96, height: 34, borderRadius: 8, paddingHorizontal: 10, alignSelf: 'center',
+    minWidth: 96, height: 34, borderRadius: radiusScale.sm, paddingHorizontal: 10, alignSelf: 'center',
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint,
   },
-  rowFlagText: { fontSize: 11.5, fontWeight: '700', color: DS.textMuted },
+  rowFlagText: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted },
 
   /* Row body is one tap target; the action button beside it is its own. */
   rowTap: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: 11 },
@@ -1408,59 +1408,59 @@ const makeStyles = (DS) => StyleSheet.create({
   /* ── Listing detail sheet ── */
   detailBody: { padding: 18, paddingBottom: 32, gap: 14 },
   detailHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  detailPoster: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
-  detailPosted: { fontSize: 12, color: DS.textMuted, marginTop: 1 },
-  detailAsk: { fontSize: 21, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.4, lineHeight: 27 },
+  detailPoster: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
+  detailPosted: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 1 },
+  detailAsk: { fontSize: typeScale.title3.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.4, lineHeight: 27 },
 
-  factList: { backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 12, gap: 10 },
+  factList: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, padding: 12, gap: 10 },
   factRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 9 },
-  factLabel: { width: 76, fontSize: 12, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.3 },
-  factValue: { flex: 1, fontSize: 13, fontWeight: '600', color: DS.textPrimary },
+  factLabel: { width: 76, fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.3 },
+  factValue: { flex: 1, fontSize: typeScale.footnote.fontSize, fontWeight: '600', color: DS.textPrimary },
 
   notesBox: { gap: 6 },
   notesLabel: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
-  notesText: { fontSize: 14, color: DS.textVariant, lineHeight: 21 },
+  notesText: { fontSize: typeScale.callout.fontSize, color: DS.textVariant, lineHeight: 21 },
 
   // Shown only when the poster opted in; taps through to the dialer.
   contactBox: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 13,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, padding: 13,
     borderWidth: 1, borderColor: DS.lime,
   },
   contactLocked: {
     flexDirection: 'row', alignItems: 'center', gap: 9,
-    backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 13,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, padding: 13,
   },
-  contactLockedText: { flex: 1, fontSize: 12.5, fontWeight: '600', color: DS.textMuted },
+  contactLockedText: { flex: 1, fontSize: typeScale.footnote.fontSize, fontWeight: '600', color: DS.textMuted },
   contactLabel: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 0.8 },
-  contactPhone: { flex: 1, fontSize: 15, fontWeight: '800', color: DS.lime, letterSpacing: 0.4 },
-  contactValue: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 2 },
+  contactPhone: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 0.4 },
+  contactValue: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 2 },
 
   detailAction: { marginTop: 4, alignItems: 'stretch' },
-  editText: { fontSize: 13, fontWeight: '800', color: DS.lime },
-  hideText: { fontSize: 13, fontWeight: '700', color: DS.textMuted },
+  editText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.lime },
+  hideText: { fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.textMuted },
   hiddenNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14 },
-  hiddenNoteText: { fontSize: 12, color: DS.textMuted },
-  hiddenUndo: { fontSize: 12, fontWeight: '800', color: DS.lime },
-  deleteText: { fontSize: 13, fontWeight: '800', color: DS.coral },
+  hiddenNoteText: { fontSize: typeScale.caption.fontSize, color: DS.textMuted },
+  hiddenUndo: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.lime },
+  deleteText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.coral },
   // Full-width variant of the row buttons for the sheet's single primary action.
   ctaWide: { alignSelf: 'stretch', height: 46, minWidth: 0 },
 
   /* "Needs your reply" — pulled out of the feed and pinned on top. */
   inbox: {
-    backgroundColor: DS.surface, borderRadius: 14, borderWidth: 1, borderColor: DS.coral,
+    backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.coral,
     padding: 12, gap: 10, marginBottom: 14,
   },
   inboxHead: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  inboxTitle: { fontSize: 12, fontWeight: '800', color: DS.coral, letterSpacing: 0.3 },
+  inboxTitle: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.coral, letterSpacing: 0.3 },
   inboxRow: { gap: 8 },
-  inboxName: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
-  inboxFor: { fontSize: 12, fontWeight: '500', color: DS.textMuted },
+  inboxName: { fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.textPrimary },
+  inboxFor: { fontSize: typeScale.caption.fontSize, fontWeight: '500', color: DS.textMuted },
   inboxActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   inboxDecline: {
     // 34 to match the Ask/Accept buttons beside it — a 32 here left the row
     // baseline half a pixel off and read as a misalignment.
-    width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center',
+    width: 34, height: 34, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint,
   },
 
@@ -1468,28 +1468,28 @@ const makeStyles = (DS) => StyleSheet.create({
   empty: { alignItems: 'center', paddingTop: 40, paddingHorizontal: 16 },
   emptyBox: { 
     width: '100%', alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24,
-    backgroundColor: DS.surface, borderRadius: 24, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' 
+    backgroundColor: DS.surface, borderRadius: radiusScale.xxl, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' 
   },
-  emptyIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: DS.lime + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  emptyText: { fontSize: 17, fontWeight: '800', color: DS.textPrimary, marginTop: 12, textAlign: 'center' },
-  emptySubText: { fontSize: 13.5, color: DS.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 20 },
+  emptyIconWrap: { width: 64, height: 64, borderRadius: radiusScale.full, backgroundColor: DS.lime + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyText: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 12, textAlign: 'center' },
+  emptySubText: { fontSize: typeScale.callout.fontSize, color: DS.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 21 },
   emptyCta: {
     flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 24,
-    backgroundColor: DS.lime, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 12,
+    backgroundColor: DS.lime, borderRadius: radiusScale.lg, paddingHorizontal: 20, paddingVertical: 12,
   },
-  emptyCtaText: { fontSize: 14, fontWeight: '800', color: DS.onLime },
+  emptyCtaText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.onLime },
 
   /* Modal */
   // DS.white on the accent green was ~2.2:1 — the selected format/age/day chips
   // were near-unreadable. DS.onLime is the dark ink the theme ships for exactly
   // this fill (~8.45:1), and it's what the filter and type chips already use.
-  suggestBox: { marginTop: 6, backgroundColor: DS.surface, borderRadius: 12, borderWidth: 1, borderColor: DS.faint, overflow: 'hidden' },
+  suggestBox: { marginTop: 6, backgroundColor: DS.surface, borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.faint, overflow: 'hidden' },
   suggestRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 1, borderBottomColor: DS.faint },
-  suggestCity: { fontSize: 14, fontWeight: '700', color: DS.textPrimary },
-  suggestMeta: { fontSize: 11, color: DS.textMuted, marginTop: 1 },
-  previewBox: { marginTop: 18, backgroundColor: DS.blueDeep + '10', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: DS.blueDeep + '22' },
+  suggestCity: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textPrimary },
+  suggestMeta: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, marginTop: 1 },
+  previewBox: { marginTop: 18, backgroundColor: DS.blueDeep + '10', borderRadius: radiusScale.md, padding: 14, borderWidth: 1, borderColor: DS.blueDeep + '22' },
   previewLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.blueDeep, letterSpacing: 1 },
-  previewTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 4 },
+  previewTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 4 },
   // Same role as Connect — the primary commit — so the same near-black
   // treatment (fill applied inline from pav().control). Was DS.blueDeep, which
   // the theme folds to the accent green, and it cast a green shadow to match.

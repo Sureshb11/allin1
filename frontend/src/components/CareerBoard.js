@@ -10,6 +10,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { getSport } from '../sports';
 import { getCareerPanels, readStat } from '../sports/careerStats';
 import { haptic } from '../utils/haptics';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // One career, drawn one way.
 //
@@ -66,7 +67,7 @@ function Particle({ angle, speed, color }) {
     const d = progress.value * speed;
     return {
       position: 'absolute',
-      width: 4, height: 4, borderRadius: 2, backgroundColor: color || '#fbbf24',
+      width: 4, height: 4, borderRadius: radiusScale.full, backgroundColor: color || '#fbbf24',
       top: '50%', left: '50%',
       transform: [
         { translateX: Math.cos(angle) * d },
@@ -151,10 +152,10 @@ function Tooltip({ i, x, y, v, activeIndex, color, H }) {
   return (
     <Reanimated.View style={style} pointerEvents="none">
       <View style={{ width: 1, height: H, backgroundColor: color, position: 'absolute', opacity: 0.4 }} />
-      <View style={{ top: y - 28, backgroundColor: DS.lime, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, zIndex: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4 }}>
-        <Text style={{ color: DS.onLime, fontSize: 11, fontWeight: '800' }}>{v}</Text>
+      <View style={{ top: y - 28, backgroundColor: DS.lime, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radiusScale.sm, zIndex: 10, shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 4 }}>
+        <Text style={{ color: DS.onLime, fontSize: typeScale.micro.fontSize, fontWeight: '800' }}>{v}</Text>
       </View>
-      <View style={{ top: y - 4, width: 8, height: 8, borderRadius: 4, backgroundColor: color, position: 'absolute', borderWidth: 2, borderColor: DS.surface }} />
+      <View style={{ top: y - 4, width: 8, height: 8, borderRadius: radiusScale.full, backgroundColor: color, position: 'absolute', borderWidth: 2, borderColor: DS.surface }} />
     </Reanimated.View>
   );
 }
@@ -288,7 +289,7 @@ function StatCell({ s, i, styles }) {
     top: touchY.value - 60,
     width: 120,
     height: 120,
-    borderRadius: 60,
+    borderRadius: radiusScale.full,
     backgroundColor: 'rgba(16, 185, 129, 0.15)', // Lime glow
     opacity: isPressed.value,
     transform: [{ scale: isPressed.value ? 1 : 0.8 }],
@@ -320,7 +321,7 @@ function StatCell({ s, i, styles }) {
       backgroundColor: FLIP_BG,
       justifyContent: 'center',
       alignItems: 'center',
-      borderRadius: 16,
+      borderRadius: radiusScale.lg,
       borderWidth: 1, borderColor: 'rgba(251,191,36,0.35)'
     };
   });
@@ -345,14 +346,14 @@ function StatCell({ s, i, styles }) {
         <Reanimated.View style={[backStyle, { padding: 8, width: '100%', height: '100%' }]}>
           {/* The label always shows now — it is what the number on the front
               was, and a flipped tile without it is just a number. */}
-          <Text numberOfLines={2} style={{ color: FLIP_FG, fontSize: 10, fontWeight: '800', textAlign: 'center', letterSpacing: 0.5 }}>
+          <Text numberOfLines={2} style={{ color: FLIP_FG, fontSize: typeScale.micro.fontSize, fontWeight: '800', textAlign: 'center', letterSpacing: 0.5 }}>
             {s.label.toUpperCase()}
           </Text>
-          <Text style={{ color: FLIP_FG, fontSize: 17, fontWeight: '900', marginTop: 4 }}>{s.value}</Text>
+          <Text style={{ color: FLIP_FG, fontSize: typeScale.headline.fontSize, fontWeight: '900', marginTop: 4 }}>{s.value}</Text>
           {!!s.detail && (
             <Text
               numberOfLines={2}
-              style={{ color: FLIP_FG, fontSize: 10, fontWeight: '700', textAlign: 'center', marginTop: 3 }}
+              style={{ color: FLIP_FG, fontSize: typeScale.micro.fontSize, fontWeight: '700', textAlign: 'center', marginTop: 3 }}
             >
               {s.detail}
             </Text>
@@ -507,7 +508,7 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
       <ViewShot ref={captureRef} options={{ format: 'png', quality: 0.95 }} style={{ backgroundColor: DS.bg }}>
         <View style={{ gap: 10 }}>
           <View style={[styles.card, { padding: 0, borderWidth: 0, backgroundColor: 'transparent', shadowColor: DS.lime, shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.15, shadowRadius: 16, elevation: 8 }]}>
-            <View style={[StyleSheet.absoluteFill, { borderRadius: 16, overflow: 'hidden' }]}>
+            <View style={[StyleSheet.absoluteFill, { borderRadius: radiusScale.lg, overflow: 'hidden' }]}>
               <Svg height="100%" width="100%">
                 <Defs>
                   <LinearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
@@ -518,18 +519,18 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                 <Rect x="0" y="0" width="100%" height="100%" fill="url(#heroGrad)" />
               </Svg>
             </View>
-            <View style={[StyleSheet.absoluteFill, { borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', pointerEvents: 'none' }]} />
+            <View style={[StyleSheet.absoluteFill, { borderRadius: radiusScale.lg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.2)', pointerEvents: 'none' }]} />
 
             <View style={{ padding: 16 }}>
-              <Text style={{ fontSize: 10, fontWeight: '800', color: 'rgba(255,255,255,0.6)', letterSpacing: 1, marginBottom: 12 }}>{sportName.toUpperCase()} CAREER</Text>
+              <Text style={{ fontSize: typeScale.micro.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.6)', letterSpacing: 1, marginBottom: 12 }}>{sportName.toUpperCase()} CAREER</Text>
               
               <View>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Text style={{ fontSize: 42, fontWeight: '900', color: '#ffffff', letterSpacing: -2, lineHeight: 46, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 }}>{matches}</Text>
+                  <Text style={{ fontSize: typeScale.display.fontSize, fontWeight: '900', color: '#ffffff', letterSpacing: -2, lineHeight: 48, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 4 }}>{matches}</Text>
                   
                   {form.length > 0 && (
                     <>
-                      <Text style={{ fontSize: 28, fontWeight: '300', color: 'rgba(255,255,255,0.4)', marginHorizontal: 12, marginTop: -4 }}>-</Text>
+                      <Text style={{ fontSize: typeScale.title1.fontSize, fontWeight: '300', color: 'rgba(255,255,255,0.4)', marginHorizontal: 12, marginTop: -4 }}>-</Text>
                       <View style={{ flex: 1 }}>
                         <GestureDetector gesture={formPan}>
                         <Reanimated.ScrollView
@@ -550,15 +551,15 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                                 accessibilityLabel={`${won ? 'Won' : lost ? 'Lost' : 'Tied'} vs ${m.opponent || 'unknown'}`
                                   + (award ? `, ${AWARD_NAME[award] || 'award'}` : '')}
                                 style={{
-                                  width: 30, height: 30, borderRadius: 15,
+                                  width: 30, height: 30, borderRadius: radiusScale.full,
                                   alignItems: 'center', justifyContent: 'center',
                                   backgroundColor: won ? DS.success : lost ? DS.coral : 'rgba(255,255,255,0.2)',
                                   borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)',
                                   shadowColor: '#000', shadowOffset: { width: 0, height: 3 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 4
                                 }}>
-                                <Text style={{ color: '#ffffff', fontSize: 13, fontWeight: '800' }}>{m.result || 'T'}</Text>
+                                <Text style={{ color: '#ffffff', fontSize: typeScale.footnote.fontSize, fontWeight: '800' }}>{m.result || 'T'}</Text>
                                 {award && (
-                                  <View style={{ position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: 8, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
+                                  <View style={{ position: 'absolute', top: -5, right: -5, width: 16, height: 16, borderRadius: radiusScale.full, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
                                     <Icon name={AWARD_ICON[award] || 'star'} size={10} color="#0f4c3a" />
                                   </View>
                                 )}
@@ -578,7 +579,7 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                     already the row of W and L discs beside it. Only the win
                     rate was new, and it belongs next to the games it counts. */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 3, paddingLeft: 2 }}>
-                  <Text style={{ fontSize: 9, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.5 }}>
+                  <Text style={{ fontSize: typeScale.micro.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.5 }}>
                     {matches === 1 ? 'MATCH' : 'MATCHES'}
                   </Text>
                   {hasRecord && (
@@ -617,8 +618,8 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                         margin: 0, gap: 4
                       }]}>
                         <Icon name={a.icon} size={12} color={a.major ? '#ffd700' : '#ffffff'} />
-                        <Text style={[styles.honourCount, { color: a.major ? '#ffd700' : '#ffffff', fontSize: 11, fontWeight: '800' }]}>{a.n}</Text>
-                        <Text style={[styles.honourLabel, { color: a.major ? '#ffd700' : 'rgba(255,255,255,0.8)', fontSize: 9, fontWeight: '700', letterSpacing: 0.5 }]}>{a.label}</Text>
+                        <Text style={[styles.honourCount, { color: a.major ? '#ffd700' : '#ffffff', fontSize: typeScale.micro.fontSize, fontWeight: '800' }]}>{a.n}</Text>
+                        <Text style={[styles.honourLabel, { color: a.major ? '#ffd700' : 'rgba(255,255,255,0.8)', fontSize: typeScale.micro.fontSize, fontWeight: '700', letterSpacing: 0.5 }]}>{a.label}</Text>
                       </View>
                     ))}
                   </Reanimated.ScrollView>
@@ -727,58 +728,58 @@ const makeStyles = (DS) => StyleSheet.create({
     borderBottomColor: 'transparent' 
   },
   segBtnOn: { borderBottomColor: DS.lime },
-  segText: { fontSize: 14, fontWeight: '600', color: DS.textMuted },
+  segText: { fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textMuted },
   segTextOn: { color: DS.lime, fontWeight: 'bold' },
 
   /* Shared card chrome — one surface, a hairline, a tiny caps label. */
-  card: { backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, paddingHorizontal: 13, paddingVertical: 12, gap: 11 },
+  card: { backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, paddingHorizontal: 13, paddingVertical: 12, gap: 11 },
   cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  cardLabel: { fontSize: 10, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7 },
-  cardMetaText: { fontSize: 11, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
+  cardLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7 },
+  cardMetaText: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
 
   /* Honours: match the slate-50 background and text-slate-600 */
   honours: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   honour: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: radiusScale.full,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
   },
   honourMajor: {},
-  hdrSep: { color: 'rgba(255,255,255,0.45)', fontSize: 9, fontWeight: '800', marginHorizontal: 6 },
-  hdrRecord: { color: '#ffffff', fontSize: 9, fontWeight: '900', letterSpacing: 1.2 },
-  hdrRecordDim: { color: 'rgba(255,255,255,0.7)', fontSize: 9, fontWeight: '800', letterSpacing: 1.2 },
-  honourCount: { fontSize: 10, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },
-  honourLabel: { fontSize: 10, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },
+  hdrSep: { color: 'rgba(255,255,255,0.45)', fontSize: typeScale.micro.fontSize, fontWeight: '800', marginHorizontal: 6 },
+  hdrRecord: { color: '#ffffff', fontSize: typeScale.micro.fontSize, fontWeight: '900', letterSpacing: 1.2 },
+  hdrRecordDim: { color: 'rgba(255,255,255,0.7)', fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1.2 },
+  honourCount: { fontSize: typeScale.micro.fontSize, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },
+  honourLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },
   honourTextMajor: {},
 
   /* Last five results: won / lost / tied, tappable through to the match. */
   formRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 8, marginBottom: 8 },
   formCol: { flex: 1, alignItems: 'center', gap: 6 },
   formDisc: {
-    width: 40, height: 40, borderRadius: 20,
+    width: 40, height: 40, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.15, shadowRadius: 3, elevation: 3
   },
-  formDiscText: { fontSize: 14, fontWeight: '700' },
-  formStar: { position: 'absolute', top: -4, right: -4, width: 16, height: 16, borderRadius: 8, backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center' },
-  formSub: { fontSize: 12, fontWeight: '500', color: DS.textMuted, fontVariant: ['tabular-nums'], marginTop: 4 },
+  formDiscText: { fontSize: typeScale.callout.fontSize, fontWeight: '700' },
+  formStar: { position: 'absolute', top: -4, right: -4, width: 16, height: 16, borderRadius: radiusScale.full, backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center' },
+  formSub: { fontSize: typeScale.caption.fontSize, fontWeight: '500', color: DS.textMuted, fontVariant: ['tabular-nums'], marginTop: 4 },
   formSubLatest: { color: DS.textPrimary },
 
   /* Bento-box stats layout */
   gridWrap: { marginTop: 12 },
   gridHead: { width: '100%', marginBottom: 8, paddingHorizontal: 4 },
-  gridHeadText: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
+  gridHeadText: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cell: { 
     paddingVertical: 14, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border,
+    backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border,
     shadowColor: DS.lime, shadowOffset: { width: 0, height: 0 }, shadowOpacity: 0.15, shadowRadius: 10, elevation: 4
   },
-  cellValLead: { color: DS.lime, fontSize: 24, fontWeight: '900', letterSpacing: 0.5 },
-  cellVal: { fontSize: 21, fontWeight: '800', color: DS.textPrimary, marginBottom: 2, letterSpacing: 0.5 },
-  cellLbl: { fontSize: 11, fontWeight: '700', color: DS.textVariant, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
+  cellValLead: { color: DS.lime, fontSize: typeScale.title2.fontSize, fontWeight: '900', letterSpacing: 0.5 },
+  cellVal: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 2, letterSpacing: 0.5 },
+  cellLbl: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textVariant, textAlign: 'center', textTransform: 'uppercase', letterSpacing: 1.2 },
 
-  chartCard: { backgroundColor: DS.surfaceHigh, borderRadius: 16, borderWidth: 1, borderColor: DS.border, paddingHorizontal: 16, paddingVertical: 12, gap: 16, marginBottom: 16 },
+  chartCard: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, paddingHorizontal: 16, paddingVertical: 12, gap: 16, marginBottom: 16 },
   
   dropdownWrap: {
     paddingHorizontal: 16,
@@ -788,7 +789,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   accordionWrap: {
     backgroundColor: DS.surface,
-    borderRadius: 16,
+    borderRadius: radiusScale.lg,
     borderWidth: 1,
     borderColor: DS.border,
     marginTop: 4,
@@ -806,7 +807,7 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingVertical: 14,
   },
   accordionTitle: {
-    fontSize: 14,
+    fontSize: typeScale.callout.fontSize,
     fontWeight: '800',
     color: DS.textPrimary,
   },

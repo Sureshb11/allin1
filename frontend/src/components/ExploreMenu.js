@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { haptic } from '../utils/haptics';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export const EXPLORE_SECTIONS = [
   {
@@ -116,20 +117,20 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surface, borderTopLeftRadius: 28, borderTopRightRadius: 28,
     paddingHorizontal: 20, paddingTop: 10,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.faint, marginBottom: 14 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.faint, marginBottom: 14 },
   headRow: { flexDirection: 'row', alignItems: 'center' },
-  title: { fontSize: 22, fontWeight: '800', letterSpacing: -0.3, color: DS.textPrimary },
-  subtitle: { fontSize: 13, color: DS.textMuted, marginTop: 2 },
-  close: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
-  section: { fontSize: 11, fontWeight: '800', letterSpacing: 1, color: DS.textMuted, textTransform: 'uppercase', marginBottom: 10 },
+  title: { fontSize: typeScale.title2.fontSize, fontWeight: '800', letterSpacing: -0.3, color: DS.textPrimary },
+  subtitle: { fontSize: typeScale.footnote.fontSize, color: DS.textMuted, marginTop: 2 },
+  close: { width: 36, height: 36, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
+  section: { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1, color: DS.textMuted, textTransform: 'uppercase', marginBottom: 10 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   tile: {
     flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64,
-    paddingHorizontal: 12, paddingVertical: 10, borderRadius: 16,
+    paddingHorizontal: 12, paddingVertical: 10, borderRadius: radiusScale.lg,
     backgroundColor: DS.surfaceHigh, borderWidth: StyleSheet.hairlineWidth, borderColor: DS.faint,
   },
   tilePressed: { opacity: 0.75, transform: [{ scale: 0.98 }] },
-  tileIcon: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  tileLabel: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
-  tileSub: { fontSize: 12, color: DS.textMuted, marginTop: 1 },
+  tileIcon: { width: 40, height: 40, borderRadius: radiusScale.md, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
+  tileSub: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 1 },
 });

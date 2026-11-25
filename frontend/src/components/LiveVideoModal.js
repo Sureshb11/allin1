@@ -10,6 +10,7 @@ import Video from 'react-native-video';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import legendsApi from '../services/LegendsApi';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 const RETRY_MS = 5000;
 
@@ -94,16 +95,16 @@ export default function LiveVideoModal({ visible, matchId, title, onClose }) {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#000' },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 8 },
-  close: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
-  title: { flex: 1, color: '#fff', fontSize: 16, fontWeight: '800' },
-  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: 13, backgroundColor: '#ff4d4d' },
-  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#fff' },
-  liveText: { color: '#fff', fontSize: 12, fontWeight: '900', letterSpacing: 1 },
-  replay: { paddingHorizontal: 10, height: 26, borderRadius: 13, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
-  replayText: { color: '#fff', fontSize: 12, fontWeight: '900', letterSpacing: 1 },
+  close: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.12)' },
+  title: { flex: 1, color: '#fff', fontSize: typeScale.body.fontSize, fontWeight: '800' },
+  live: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, height: 26, borderRadius: radiusScale.full, backgroundColor: '#ff4d4d' },
+  liveDot: { width: 7, height: 7, borderRadius: radiusScale.full, backgroundColor: '#fff' },
+  liveText: { color: '#fff', fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
+  replay: { paddingHorizontal: 10, height: 26, borderRadius: radiusScale.full, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.16)' },
+  replayText: { color: '#fff', fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
   stage: { flex: 1, justifyContent: 'center' },
   spinner: { position: 'absolute', alignSelf: 'center' },
   wait: { alignItems: 'center', paddingHorizontal: 32, gap: 14 },
-  waitText: { color: '#dfe2f3', fontSize: 15, fontWeight: '700', textAlign: 'center', lineHeight: 21 },
-  note: { color: '#8d90a2', fontSize: 12, textAlign: 'center', paddingTop: 8 },
+  waitText: { color: '#dfe2f3', fontSize: typeScale.subhead.fontSize, fontWeight: '700', textAlign: 'center', lineHeight: 21 },
+  note: { color: '#8d90a2', fontSize: typeScale.caption.fontSize, textAlign: 'center', paddingTop: 8 },
 });

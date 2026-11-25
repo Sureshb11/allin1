@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // The brand, in one place. Import these rather than retyping the words — a
 // tagline that drifts ("Where legends are born" / "…are Born") stops reading as
@@ -39,14 +40,14 @@ export default function BrandLogo({
   // without one it stays the inline row every header already lays out.
   const mark = (
     <View style={styles.headerBrand}>
-      <Text allowFontScaling={false} style={[styles.brandText, { color: activeTextColor, fontSize: 20 * scale }]}>LOCAL</Text>
+      <Text allowFontScaling={false} style={[styles.brandText, { color: activeTextColor, fontSize: typeScale.title3.fontSize * scale }]}>LOCAL</Text>
       <View style={[
         styles.brandBadge, 
         { 
           backgroundColor: activeBadgeColor,
           paddingHorizontal: 9 * scale, 
           paddingVertical: 3 * scale, 
-          borderRadius: 8 * scale 
+          borderRadius: radiusScale.sm * scale 
         }
       ]}>
         <Icon 
@@ -55,7 +56,7 @@ export default function BrandLogo({
           color={activeBadgeTextColor} 
           style={{ marginRight: 3 * scale }} 
         />
-        <Text allowFontScaling={false} style={[styles.brandBadgeText, { color: activeBadgeTextColor, fontSize: 13 * scale }]}>LEGENDS</Text>
+        <Text allowFontScaling={false} style={[styles.brandBadgeText, { color: activeBadgeTextColor, fontSize: typeScale.footnote.fontSize * scale }]}>LEGENDS</Text>
       </View>
     </View>
   );
@@ -65,7 +66,7 @@ export default function BrandLogo({
     <View style={style}>
       {mark}
       <Text allowFontScaling={false}
-        style={[styles.tagline, { color: activeTextColor, fontSize: 11 * scale, marginTop: 6 * scale }]}>
+        style={[styles.tagline, { color: activeTextColor, fontSize: typeScale.micro.fontSize * scale, marginTop: 6 * scale }]}>
         {BRAND_TAGLINE}
       </Text>
     </View>

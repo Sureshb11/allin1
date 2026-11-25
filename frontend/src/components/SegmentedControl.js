@@ -4,6 +4,7 @@ import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-na
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../theme/ThemeContext';
 import { pav } from '../theme/pavilion';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // Compact segmented toggle with a near-black sliding thumb on a charcoal track —
 // the app's standard for a LOCAL view-mode switch (Batting/Bowling,
@@ -49,8 +50,8 @@ export default function SegmentedControl({ options, value, onChange, style }) {
 }
 
 const s = StyleSheet.create({
-  track: { flexDirection: 'row', borderRadius: 13, padding: 4 },
-  thumb: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 10 },
+  track: { flexDirection: 'row', borderRadius: radiusScale.md, padding: 4 },
+  thumb: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: radiusScale.md },
   seg: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, paddingVertical: 9 },
-  txt: { fontSize: 12.5, fontWeight: '800', letterSpacing: 0.2 },
+  txt: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', letterSpacing: 0.2 },
 });

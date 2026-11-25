@@ -13,7 +13,7 @@ import ThemeToggleButton from '../components/ThemeToggleButton';
 import { BATTING_STYLES, BOWLING_STYLES } from '../sports/cricketProfile';
 import { Button, Steps } from '../components/ui';
 import { LoadingState } from '../components/EmptyState';
-import { space, type } from '../theme/tokens';
+import { space, type, radius as radiusScale } from '../theme/tokens';
 
 const SETUP_STEPS = ['Role', 'Game', 'Style'];
 
@@ -281,7 +281,7 @@ const makeStyles = (DS) => StyleSheet.create({
   scroll: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 120 },
   
   stepper: { flexDirection: 'row', gap: 8, marginBottom: 40, width: '100%', maxWidth: 200, alignSelf: 'center' },
-  stepDot: { height: 6, flex: 1, backgroundColor: DS.surfaceHighest, borderRadius: 3 },
+  stepDot: { height: 6, flex: 1, backgroundColor: DS.surfaceHighest, borderRadius: radiusScale.full },
   
   header: { alignItems: 'center', marginBottom: 40 },
   h1: { fontSize: type.largeTitle.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.5, textAlign: 'center' },
@@ -289,21 +289,21 @@ const makeStyles = (DS) => StyleSheet.create({
   
   askGrid: { gap: 16, alignItems: 'center' },
   roleCard: { 
-    width: '100%', maxWidth: 400, backgroundColor: DS.surface, borderRadius: 20, 
+    width: '100%', maxWidth: 400, backgroundColor: DS.surface, borderRadius: radiusScale.xl, 
     borderWidth: 1, borderColor: DS.border, padding: 32, alignItems: 'center' 
   },
-  iconContainer: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 24, backgroundColor: DS.surfaceHigh },
+  iconContainer: { width: 80, height: 80, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', marginBottom: 24, backgroundColor: DS.surfaceHigh },
   cardTitle: { fontSize: type.title2.fontSize, fontWeight: '700', color: DS.textPrimary, marginBottom: 8 },
   cardDesc: { fontSize: type.subhead.fontSize, color: DS.textVariant, textAlign: 'center' },
 
   formGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
   bentoCard: { 
-    width: '47%', minWidth: 160, backgroundColor: DS.surface, borderRadius: 20, 
+    width: '47%', minWidth: 160, backgroundColor: DS.surface, borderRadius: radiusScale.xl, 
     borderWidth: 2, borderColor: DS.border, padding: 20 
   },
   bentoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
-  bentoIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  checkCircle: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: DS.textMuted, alignItems: 'center', justifyContent: 'center' },
+  bentoIcon: { width: 56, height: 56, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  checkCircle: { width: 24, height: 24, borderRadius: radiusScale.full, borderWidth: 2, borderColor: DS.textMuted, alignItems: 'center', justifyContent: 'center' },
   bentoTitle: { fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textPrimary, marginBottom: 8 },
   bentoDesc: { fontSize: type.footnote.fontSize, color: DS.textVariant, lineHeight: 18 },
   
@@ -313,7 +313,7 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.bg + 'F2'
   },
   cta: {
-    height: 56, borderRadius: 16, flexDirection: 'row',
+    height: 56, borderRadius: radiusScale.lg, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 8,
     shadowColor: DS.lime, shadowOffset: { width: 0, height: 4 }, shadowOpacity: DS.mode === 'dark' ? 0.3 : 0.1, shadowRadius: 10, elevation: 5
   },
@@ -330,7 +330,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   segment: { flexDirection: 'row', gap: 12 },
   segBtn: {
-    flex: 1, paddingVertical: 18, borderRadius: 16, alignItems: 'center',
+    flex: 1, paddingVertical: 18, borderRadius: radiusScale.lg, alignItems: 'center',
     backgroundColor: DS.surface, borderWidth: 2, borderColor: DS.border,
   },
   segBtnOn: { borderColor: DS.lime, backgroundColor: DS.lime + '1A' },
@@ -339,13 +339,13 @@ const makeStyles = (DS) => StyleSheet.create({
 
   select: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface,
-    borderWidth: 2, borderColor: DS.border, borderRadius: 16, padding: 18, gap: 12
+    borderWidth: 2, borderColor: DS.border, borderRadius: radiusScale.lg, padding: 18, gap: 12
   },
   selectText: { flex: 1, fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
 
   backdrop: { flex: 1, backgroundColor: DS.overlay },
   sheet: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: DS.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: Platform.OS === 'ios' ? 40 : 24, shadowColor: DS.onLime, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 20 },
-  grab: { width: 40, height: 6, backgroundColor: DS.border, borderRadius: 3, alignSelf: 'center', marginBottom: 24 },
+  grab: { width: 40, height: 6, backgroundColor: DS.border, borderRadius: radiusScale.full, alignSelf: 'center', marginBottom: 24 },
   sheetTitle: { fontSize: type.title2.fontSize, fontWeight: '900', color: DS.textPrimary, marginBottom: 16, textAlign: 'center' },
   groupLabel: { fontSize: type.callout.fontSize, fontWeight: '800', color: DS.textMuted, marginTop: 16, marginBottom: 12, letterSpacing: 1 },
   optionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: DS.faint },

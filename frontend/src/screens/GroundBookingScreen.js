@@ -25,7 +25,7 @@ import { showToast } from '../components/Toast';
 import { HeaderAction } from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
 import { Chip, Skeleton } from '../components/ui';
-import { space, type } from '../theme/tokens';
+import { space, type, radius as radiusScale } from '../theme/tokens';
 import { localISODate, fmtDate, fmtPrice, fmtWeekday, plural } from '../utils/format';
 
 // The next seven days, as the strip shows them.
@@ -217,7 +217,7 @@ const makeStyles = (DS) => StyleSheet.create({
   heroTitle: { fontSize: type.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
   heroDate: { fontSize: type.caption.fontSize, color: DS.textMuted, marginTop: 1 },
   groundCountPill: {
-    backgroundColor: DS.surfaceHighest, borderRadius: 10,
+    backgroundColor: DS.surfaceHighest, borderRadius: radiusScale.md,
     paddingHorizontal: 10, paddingVertical: 4
   },
   groundCountText: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.lime },
@@ -225,10 +225,10 @@ const makeStyles = (DS) => StyleSheet.create({
   list: { padding: 16, gap: 12 },
   days: { gap: space.sm },
 
-  card: { backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16 },
+  card: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 16 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 10 },
   groundIconWrap: {
-    width: 40, height: 40, borderRadius: 12,
+    width: 40, height: 40, borderRadius: radiusScale.md,
     backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center'
   },
   groundName: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
@@ -236,9 +236,9 @@ const makeStyles = (DS) => StyleSheet.create({
   locationText: { fontSize: type.caption.fontSize, color: DS.textMuted, flex: 1 },
   availPill: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3
+    borderRadius: radiusScale.xl, paddingHorizontal: 8, paddingVertical: 3
   },
-  availDot: { width: 5, height: 5, borderRadius: 3 },
+  availDot: { width: 5, height: 5, borderRadius: radiusScale.full },
   availText: { fontSize: type.micro.fontSize, fontWeight: '800' },
 
   priceRow: {
@@ -251,7 +251,7 @@ const makeStyles = (DS) => StyleSheet.create({
   facilitiesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   facilityChip: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: DS.surfaceHighest, borderRadius: 20,
+    backgroundColor: DS.surfaceHighest, borderRadius: radiusScale.xl,
     paddingHorizontal: 8, paddingVertical: 3
   },
   facilityText: { fontSize: type.micro.fontSize, color: DS.lime, fontWeight: '600' },
@@ -261,7 +261,7 @@ const makeStyles = (DS) => StyleSheet.create({
   slotsRow: { flexDirection: 'row', gap: 8 },
   slotBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
-    backgroundColor: DS.lime, borderRadius: 12, paddingVertical: 10
+    backgroundColor: DS.lime, borderRadius: radiusScale.md, paddingVertical: 10
   },
   slotText: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.bg },
 

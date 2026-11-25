@@ -12,7 +12,7 @@ import CricketCap, { CAP_COLORS, CAP_LABELS } from '../components/CricketCap';
 import StatsFilterSheet from '../components/StatsFilterSheet';
 import EmptyState from '../components/EmptyState';
 import { Skeleton } from '../components/ui';
-import { type } from '../theme/tokens';
+import { type, radius as radiusScale } from '../theme/tokens';
 
 
 export default function TeamStatLeaderboardScreen() {
@@ -315,7 +315,7 @@ const makeStyles = (DS) => StyleSheet.create({
   topBarSub: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.8, marginTop: 1 },
   filterDot: {
     position: 'absolute', top: 4, right: 2,
-    minWidth: 15, height: 15, borderRadius: 8, paddingHorizontal: 3,
+    minWidth: 15, height: 15, borderRadius: radiusScale.full, paddingHorizontal: 3,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
   },
   filterDotText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime },
@@ -326,7 +326,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // chips floating in the middle of one of them.
   filterStripOuter: { flexGrow: 0, flexShrink: 0 },
   filterStrip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
-  filterChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20, borderWidth: 1, borderColor: DS.border },
+  filterChip: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radiusScale.xl, borderWidth: 1, borderColor: DS.border },
   filterChipLabel: { fontSize: type.caption.fontSize, color: DS.textMuted },
   filterChipVal: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textPrimary, marginRight: 4, maxWidth: 100 },
   clearBtn: { paddingHorizontal: 12, paddingVertical: 8 },
@@ -347,8 +347,8 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   podCol: { flex: 1, alignItems: 'center', gap: 3 },
   podColLead: { flex: 1.15 },
-  podAvatar: { width: 42, height: 42, borderRadius: 21, borderWidth: 2 },
-  podAvatarLead: { width: 54, height: 54, borderRadius: 27, borderWidth: 2.5 },
+  podAvatar: { width: 42, height: 42, borderRadius: radiusScale.full, borderWidth: 2 },
+  podAvatarLead: { width: 54, height: 54, borderRadius: radiusScale.full, borderWidth: 2.5 },
   podAvatarFallback: { backgroundColor: DS.limeDark, alignItems: 'center', justifyContent: 'center' },
   podInitial: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.white },
   podName: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textPrimary, textAlign: 'center', lineHeight: 14 },
@@ -368,11 +368,11 @@ const makeStyles = (DS) => StyleSheet.create({
   thHighlight: { color: DS.lime, width: 50 },
 
   tr: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: 16, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: DS.faint },
-  rankBadge: { width: 24, height: 24, borderRadius: 12, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
+  rankBadge: { width: 24, height: 24, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 8 },
   rankText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted },
   playerInfo: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  avatar: { width: 28, height: 28, borderRadius: 14 },
-  avatarFallback: { width: 28, height: 28, borderRadius: 14, backgroundColor: DS.limeDark, alignItems: 'center', justifyContent: 'center' },
+  avatar: { width: 28, height: 28, borderRadius: radiusScale.full },
+  avatarFallback: { width: 28, height: 28, borderRadius: radiusScale.full, backgroundColor: DS.limeDark, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.white },
   tdName: { flex: 1, fontSize: type.footnote.fontSize, lineHeight: 17, fontWeight: '700', color: DS.textPrimary },
   td: { fontSize: type.footnote.fontSize, color: DS.textPrimary },
@@ -381,9 +381,9 @@ const makeStyles = (DS) => StyleSheet.create({
 
   backdrop: { flex: 1, backgroundColor: DS.overlay },
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingBottom: 40, maxHeight: '80%' },
-  grab: { width: 40, height: 4, backgroundColor: DS.border, borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 16 },
+  grab: { width: 40, height: 4, backgroundColor: DS.border, borderRadius: radiusScale.full, alignSelf: 'center', marginTop: 12, marginBottom: 16 },
   sheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
-  applyBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 8, backgroundColor: DS.lime },
+  applyBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: radiusScale.sm, backgroundColor: DS.lime },
   applyText: { fontSize: type.footnote.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0.8 },
   filterRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,

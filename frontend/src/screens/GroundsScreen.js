@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { AppImage, Tabs } from '../components/ui';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 import {
   View, Text, StyleSheet, FlatList, TouchableOpacity,
   ActivityIndicator, RefreshControl,
@@ -47,7 +47,7 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 const MAP_AVAILABLE = Platform.OS === 'ios';
 
 const SkeletonCard = ({ shimmer, DS }) => (
-  <View style={{ flex: 1, backgroundColor: DS.surface, borderRadius: 16, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: DS.faint }}>
+  <View style={{ flex: 1, backgroundColor: DS.surface, borderRadius: radiusScale.lg, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: DS.faint }}>
     <Bar DS={DS} w="100%" h={120} r={0} shimmer={shimmer} />
     <View style={{ padding: 12 }}>
       <Bar DS={DS} w="80%" h={14} mt={4} shimmer={shimmer} />
@@ -131,12 +131,12 @@ const FilterBar = ({ query, setQuery, activeType, setActiveType, counts, pagerGe
           answer available today, and it is tappable when it is missing. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 16 }}>
         <TouchableOpacity onPress={onSetPlace} activeOpacity={0.7} style={{ flex: 1 }}>
-          <Text style={{ color: DS.textMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
+          <Text style={{ color: DS.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
             Your location
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <Icon name="map-marker" size={18} color={place ? DS.lime : DS.textMuted} style={{ marginRight: 4 }} />
-            <Text style={{ color: place ? DS.textPrimary : DS.textMuted, fontSize: 18, fontWeight: '700' }} numberOfLines={1}>
+            <Text style={{ color: place ? DS.textPrimary : DS.textMuted, fontSize: typeScale.headline.fontSize, fontWeight: '700' }} numberOfLines={1}>
               {place || 'Set your city'}
             </Text>
             <Icon name="pencil-outline" size={14} color={DS.textMuted} style={{ marginLeft: 6 }} />
@@ -194,7 +194,7 @@ const FilterBar = ({ query, setQuery, activeType, setActiveType, counts, pagerGe
                 }}
                 activeOpacity={0.7}
               >
-                <Text style={{ color: active ? DS.textPrimary : DS.textMuted, fontSize: 15, fontWeight: active ? '700' : '500' }}>
+                <Text style={{ color: active ? DS.textPrimary : DS.textMuted, fontSize: typeScale.subhead.fontSize, fontWeight: active ? '700' : '500' }}>
                   {t === 'All' ? 'Distance' : t.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
                 </Text>
               </TouchableOpacity>
@@ -230,7 +230,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
           ground.verified ? 'verified' : null, ground.bookingEnabled ? 'bookable' : null,
           ground.price ? `${fmtPrice(ground.price)} an hour` : null,
           ground.averageRating ? `rated ${rating}` : 'new'].filter(Boolean).join(', ')}>
-        <View style={{ width: '100%', height: 200, borderRadius: 16, overflow: 'hidden' }}>
+        <View style={{ width: '100%', height: 200, borderRadius: radiusScale.lg, overflow: 'hidden' }}>
           {image ? (
             <AppImage uri={image} style={{ width: '100%', height: '100%' }} fallbackIcon="stadium-variant" />
           ) : (
@@ -253,7 +253,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
             </View>
           </TouchableOpacity>
 
-          <View style={{ position: 'absolute', bottom: 12, left: 12, backgroundColor: DS.overlay, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16 }}>
+          <View style={{ position: 'absolute', bottom: 12, left: 12, backgroundColor: DS.overlay, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: radiusScale.lg }}>
             <Icon name={sportMeta(ground.sport).icon} size={13} color={DS.white} style={{ marginRight: 5 }} />
             <Text style={{ color: DS.white, fontWeight: '700', fontSize: type.footnote.fontSize }}>{sportMeta(ground.sport).name}</Text>
           </View>
@@ -289,7 +289,7 @@ const GroundCard = ({ ground, index, isFav, onToggleFav, onPress, styles, DS, P 
           </View>
           
           <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 6 }}>
-            <View style={{ backgroundColor: DS.surfaceHigh, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12 }}>
+            <View style={{ backgroundColor: DS.surfaceHigh, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radiusScale.md }}>
               <Text style={{ color: DS.textMuted, fontSize: type.caption.fontSize, fontWeight: '600' }}>{typeStr}</Text>
             </View>
             {/* Only a price the owner set. A ground with none said "₹250 / 👤"
@@ -413,7 +413,7 @@ const GroundsMap = ({ grounds, onAddRequest, onGroundPress, DS, P }) => {
             >
               {/* The price when there is one, else the ground's own icon — never
                   a made-up ₹500. */}
-              <View style={{ backgroundColor: DS.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, borderWidth: 1, borderColor: DS.border, shadowColor: DS.onLime, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: {width: 0, height: 4}, elevation: 5 }}>
+              <View style={{ backgroundColor: DS.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radiusScale.xl, borderWidth: 1, borderColor: DS.border, shadowColor: DS.onLime, shadowOpacity: 0.2, shadowRadius: 8, shadowOffset: {width: 0, height: 4}, elevation: 5 }}>
                 {g.price
                   ? <Text style={{ color: DS.textPrimary, fontWeight: '800', fontSize: type.callout.fontSize }}>{fmtPrice(g.price)}</Text>
                   : <Icon name={sportMeta(g.sport).icon} size={16} color={DS.lime} />}
@@ -422,7 +422,7 @@ const GroundsMap = ({ grounds, onAddRequest, onGroundPress, DS, P }) => {
           );
         })}
       </MapView>
-      <View style={{ position: 'absolute', top: 20, alignSelf: 'center', backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 24, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, elevation: 6, borderWidth: 1, borderColor: DS.faint }}>
+      <View style={{ position: 'absolute', top: 20, alignSelf: 'center', backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: radiusScale.xxl, shadowColor: '#000', shadowOpacity: 0.5, shadowRadius: 12, elevation: 6, borderWidth: 1, borderColor: DS.faint }}>
         <Text style={{ color: DS.textPrimary, fontSize: type.footnote.fontSize, fontWeight: '700' }}>Long-press the map to add a ground</Text>
       </View>
     </View>
@@ -435,38 +435,38 @@ const AdminReviewModal = ({ ground, submitter, visible, onClose, onApprove, onRe
     <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: DS.bg }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, borderBottomWidth: 1, borderColor: DS.border }}>
-          <Text style={{ fontSize: 18, fontWeight: '700', color: DS.textPrimary }}>Review Ground</Text>
+          <Text style={{ fontSize: typeScale.headline.fontSize, fontWeight: '700', color: DS.textPrimary }}>Review Ground</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={onClose}><Icon name="close" size={24} color={DS.textPrimary} /></TouchableOpacity>
         </View>
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16 }}>
-          <Text style={{ fontSize: 24, fontWeight: '800', color: DS.textPrimary }}>{ground.name}</Text>
-          <Text style={{ fontSize: 14, color: DS.textMuted, marginTop: 4 }}>{ground.location || ground.address || ground.area || ground.city}</Text>
-          <View style={{ marginTop: 16, backgroundColor: DS.surface, padding: 12, borderRadius: 12 }}>
-            <Text style={{ fontSize: 12, color: DS.textMuted, textTransform: 'uppercase', fontWeight: '700' }}>Submitter</Text>
+          <Text style={{ fontSize: typeScale.title2.fontSize, fontWeight: '800', color: DS.textPrimary }}>{ground.name}</Text>
+          <Text style={{ fontSize: typeScale.callout.fontSize, color: DS.textMuted, marginTop: 4 }}>{ground.location || ground.address || ground.area || ground.city}</Text>
+          <View style={{ marginTop: 16, backgroundColor: DS.surface, padding: 12, borderRadius: radiusScale.md }}>
+            <Text style={{ fontSize: typeScale.caption.fontSize, color: DS.textMuted, textTransform: 'uppercase', fontWeight: '700' }}>Submitter</Text>
             {submitter ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 8 }}>
                 <Icon name="account-circle" size={24} color={DS.textVariant} />
-                <Text style={{ fontSize: 16, color: DS.textPrimary, marginLeft: 8 }}>{submitter.firstName} {submitter.lastName}</Text>
-                <Text style={{ fontSize: 14, color: DS.textMuted, marginLeft: 8 }}>({submitter.phone || submitter.email})</Text>
+                <Text style={{ fontSize: typeScale.body.fontSize, color: DS.textPrimary, marginLeft: 8 }}>{submitter.firstName} {submitter.lastName}</Text>
+                <Text style={{ fontSize: typeScale.callout.fontSize, color: DS.textMuted, marginLeft: 8 }}>({submitter.phone || submitter.email})</Text>
               </View>
             ) : <Text style={{ color: DS.textMuted, marginTop: 4 }}>Unknown</Text>}
           </View>
 
-          <View style={{ marginTop: 16, backgroundColor: DS.surface, padding: 12, borderRadius: 12 }}>
-            <Text style={{ fontSize: 12, color: DS.textMuted, textTransform: 'uppercase', fontWeight: '700' }}>Sports Configuration</Text>
+          <View style={{ marginTop: 16, backgroundColor: DS.surface, padding: 12, borderRadius: radiusScale.md }}>
+            <Text style={{ fontSize: typeScale.caption.fontSize, color: DS.textMuted, textTransform: 'uppercase', fontWeight: '700' }}>Sports Configuration</Text>
             {ground.sports && ground.sports.length > 0 ? ground.sports.map(gs => (
-              <View key={gs.sport} style={{ marginTop: 8, padding: 8, backgroundColor: DS.bg, borderRadius: 8 }}>
-                <Text style={{ fontSize: 16, fontWeight: '600', color: DS.textPrimary, textTransform: 'capitalize' }}>{gs.sport}</Text>
-                {gs.pricePerHour > 0 && <Text style={{ fontSize: 14, color: DS.textMuted }}>Price: {fmtPrice(gs.pricePerHour)}/hr</Text>}
-                {gs.courtCount > 0 && <Text style={{ fontSize: 14, color: DS.textMuted }}>Courts: {gs.courtCount}</Text>}
+              <View key={gs.sport} style={{ marginTop: 8, padding: 8, backgroundColor: DS.bg, borderRadius: radiusScale.sm }}>
+                <Text style={{ fontSize: typeScale.body.fontSize, fontWeight: '600', color: DS.textPrimary, textTransform: 'capitalize' }}>{gs.sport}</Text>
+                {gs.pricePerHour > 0 && <Text style={{ fontSize: typeScale.callout.fontSize, color: DS.textMuted }}>Price: {fmtPrice(gs.pricePerHour)}/hr</Text>}
+                {gs.courtCount > 0 && <Text style={{ fontSize: typeScale.callout.fontSize, color: DS.textMuted }}>Courts: {gs.courtCount}</Text>}
               </View>
             )) : <Text style={{ color: DS.textMuted, marginTop: 4 }}>Legacy config (no GroundSport setup)</Text>}
           </View>
           
-          <View style={{ marginTop: 16, backgroundColor: DS.surface, padding: 12, borderRadius: 12 }}>
-            <Text style={{ fontSize: 12, color: DS.textMuted, textTransform: 'uppercase', fontWeight: '700' }}>Current Status</Text>
-            <Text style={{ fontSize: 16, color: DS.textPrimary, marginTop: 4 }}>{ground.status}</Text>
-            {ground.rejectionReason && <Text style={{ fontSize: 14, color: DS.red, marginTop: 4 }}>Reason: {ground.rejectionReason}</Text>}
+          <View style={{ marginTop: 16, backgroundColor: DS.surface, padding: 12, borderRadius: radiusScale.md }}>
+            <Text style={{ fontSize: typeScale.caption.fontSize, color: DS.textMuted, textTransform: 'uppercase', fontWeight: '700' }}>Current Status</Text>
+            <Text style={{ fontSize: typeScale.body.fontSize, color: DS.textPrimary, marginTop: 4 }}>{ground.status}</Text>
+            {ground.rejectionReason && <Text style={{ fontSize: typeScale.callout.fontSize, color: DS.red, marginTop: 4 }}>Reason: {ground.rejectionReason}</Text>}
           </View>
           
           <TouchableOpacity
@@ -524,17 +524,17 @@ const AdminRequestCard = ({ ground, submitter, onReview, styles, DS }) => (
           <Text style={styles.adminText}>{ground.location || ground.address || ground.city}</Text>
         </View>
       </View>
-      <View style={{backgroundColor: DS.amber + '20', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8, borderWidth: 1, borderColor: DS.amber + '50'}}>
-        <Text style={{color: DS.amber, fontSize: 11, fontWeight: '800'}}>
+      <View style={{backgroundColor: DS.amber + '20', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radiusScale.sm, borderWidth: 1, borderColor: DS.amber + '50'}}>
+        <Text style={{color: DS.amber, fontSize: typeScale.micro.fontSize, fontWeight: '800'}}>
           {ground.status === 'PENDING_VERIFICATION' ? 'PENDING' : ground.status}
         </Text>
       </View>
     </View>
 
     {submitter && (
-      <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: DS.bg, padding: 10, borderRadius: 10}}>
+      <View style={{flexDirection: 'row', alignItems: 'center', marginTop: 12, backgroundColor: DS.bg, padding: 10, borderRadius: radiusScale.md}}>
         <Icon name="account-circle" size={18} color={DS.textVariant} />
-        <Text style={{color: DS.textPrimary, fontSize: 13, fontWeight: '600', marginLeft: 8}}>{submitter.firstName} <Text style={{color: DS.textMuted, fontWeight: '400'}}>({submitter.phone || submitter.email})</Text></Text>
+        <Text style={{color: DS.textPrimary, fontSize: typeScale.footnote.fontSize, fontWeight: '600', marginLeft: 8}}>{submitter.firstName} <Text style={{color: DS.textMuted, fontWeight: '400'}}>({submitter.phone || submitter.email})</Text></Text>
       </View>
     )}
     
@@ -554,9 +554,9 @@ const Chip = ({ label, active, onPress, icon }) => {
   const DS = useTheme().colors;
   return (
     <AnimatedPressable onPress={onPress}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: active ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 999, borderWidth: 1, borderColor: active ? DS.lime : DS.border, shadowColor: active ? DS.lime : '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: active ? 0.3 : 0, shadowRadius: 6, elevation: active ? 4 : 0 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: active ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radiusScale.full, borderWidth: 1, borderColor: active ? DS.lime : DS.border, shadowColor: active ? DS.lime : '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: active ? 0.3 : 0, shadowRadius: 6, elevation: active ? 4 : 0 }}>
         {icon && <Icon name={icon} size={16} color={active ? DS.bg : DS.textMuted} />}
-        <Text style={{ fontSize: 13, fontWeight: '800', color: active ? DS.bg : DS.textPrimary }}>{label}</Text>
+        <Text style={{ fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: active ? DS.bg : DS.textPrimary }}>{label}</Text>
       </View>
     </AnimatedPressable>
   );
@@ -565,7 +565,7 @@ const Chip = ({ label, active, onPress, icon }) => {
 const SectionLabel = ({ text }) => {
   const DS = useTheme().colors;
   return (
-    <Text style={{ fontSize: 12, fontWeight: '700', color: DS.textMuted, letterSpacing: 1.4, marginBottom: 10, marginTop: 20, textTransform: 'uppercase' }}>{text}</Text>
+    <Text style={{ fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 1.4, marginBottom: 10, marginTop: 20, textTransform: 'uppercase' }}>{text}</Text>
   );
 };
 
@@ -617,11 +617,11 @@ const GroundTimeField = ({ label, value, onChange }) => {
             <Pressable onPress={() => {}} style={{ backgroundColor: DS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 30 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.faint }}>
                 <TouchableOpacity onPress={() => setShow(false)} hitSlop={10} accessibilityRole="button">
-                  <Text style={{ fontSize: 15, fontWeight: '600', color: DS.textMuted }}>Cancel</Text>
+                  <Text style={{ fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textMuted }}>Cancel</Text>
                 </TouchableOpacity>
-                <Text style={{ fontSize: 16, fontWeight: '800', color: DS.textPrimary }}>{label}</Text>
+                <Text style={{ fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary }}>{label}</Text>
                 <TouchableOpacity onPress={() => { onChange(dateToHHMM(draft)); setShow(false); }} hitSlop={10} accessibilityRole="button">
-                  <Text style={{ fontSize: 15, fontWeight: '800', color: DS.lime }}>Done</Text>
+                  <Text style={{ fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.lime }}>Done</Text>
                 </TouchableOpacity>
               </View>
               <DateTimePicker value={draft} mode="time" display="spinner" minuteInterval={15}
@@ -820,7 +820,7 @@ const AddGroundForm = ({ onSubmit, onCancel, initialLocation, DS }) => {
   if (loadingProfile) {
     return (
       <View style={{ flex: 1, backgroundColor: DS.bg, justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ color: DS.text, fontSize: 16 }}>Loading your sports configuration...</Text>
+        <Text style={{ color: DS.text, fontSize: typeScale.body.fontSize }}>Loading your sports configuration...</Text>
       </View>
     );
   }
@@ -830,7 +830,7 @@ const AddGroundForm = ({ onSubmit, onCancel, initialLocation, DS }) => {
       <View style={{ flex: 1, backgroundColor: DS.bg }}>
         <DrawerHeader icon="stadium" title="Sport not configured" onClose={close} />
         <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 }}>
-          <Text style={{ color: DS.text, fontSize: 16, textAlign: 'center', marginBottom: 20 }}>
+          <Text style={{ color: DS.text, fontSize: typeScale.body.fontSize, textAlign: 'center', marginBottom: 20 }}>
             Your sport preference is required to configure a ground.
           </Text>
           <PrimaryButton label="Update Profile" onPress={onCancel} />
@@ -1425,111 +1425,111 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
 const makeStyles = (DS, P) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
   headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, paddingTop: Platform.OS === 'ios' ? 50 : 16 },
-  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh, borderRadius: 12 },
-  title: { fontSize: 20, fontWeight: '800', color: DS.textPrimary },
+  backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md },
+  title: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
   
   adminBanner: { flexDirection: 'row', backgroundColor: DS.warn, padding: 14, alignItems: 'center', justifyContent: 'center' },
   adminBannerText: { color: DS.bg, fontWeight: '800', fontSize: type.footnote.fontSize, marginLeft: 8 },
   
   filterContainer: { paddingTop: 12, borderBottomWidth: 1, borderBottomColor: DS.faint, backgroundColor: DS.bg },
-  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, borderRadius: 10, paddingHorizontal: 12, marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: DS.faint },
-  searchInput: { flex: 1, color: DS.textPrimary, height: 44, marginLeft: 8, fontSize: 14 },
+  searchBox: { flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface, borderRadius: radiusScale.md, paddingHorizontal: 12, marginHorizontal: 16, marginBottom: 8, borderWidth: 1, borderColor: DS.faint },
+  searchInput: { flex: 1, color: DS.textPrimary, height: 44, marginLeft: 8, fontSize: typeScale.callout.fontSize },
 
   listContainer: { paddingHorizontal: 16 },
-  card: { flex: 1, backgroundColor: DS.surface, borderRadius: 16, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: DS.faint },
+  card: { flex: 1, backgroundColor: DS.surface, borderRadius: radiusScale.lg, overflow: 'hidden', marginBottom: 10, borderWidth: 1, borderColor: DS.faint },
   cardImageContainer: { width: '100%', height: 120 },
   cardImage: { width: '100%', height: '100%' },
   placeBackdrop: { flex: 1, backgroundColor: DS.overlay },
   placeSheet: {
     position: 'absolute', left: 20, right: 20, top: '30%',
-    backgroundColor: DS.surfaceLow, borderRadius: 20, padding: 18,
+    backgroundColor: DS.surfaceLow, borderRadius: radiusScale.xl, padding: 18,
     borderWidth: 1, borderColor: DS.border,
   },
-  placeTitle: { fontSize: 17, fontWeight: '900', color: DS.textPrimary },
-  placeHint: { fontSize: 12, fontWeight: '600', color: DS.textMuted, marginTop: 6, lineHeight: 17 },
+  placeTitle: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.textPrimary },
+  placeHint: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 6, lineHeight: 17 },
   placeInput: {
-    height: 48, borderRadius: 12, paddingHorizontal: 14, marginTop: 14,
+    height: 48, borderRadius: radiusScale.md, paddingHorizontal: 14, marginTop: 14,
     backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.border,
-    color: DS.textPrimary, fontSize: 15, fontWeight: '700',
+    color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: '700',
   },
   placeActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
   placeClear: { paddingVertical: 10, paddingHorizontal: 4 },
-  placeClearTxt: { fontSize: 13, fontWeight: '800', color: DS.textMuted },
-  placeSave: { paddingVertical: 11, paddingHorizontal: 22, borderRadius: 12, backgroundColor: DS.lime },
-  placeSaveTxt: { fontSize: 14, fontWeight: '900', color: DS.onLime },
+  placeClearTxt: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textMuted },
+  placeSave: { paddingVertical: 11, paddingHorizontal: 22, borderRadius: radiusScale.md, backgroundColor: DS.lime },
+  placeSaveTxt: { fontSize: typeScale.callout.fontSize, fontWeight: '900', color: DS.onLime },
 
   cardGradient: { position: 'absolute', bottom: 0, left: 0, right: 0, height: '60%', backgroundColor: DS.overlay },
-  favButton: { position: 'absolute', top: 10, right: 10, borderRadius: 20, overflow: 'hidden' },
-  favBlur: { padding: 6, backgroundColor: DS.overlay, borderRadius: 20 },
-  ratingBadge: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.overlay, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 12 },
+  favButton: { position: 'absolute', top: 10, right: 10, borderRadius: radiusScale.xl, overflow: 'hidden' },
+  favBlur: { padding: 6, backgroundColor: DS.overlay, borderRadius: radiusScale.xl },
+  ratingBadge: { position: 'absolute', bottom: 10, left: 10, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.overlay, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radiusScale.md },
   ratingText: { color: DS.white, fontWeight: '800', marginLeft: 4, fontSize: type.micro.fontSize },
   
   cardContent: { padding: 12 },
-  cardTitle: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
+  cardTitle: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
   cardLocationRow: { flexDirection: 'row', alignItems: 'center', marginTop: 4, marginBottom: 8 },
-  cardSubtitle: { color: DS.textMuted, fontSize: 11, marginLeft: 4, fontWeight: '500' },
+  cardSubtitle: { color: DS.textMuted, fontSize: typeScale.micro.fontSize, marginLeft: 4, fontWeight: '500' },
   
   tagsContainer: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  tag: { backgroundColor: DS.lime + '20', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  tag: { backgroundColor: DS.lime + '20', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radiusScale.sm },
   tagText: { color: DS.lime, fontSize: type.micro.fontSize, fontWeight: '800' },
-  tagOutline: { borderWidth: 1, borderColor: DS.faint, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6 },
+  tagOutline: { borderWidth: 1, borderColor: DS.faint, paddingHorizontal: 8, paddingVertical: 4, borderRadius: radiusScale.sm },
   tagOutlineText: { color: DS.textMuted, fontSize: type.micro.fontSize, fontWeight: '600' },
 
   emptyState: { padding: 16, marginTop: 40 },
-  emptyBox: { width: '100%', alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, backgroundColor: DS.surface, borderRadius: 24, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' },
-  emptyIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: DS.lime + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  emptyText: { fontSize: 17, fontWeight: '800', color: DS.textPrimary, marginTop: 12, textAlign: 'center' },
-  emptySubText: { fontSize: 13.5, color: DS.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 20 },
+  emptyBox: { width: '100%', alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24, backgroundColor: DS.surface, borderRadius: radiusScale.xxl, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' },
+  emptyIconWrap: { width: 64, height: 64, borderRadius: radiusScale.full, backgroundColor: DS.lime + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyText: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 12, textAlign: 'center' },
+  emptySubText: { fontSize: typeScale.callout.fontSize, color: DS.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 21 },
 
   formContainer: { padding: 20 },
   formHeader: { marginBottom: 24 },
-  formTitle: { fontSize: 28, fontWeight: '800', color: DS.textPrimary, marginBottom: 8 },
-  formSubtitle: { fontSize: 15, color: DS.textMuted, lineHeight: 22 },
+  formTitle: { fontSize: typeScale.title1.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 8 },
+  formSubtitle: { fontSize: typeScale.subhead.fontSize, color: DS.textMuted, lineHeight: 22 },
   formActions: { flexDirection: 'row', marginTop: 24 },
   
-  btn: { paddingVertical: 16, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  btn: { paddingVertical: 16, borderRadius: radiusScale.lg, alignItems: 'center', justifyContent: 'center' },
   btnPrimary: { backgroundColor: P.control },
-  btnPrimaryText: { color: P.onControl, fontWeight: '800', fontSize: 16 },
+  btnPrimaryText: { color: P.onControl, fontWeight: '800', fontSize: typeScale.body.fontSize },
   btnSecondary: { backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint },
-  btnSecondaryText: { color: DS.textPrimary, fontWeight: '700', fontSize: 16 },
+  btnSecondaryText: { color: DS.textPrimary, fontWeight: '700', fontSize: typeScale.body.fontSize },
 
-  adminCard: { backgroundColor: DS.surface, padding: 20, borderRadius: 20, marginBottom: 16, borderWidth: 1, borderColor: DS.faint, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
-  adminCardTitle: { color: DS.textPrimary, fontSize: 18, fontWeight: '800', marginBottom: 6 },
-  adminText: { color: DS.textMuted, fontSize: 13, marginLeft: 4, fontWeight: '500' },
+  adminCard: { backgroundColor: DS.surface, padding: 20, borderRadius: radiusScale.xl, marginBottom: 16, borderWidth: 1, borderColor: DS.faint, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4 },
+  adminCardTitle: { color: DS.textPrimary, fontSize: typeScale.headline.fontSize, fontWeight: '800', marginBottom: 6 },
+  adminText: { color: DS.textMuted, fontSize: typeScale.footnote.fontSize, marginLeft: 4, fontWeight: '500' },
   adminActions: { flexDirection: 'row', marginTop: 20, gap: 12 },
-  adminBtn: { flex: 1, paddingVertical: 14, borderRadius: 12, alignItems: 'center' },
+  adminBtn: { flex: 1, paddingVertical: 14, borderRadius: radiusScale.md, alignItems: 'center' },
   adminBtnApprove: { backgroundColor: DS.lime },
   bookablePill: {
     flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start',
     marginTop: 5, paddingHorizontal: 7, paddingVertical: 2,
-    borderRadius: 6, backgroundColor: DS.lime + '18',
+    borderRadius: radiusScale.sm, backgroundColor: DS.lime + '18',
   },
   bookablePillText: { color: DS.lime, fontSize: type.micro.fontSize, fontWeight: '800', marginLeft: 3 },
   scopeRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingBottom: 4 },
   scopeBtn: {
-    paddingHorizontal: 14, paddingVertical: 7, borderRadius: 999,
+    paddingHorizontal: 14, paddingVertical: 7, borderRadius: radiusScale.full,
     backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.faint,
   },
   scopeBtnOn: { backgroundColor: DS.lime + '18', borderColor: DS.lime },
-  scopeBtnText: { color: DS.textMuted, fontSize: 12, fontWeight: '800' },
+  scopeBtnText: { color: DS.textMuted, fontSize: typeScale.caption.fontSize, fontWeight: '800' },
   scopeBtnTextOn: { color: DS.lime },
   bookingToggle: {
     flexDirection: 'row', alignItems: 'center', marginTop: 12,
-    padding: 10, borderRadius: 10, backgroundColor: DS.bg,
+    padding: 10, borderRadius: radiusScale.md, backgroundColor: DS.bg,
     borderWidth: 1, borderColor: DS.faint,
   },
   bookingToggleOn: { borderColor: DS.lime + '80', backgroundColor: DS.lime + '10' },
-  bookingToggleLabel: { color: DS.textPrimary, fontSize: 13, fontWeight: '800' },
-  bookingToggleHint: { color: DS.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
-  adminBtnTextApprove: { color: DS.bg, fontWeight: '800', fontSize: 15 },
+  bookingToggleLabel: { color: DS.textPrimary, fontSize: typeScale.footnote.fontSize, fontWeight: '800' },
+  bookingToggleHint: { color: DS.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '600', marginTop: 2 },
+  adminBtnTextApprove: { color: DS.bg, fontWeight: '800', fontSize: typeScale.subhead.fontSize },
   adminBtnReject: { backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint },
-  adminBtnTextReject: { color: DS.coral, fontWeight: '800', fontSize: 15 },
+  adminBtnTextReject: { color: DS.coral, fontWeight: '800', fontSize: typeScale.subhead.fontSize },
 
-  formBackArrow: { color: DS.textPrimary, fontSize: 18, fontWeight: '600' },
-  formProfileIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
-  formProfileText: { color: DS.textVariant, fontSize: 14, fontWeight: '600' },
-  formSectionTitle: { color: DS.textMuted, fontSize: 12, fontWeight: '700', letterSpacing: 1.4, marginBottom: 14 },
-  formLabel: { fontSize: 12, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.8, marginBottom: 8, marginTop: 16, textTransform: 'uppercase' },
-  formInput: { backgroundColor: DS.surfaceLow, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 13, fontSize: 15, color: DS.textPrimary, borderWidth: 0 },
+  formBackArrow: { color: DS.textPrimary, fontSize: typeScale.headline.fontSize, fontWeight: '600' },
+  formProfileIcon: { width: 36, height: 36, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
+  formProfileText: { color: DS.textVariant, fontSize: typeScale.callout.fontSize, fontWeight: '600' },
+  formSectionTitle: { color: DS.textMuted, fontSize: typeScale.caption.fontSize, fontWeight: '700', letterSpacing: 1.4, marginBottom: 14 },
+  formLabel: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.8, marginBottom: 8, marginTop: 16, textTransform: 'uppercase' },
+  formInput: { backgroundColor: DS.surfaceLow, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 13, fontSize: typeScale.subhead.fontSize, color: DS.textPrimary, borderWidth: 0 },
   formTextArea: { height: 110, textAlignVertical: 'top', paddingTop: 13 },
 });

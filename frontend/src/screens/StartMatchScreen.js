@@ -8,7 +8,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { useTheme } from '../theme/ThemeContext';
-import { radius, space } from '../theme/tokens';
+import { radius, space, radius as radiusScale } from '../theme/tokens';
 import { getStartFormat as getSportFormat } from '../sports/start';
 import { getSport } from '../sports';
 import { getSelectedSport } from '../utils/selectedSport';
@@ -725,11 +725,11 @@ const makeS = (c) => StyleSheet.create({
   vsBadgeWrapper: {
     position: 'absolute', left: '50%', top: '50%',
     transform: [{ translateX: -22 }, { translateY: -22 }],
-    zIndex: 10, width: 44, height: 44, borderRadius: 22,
+    zIndex: 10, width: 44, height: 44, borderRadius: radiusScale.full,
     backgroundColor: c.tintAccent, justifyContent: 'center', alignItems: 'center',
   },
   vsBadge: {
-    width: 32, height: 32, borderRadius: 16, backgroundColor: c.lime,
+    width: 32, height: 32, borderRadius: radiusScale.full, backgroundColor: c.lime,
     justifyContent: 'center', alignItems: 'center',
   },
 

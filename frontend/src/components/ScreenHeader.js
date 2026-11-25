@@ -20,6 +20,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export const HEADER_TOKENS = {
   backIcon: 'arrow-left',
@@ -112,15 +113,15 @@ const makeStyles = (DS) => StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: DS.mode === 'dark' ? 'transparent' : DS.border,
   },
-  back: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
+  back: { width: 38, height: 38, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
   titleBox: { flex: 1, minWidth: 0 },
   title: { fontSize: HEADER_TOKENS.titleSize, fontWeight: '800', letterSpacing: -0.3, color: DS.textPrimary },
-  subtitle: { fontSize: 12, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
+  subtitle: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 1 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: DS.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7,
+    backgroundColor: DS.lime, borderRadius: radiusScale.full, paddingHorizontal: 12, paddingVertical: 7,
   },
-  pillText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3, color: DS.onLime },
-  iconBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
+  pillText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', letterSpacing: 0.3, color: DS.onLime },
+  iconBtn: { width: 38, height: 38, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center' },
 });

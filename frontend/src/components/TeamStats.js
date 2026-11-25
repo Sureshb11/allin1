@@ -38,6 +38,7 @@ export { BOARDS };
 import { useNavigation } from '@react-navigation/native';
 
 import EmptyState from './EmptyState';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 // `show` picks which half renders. The team screen mounts ONE of these across
 // both the Stats and Leaderboards tabs — same component, same slot — so React
 // keeps the instance alive when you switch and the filters, the scroll of the
@@ -382,16 +383,16 @@ const makeStyles = (DS) => StyleSheet.create({
   filterRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10 },
   chip: {
     flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: 190,
-    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: radiusScale.full,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
   },
   chipOn: { backgroundColor: DS.lime, borderColor: DS.lime },
-  chipText: { fontSize: 12, fontWeight: '700', color: DS.textVariant, flexShrink: 1 },
+  chipText: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textVariant, flexShrink: 1 },
   chipTextOn: { color: DS.onLime },
   clearBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 8 },
-  clearText: { fontSize: 12, fontWeight: '800', color: DS.coral },
+  clearText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.coral },
   hero: {
-    borderRadius: 18,
+    borderRadius: radiusScale.xl,
     margin: 14,
     overflow: 'hidden', // Ensure the gradient doesn't bleed out
     shadowColor: '#000',
@@ -405,16 +406,16 @@ const makeStyles = (DS) => StyleSheet.create({
     zIndex: 1, // Stay above the absolute SVG background
   },
   heroTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  heroValue: { fontSize: 44, fontWeight: '900', color: '#ffffff', letterSpacing: -1 }, // More vibrant, pure white
-  heroLabel: { fontSize: 11, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.2, marginTop: 4 },
+  heroValue: { fontSize: typeScale.display.fontSize, fontWeight: '900', color: '#ffffff', letterSpacing: -1 }, // More vibrant, pure white
+  heroLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.8)', letterSpacing: 1.2, marginTop: 4 },
   formRow: { flexDirection: 'row', gap: 6 },
-  formDot: { width: 22, height: 22, borderRadius: 8, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
-  formDotText: { fontSize: 11, fontWeight: '900', color: '#fff' },
-  wlBar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden', marginTop: 18, backgroundColor: 'rgba(255,255,255,0.2)' },
+  formDot: { width: 22, height: 22, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 2, shadowOffset: { width: 0, height: 1 } },
+  formDotText: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: '#fff' },
+  wlBar: { flexDirection: 'row', height: 10, borderRadius: radiusScale.full, overflow: 'hidden', marginTop: 18, backgroundColor: 'rgba(255,255,255,0.2)' },
   wlLegend: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 14 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  legendDot: { width: 10, height: 10, borderRadius: 5 },
-  legendText: { fontSize: 13, fontWeight: '800', color: 'rgba(255,255,255,0.9)' },
+  legendDot: { width: 10, height: 10, borderRadius: radiusScale.full },
+  legendText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: 'rgba(255,255,255,0.9)' },
   // Same bands and rows as the leaderboard index — see LeaderboardIndex.js.
   catHead: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
@@ -422,7 +423,7 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHigh,
     borderTopWidth: 1, borderBottomWidth: 1, borderColor: DS.faint,
   },
-  catHeadText: { fontSize: 12, fontWeight: '900', color: DS.lime, letterSpacing: 1.5, textTransform: 'uppercase' }, // enhanced typography
+  catHeadText: { fontSize: typeScale.caption.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: 1.5, textTransform: 'uppercase' }, // enhanced typography
   statRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     minHeight: 52, paddingHorizontal: 18, paddingVertical: 10,
@@ -430,57 +431,57 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surface,
   },
   statRowLast: { marginBottom: 0, borderBottomWidth: 0 },
-  statRowLabel: { flex: 1, fontSize: 14.5, fontWeight: '600', color: DS.textVariant, letterSpacing: 0.2 },
-  statRowValue: { fontSize: 16, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
-  avatar: { width: 34, height: 34, borderRadius: 17 },
+  statRowLabel: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textVariant, letterSpacing: 0.2 },
+  statRowValue: { fontSize: typeScale.body.fontSize, fontWeight: '900', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
+  avatar: { width: 34, height: 34, borderRadius: radiusScale.full },
   avatarFallback: { backgroundColor: '#0a5227', alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 14, fontWeight: '800', color: '#fff' },
-  leaderName: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
+  avatarText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: '#fff' },
+  leaderName: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
   colRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 9, marginTop: 2 },
-  colText: { fontSize: 10, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
+  colText: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
   colLabel: { color: DS.textMuted, fontWeight: '600' },
-  leaderValue: { fontSize: 18, fontWeight: '900', color: DS.lime, fontVariant: ['tabular-nums'] },
-  leaderUnit: { fontSize: 9, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4 },
+  leaderValue: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.lime, fontVariant: ['tabular-nums'] },
+  leaderUnit: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4 },
 
   backdrop: { flex: 1, backgroundColor: '#0009' },
   sheet: { backgroundColor: DS.surfaceLow, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 28 },
-  grab: { alignSelf: 'center', width: 38, height: 4, borderRadius: 2, backgroundColor: DS.faint, marginBottom: 12 },
-  sheetTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginBottom: 10 },
+  grab: { alignSelf: 'center', width: 38, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.faint, marginBottom: 12 },
+  sheetTitle: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 10 },
   optionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: DS.faint },
-  optionText: { fontSize: 14, fontWeight: '600', color: DS.textPrimary },
+  optionText: { fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textPrimary },
 
   empty: { alignItems: 'center', paddingVertical: 48, gap: 6 },
-  emptyTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 6 },
-  emptyHint: { fontSize: 12, fontWeight: '600', color: DS.textMuted, textAlign: 'center', maxWidth: 260 },
+  emptyTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 6 },
+  emptyHint: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted, textAlign: 'center', maxWidth: 260 },
 
-  skelBar: { height: 12, borderRadius: 6, backgroundColor: DS.surfaceHigh },
+  skelBar: { height: 12, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh },
 
-  boardCard: { backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 14, overflow: 'hidden' },
+  boardCard: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 14, overflow: 'hidden' },
   boardHeader: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 14, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: DS.border },
-  boardTitle: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
+  boardTitle: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
   
   podiumRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', gap: 8, height: 130, marginBottom: 12 },
-  podiumItem: { alignItems: 'center', backgroundColor: DS.surface, borderRadius: 12, padding: 8, flex: 1, borderWidth: 1, borderColor: DS.border },
+  podiumItem: { alignItems: 'center', backgroundColor: DS.surface, borderRadius: radiusScale.md, padding: 8, flex: 1, borderWidth: 1, borderColor: DS.border },
   podiumFirst: { height: 120 },
   podiumOther: { height: 100 },
-  podiumRank: { position: 'absolute', top: -10, backgroundColor: DS.surfaceHigh, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, borderWidth: 1, borderColor: DS.border },
-  podiumRankText: { fontSize: 10, fontWeight: '900' },
-  podiumName: { fontSize: 11, fontWeight: '700', color: DS.textPrimary, marginTop: 6, textAlign: 'center' },
+  podiumRank: { position: 'absolute', top: -10, backgroundColor: DS.surfaceHigh, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radiusScale.sm, borderWidth: 1, borderColor: DS.border },
+  podiumRankText: { fontSize: typeScale.micro.fontSize, fontWeight: '900' },
+  podiumName: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textPrimary, marginTop: 6, textAlign: 'center' },
   podiumStat: { flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 4 },
-  podiumValue: { fontSize: 15, fontWeight: '900', color: DS.lime, fontVariant: ['tabular-nums'] },
-  podiumUnit: { fontSize: 9, fontWeight: '700', color: DS.textMuted },
+  podiumValue: { fontSize: typeScale.subhead.fontSize, fontWeight: '900', color: DS.lime, fontVariant: ['tabular-nums'] },
+  podiumUnit: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted },
   
   boardList: { borderTopWidth: 1, borderTopColor: DS.border, paddingTop: 8 },
   boardListItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 6, gap: 12 },
-  boardListRank: { width: 24, fontSize: 11, fontWeight: '800', color: DS.textMuted, textAlign: 'right' },
+  boardListRank: { width: 24, fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, textAlign: 'right' },
   listAvatar: {
-    width: 24, height: 24, borderRadius: 12, marginHorizontal: 8,
+    width: 24, height: 24, borderRadius: radiusScale.full, marginHorizontal: 8,
     backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   listAvatarImg: { width: 24, height: 24 },
-  listAvatarText: { fontSize: 11, fontWeight: '800', color: DS.textVariant },
-  boardListName: { flex: 1, fontSize: 13, fontWeight: '600', color: DS.textVariant },
+  listAvatarText: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textVariant },
+  boardListName: { flex: 1, fontSize: typeScale.footnote.fontSize, fontWeight: '600', color: DS.textVariant },
   boardListStat: { flexDirection: 'row', alignItems: 'baseline', gap: 3 },
-  boardListValue: { fontSize: 14, fontWeight: '800', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
-  boardListUnit: { fontSize: 9, fontWeight: '600', color: DS.textMuted },
+  boardListValue: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary, fontVariant: ['tabular-nums'] },
+  boardListUnit: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted },
 });

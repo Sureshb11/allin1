@@ -18,6 +18,7 @@ import Svg, { Circle, Path, G, Line, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeContext';
 import { cricketColors } from '../theme/cricketColors';
 import { zonesForHand, zoneFromAngle, wrapAngle } from '../sports/cricket/wagonWheel';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 const RAD = Math.PI / 180;
 
@@ -268,6 +269,6 @@ export function HandBadge({ hand }) {
 }
 
 const hb = StyleSheet.create({
-  wrap: { alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, borderWidth: 1 },
-  text: { fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  wrap: { alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 4, borderRadius: radiusScale.full, borderWidth: 1 },
+  text: { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 0.8 },
 });

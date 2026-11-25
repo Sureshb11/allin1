@@ -21,7 +21,7 @@ import {
   View, Text, StyleSheet, ScrollView, Image, TextInput, TouchableOpacity,
   ActivityIndicator, Modal, Dimensions, Alert, Switch, Animated, Linking, RefreshControl } from 'react-native';
 import { Avatar, Button } from '../components/ui';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 import Reanimated, { FadeInRight, FadeInLeft, useSharedValue, useAnimatedStyle, withTiming, Easing } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -66,20 +66,20 @@ function TeamProfileSkeleton({ DS }) {
     <View style={{ flex: 1, backgroundColor: DS.bg }}>
       <Animated.View style={{ height: 160, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
       <View style={{ paddingHorizontal: 16, marginTop: -40 }}>
-        <Animated.View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: DS.surface, borderWidth: 3, borderColor: DS.bg, opacity: pulseAnim }} />
-        <Animated.View style={{ width: '60%', height: 28, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginTop: 12, marginBottom: 8 }} />
-        <Animated.View style={{ width: '40%', height: 16, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 24 }} />
+        <Animated.View style={{ width: 80, height: 80, borderRadius: radiusScale.full, backgroundColor: DS.surface, borderWidth: 3, borderColor: DS.bg, opacity: pulseAnim }} />
+        <Animated.View style={{ width: '60%', height: 28, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginTop: 12, marginBottom: 8 }} />
+        <Animated.View style={{ width: '40%', height: 16, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 24 }} />
         
         <View style={{ flexDirection: 'row', gap: 16, marginBottom: 24, borderBottomWidth: 1, borderBottomColor: DS.border, paddingBottom: 12 }}>
-          <Animated.View style={{ width: 60, height: 20, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
-          <Animated.View style={{ width: 60, height: 20, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
-          <Animated.View style={{ width: 60, height: 20, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: 60, height: 20, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: 60, height: 20, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: 60, height: 20, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
         </View>
 
         <View style={{ gap: 12 }}>
-          <Animated.View style={{ width: '100%', height: 60, borderRadius: 12, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
-          <Animated.View style={{ width: '100%', height: 60, borderRadius: 12, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
-          <Animated.View style={{ width: '100%', height: 60, borderRadius: 12, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: '100%', height: 60, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: '100%', height: 60, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: '100%', height: 60, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
         </View>
       </View>
     </View>
@@ -1033,7 +1033,7 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
       {Object.entries(grouped).map(([tournamentName, tourneyMatches]) => (
         <View key={tournamentName} style={{ marginBottom: 12 }}>
           <View style={{ backgroundColor: DS.surface, paddingHorizontal: 16, paddingVertical: 10, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <Text numberOfLines={1} style={{ color: DS.textMuted, fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{tournamentName}</Text>
+            <Text numberOfLines={1} style={{ color: DS.textMuted, fontSize: typeScale.footnote.fontSize, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 }}>{tournamentName}</Text>
             <Icon name="chevron-right" size={18} color={DS.textMuted} />
           </View>
           
@@ -1064,30 +1064,30 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
                 // only route in, so nothing else is affected by retiring it here.
                 onPress={() => !m.isTournamentMatchOnly && navigation.navigate('Scorecard', { matchId: m.id })}>
                 
-                <Text style={{ color: DS.textMuted, fontSize: 12, marginBottom: 12 }}>{matchLabel}</Text>
+                <Text style={{ color: DS.textMuted, fontSize: typeScale.caption.fontSize, marginBottom: 12 }}>{matchLabel}</Text>
                 
                 {/* Team 1 Row */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {m.team1?.logoUrl ? <Image source={{ uri: m.team1.logoUrl }} style={{ width: 20, height: 20, borderRadius: 10, marginRight: 8 }} />
-                      : <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: DS.surface, marginRight: 8 }} />}
-                    <Text numberOfLines={1} style={{ color: DS.textPrimary, fontSize: 15, fontWeight: isTeam1 ? '700' : '400' }}>{m.team1?.name || 'TBD'}</Text>
+                    {m.team1?.logoUrl ? <Image source={{ uri: m.team1.logoUrl }} style={{ width: 20, height: 20, borderRadius: radiusScale.full, marginRight: 8 }} />
+                      : <View style={{ width: 20, height: 20, borderRadius: radiusScale.full, backgroundColor: DS.surface, marginRight: 8 }} />}
+                    <Text numberOfLines={1} style={{ color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: isTeam1 ? '700' : '400' }}>{m.team1?.name || 'TBD'}</Text>
                   </View>
-                  <Text style={{ color: DS.textPrimary, fontSize: 15, fontWeight: '600' }}>{m.score1 || (scheduled ? '—' : '')}</Text>
+                  <Text style={{ color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: '600' }}>{m.score1 || (scheduled ? '—' : '')}</Text>
                 </View>
                 
                 {/* Team 2 Row */}
                 <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    {m.team2?.logoUrl ? <Image source={{ uri: m.team2.logoUrl }} style={{ width: 20, height: 20, borderRadius: 10, marginRight: 8 }} />
-                      : <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: DS.surface, marginRight: 8 }} />}
-                    <Text numberOfLines={1} style={{ color: DS.textPrimary, fontSize: 15, fontWeight: !isTeam1 ? '700' : '400' }}>{m.team2?.name || 'TBD'}</Text>
+                    {m.team2?.logoUrl ? <Image source={{ uri: m.team2.logoUrl }} style={{ width: 20, height: 20, borderRadius: radiusScale.full, marginRight: 8 }} />
+                      : <View style={{ width: 20, height: 20, borderRadius: radiusScale.full, backgroundColor: DS.surface, marginRight: 8 }} />}
+                    <Text numberOfLines={1} style={{ color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: !isTeam1 ? '700' : '400' }}>{m.team2?.name || 'TBD'}</Text>
                   </View>
-                  <Text style={{ color: DS.textPrimary, fontSize: 15, fontWeight: '600' }}>{m.score2 || (scheduled ? '—' : '')}</Text>
+                  <Text style={{ color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: '600' }}>{m.score2 || (scheduled ? '—' : '')}</Text>
                 </View>
                 
                 {/* Result or Status string */}
-                <Text style={{ color: live ? DS.danger : DS.link || DS.lime, fontSize: 13, fontWeight: '500' }}>
+                <Text style={{ color: live ? DS.danger : DS.link || DS.lime, fontSize: typeScale.footnote.fontSize, fontWeight: '500' }}>
                   {m.result || (live ? 'Live' : scheduled ? (d ? fmtTime(d) : 'Scheduled') : 'No result')}
                 </Text>
               </TouchableOpacity>
@@ -1250,12 +1250,12 @@ const GalleryTab = ({ photos, isAdmin, styles, DS, onAdd, onRemove, busy }) => {
 const makeStyles = (DS) => StyleSheet.create({
   container: { flex: 1, backgroundColor: DS.bg },
   center: { justifyContent: 'center', alignItems: 'center' },
-  muted: { color: DS.textMuted, fontSize: 15 },
+  muted: { color: DS.textMuted, fontSize: typeScale.subhead.fontSize },
 
   coverWrap: { height: 150, backgroundColor: DS.surfaceHigh, overflow: 'hidden' },
   coverBackBtn: {
     position: 'absolute', left: 12, top: 48,
-    width: 36, height: 36, borderRadius: 18,
+    width: 36, height: 36, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
     // Dark scrim so the arrow reads on a light cover photo too.
     backgroundColor: DS.overlay,
@@ -1266,123 +1266,123 @@ const makeStyles = (DS) => StyleSheet.create({
   // bar, over the clock/battery, and fought it for taps.
   coverEditBtn: {
     position: 'absolute', right: 12, top: 48, height: 36, flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: DS.overlay, paddingHorizontal: 12, borderRadius: 18,
+    backgroundColor: DS.overlay, paddingHorizontal: 12, borderRadius: radiusScale.full,
   },
   coverEditTxt: { color: DS.white, fontSize: type.caption.fontSize, fontWeight: '700' },
 
   identityRow: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 16, marginTop: -34 },
   logoWrap: { width: 84, height: 84 },
-  logo: { width: 84, height: 84, borderRadius: 42, borderWidth: 3, borderColor: DS.bg, backgroundColor: DS.surfaceHigh },
+  logo: { width: 84, height: 84, borderRadius: radiusScale.full, borderWidth: 3, borderColor: DS.bg, backgroundColor: DS.surfaceHigh },
   logoEmpty: { alignItems: 'center', justifyContent: 'center' },
-  logoInitial: { fontSize: 30, fontWeight: '900', color: DS.lime },
+  logoInitial: { fontSize: typeScale.title1.fontSize, fontWeight: '900', color: DS.lime },
   logoBadge: {
-    position: 'absolute', right: 0, bottom: 2, width: 26, height: 26, borderRadius: 13,
+    position: 'absolute', right: 0, bottom: 2, width: 26, height: 26, borderRadius: radiusScale.full,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: DS.bg,
   },
   identityText: { flex: 1, marginLeft: 12, marginBottom: 4 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   nameEditBtn: { padding: 2 },
   shortTag: {
-    paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6,
+    paddingHorizontal: 7, paddingVertical: 2, borderRadius: radiusScale.sm,
     backgroundColor: DS.surfaceHighest, borderWidth: 1, borderColor: DS.border,
   },
   shortTagTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textVariant, letterSpacing: 0.8 },
-  teamSite: { fontSize: 12, fontWeight: '700', color: DS.lime, marginTop: 3 },
-  teamName: { fontSize: 21, fontWeight: '900', color: DS.textPrimary, flexShrink: 1 },
-  teamMeta: { fontSize: 13, color: DS.textMuted, marginTop: 2 },
+  teamSite: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.lime, marginTop: 3 },
+  teamName: { fontSize: typeScale.title3.fontSize, fontWeight: '900', color: DS.textPrimary, flexShrink: 1 },
+  teamMeta: { fontSize: typeScale.footnote.fontSize, color: DS.textMuted, marginTop: 2 },
   identityActions: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
   chatBtn: {
-    width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center',
+    width: 34, height: 34, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: DS.lime,
   },
-  bio: { color: DS.textVariant, fontSize: 14, lineHeight: 20, paddingHorizontal: 16, marginTop: 12 },
+  bio: { color: DS.textVariant, fontSize: typeScale.callout.fontSize, lineHeight: 20, paddingHorizontal: 16, marginTop: 12 },
   factRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 16, marginTop: 10 },
   fact: {
     flexDirection: 'row', alignItems: 'center', gap: 5, maxWidth: '48%',
-    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: radiusScale.full,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
   },
-  factText: { fontSize: 12, fontWeight: '700', color: DS.textVariant, flexShrink: 1 },
+  factText: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textVariant, flexShrink: 1 },
 
   ctaRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 16, marginTop: 14 },
   ctaBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 11, borderRadius: 12, borderWidth: 1, borderColor: DS.lime,
+    paddingVertical: 11, borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.lime,
   },
   ctaBtnActive: { backgroundColor: DS.lime },
   ctaBtnMuted: { borderColor: DS.faint, backgroundColor: DS.surfaceHigh },
   ctaBtnPrimary: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    paddingVertical: 11, borderRadius: 12, backgroundColor: DS.lime,
+    paddingVertical: 11, borderRadius: radiusScale.md, backgroundColor: DS.lime,
   },
-  ctaTxt: { fontSize: 14, fontWeight: '800', color: DS.lime },
+  ctaTxt: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.lime },
 
   tabRow: { marginTop: 16 },
   // Sits on the bar's own hairline. `left: 0` with translateX doing the moving,
   // so the position animates on the native driver rather than through layout.
   tabUnderline: {
     position: 'absolute', left: 0, bottom: 0, height: 2,
-    borderRadius: 2, backgroundColor: controlColors(DS).green,
+    borderRadius: radiusScale.xs, backgroundColor: controlColors(DS).green,
   },
 
   section: { paddingHorizontal: 16, paddingTop: 16 },
-  emptyTxt: { color: DS.textMuted, fontSize: 14, paddingVertical: 24, textAlign: 'center' },
+  emptyTxt: { color: DS.textMuted, fontSize: typeScale.callout.fontSize, paddingVertical: 24, textAlign: 'center' },
 
   // Squad
   memberMain: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   reqBox: {
-    backgroundColor: DS.surface, borderRadius: 14, padding: 14, marginBottom: 16,
+    backgroundColor: DS.surface, borderRadius: radiusScale.lg, padding: 14, marginBottom: 16,
     borderWidth: 1, borderColor: DS.faint,
   },
   reqRow: { flexDirection: 'row', alignItems: 'center', paddingTop: 12 },
-  reqAvatarImg: { width: 40, height: 40, borderRadius: 20 },
-  reqApprove: { width: 34, height: 34, borderRadius: 17, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
-  reqReject: { width: 34, height: 34, borderRadius: 17, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  reqAvatarImg: { width: 40, height: 40, borderRadius: radiusScale.full },
+  reqApprove: { width: 34, height: 34, borderRadius: radiusScale.full, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
+  reqReject: { width: 34, height: 34, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', marginLeft: 8 },
   addRow: { flexDirection: 'row', gap: 8, marginBottom: 14 },
   foundCard: {
     flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10, marginBottom: 14,
-    borderRadius: 12, backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint,
+    borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.faint,
   },
   addInput: {
-    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 11,
-    fontSize: 15, color: DS.textPrimary,
+    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 11,
+    fontSize: typeScale.subhead.fontSize, color: DS.textPrimary,
   },
-  addBtn: { width: 46, borderRadius: 10, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
+  addBtn: { width: 46, borderRadius: radiusScale.md, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
   memberRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 11,
     borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
   memberAvatar: {
-    width: 40, height: 40, borderRadius: 20,
+    width: 40, height: 40, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center', marginRight: 12,
     // The photo fills this circle absolutely, so it has to be clipped to it —
     // and the jersey badge sits outside, which is why it stays visible.
     overflow: 'visible',
   },
-  memberAvatarImg: { width: 40, height: 40, borderRadius: 20 },
+  memberAvatarImg: { width: 40, height: 40, borderRadius: radiusScale.full },
   memberInitial: { color: DS.white, fontWeight: '800', fontSize: type.callout.fontSize },
   jerseyBadge: {
-    position: 'absolute', bottom: -2, right: -2, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 3,
+    position: 'absolute', bottom: -2, right: -2, minWidth: 18, height: 18, borderRadius: radiusScale.full, paddingHorizontal: 3,
     backgroundColor: DS.surfaceHighest, borderWidth: 1.5, borderColor: DS.bg, alignItems: 'center', justifyContent: 'center',
   },
   jerseyTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.textPrimary },
-  capBadge: { width: 18, height: 18, borderRadius: 9, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
+  capBadge: { width: 18, height: 18, borderRadius: radiusScale.full, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
   capTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg },
-  viceBadge: { paddingHorizontal: 5, height: 18, borderRadius: 9, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
+  viceBadge: { paddingHorizontal: 5, height: 18, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
   viceTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.lime },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  memberName: { color: DS.textPrimary, fontSize: 15, fontWeight: '600' },
-  memberRole: { color: DS.textMuted, fontSize: 12, marginTop: 2 },
+  memberName: { color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: '600' },
+  memberRole: { color: DS.textMuted, fontSize: typeScale.caption.fontSize, marginTop: 2 },
   teamMetaLink: { color: DS.lime, fontWeight: '700' },
   memberAction: { paddingLeft: 10 },
-  roleBadge: { backgroundColor: DS.surfaceHighest, paddingHorizontal: 7, paddingVertical: 2, borderRadius: 6 },
+  roleBadge: { backgroundColor: DS.surfaceHighest, paddingHorizontal: 7, paddingVertical: 2, borderRadius: radiusScale.sm },
   roleBadgeTxt: { fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
   leaveBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    marginTop: 20, paddingVertical: 13, borderRadius: 12,
+    marginTop: 20, paddingVertical: 13, borderRadius: radiusScale.md,
     borderWidth: 1, borderColor: DS.danger,
   },
-  leaveTxt: { color: DS.danger, fontSize: 14, fontWeight: '800' },
+  leaveTxt: { color: DS.danger, fontSize: typeScale.callout.fontSize, fontWeight: '800' },
 
   // Matches
 
@@ -1391,55 +1391,55 @@ const makeStyles = (DS) => StyleSheet.create({
   // Standings
   tableRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: DS.faint },
   tableHead: { borderBottomWidth: 1.5, borderBottomColor: DS.surfaceHighest },
-  tableRowActive: { backgroundColor: DS.surfaceHigh, borderRadius: 8 },
-  thRank: { width: 26, fontSize: 11, fontWeight: '800', color: DS.textMuted },
-  thTeam: { flex: 1, fontSize: 11, fontWeight: '800', color: DS.textMuted },
-  thNum: { width: 46, textAlign: 'center', fontSize: 11, fontWeight: '800', color: DS.textMuted },
-  tdRank: { width: 26, fontSize: 14, fontWeight: '800', color: DS.textPrimary },
+  tableRowActive: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.sm },
+  thRank: { width: 26, fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted },
+  thTeam: { flex: 1, fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted },
+  thNum: { width: 46, textAlign: 'center', fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted },
+  tdRank: { width: 26, fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
   tableGap: { alignItems: 'center', paddingVertical: 2 },
   tableGapText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1.4 },
   tdLogo: {
-    width: 22, height: 22, borderRadius: 11, marginRight: 8,
+    width: 22, height: 22, borderRadius: radiusScale.full, marginRight: 8,
     backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', overflow: 'hidden',
   },
   tdLogoImg: { width: 22, height: 22 },
   tdLogoText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textVariant },
   tdLogoSpacer: { width: 22, marginRight: 8 },
-  tdTeam: { flex: 1, fontSize: 14, color: DS.textPrimary },
+  tdTeam: { flex: 1, fontSize: typeScale.callout.fontSize, color: DS.textPrimary },
   tdTeamActive: { fontWeight: '900', color: DS.lime },
-  tdNum: { width: 46, textAlign: 'center', fontSize: 14, color: DS.textVariant, fontVariant: ['tabular-nums'] },
+  tdNum: { width: 46, textAlign: 'center', fontSize: typeScale.callout.fontSize, color: DS.textVariant, fontVariant: ['tabular-nums'] },
 
   // Honours
-  honourStats: { flexDirection: 'row', backgroundColor: DS.surface, borderRadius: 14, paddingVertical: 14, marginBottom: 16, borderWidth: 1, borderColor: DS.faint },
+  honourStats: { flexDirection: 'row', backgroundColor: DS.surface, borderRadius: radiusScale.lg, paddingVertical: 14, marginBottom: 16, borderWidth: 1, borderColor: DS.faint },
   honourStat: { flex: 1, alignItems: 'center' },
-  honourStatVal: { fontSize: 18, fontWeight: '900', color: DS.textPrimary },
-  honourStatLbl: { fontSize: 11, color: DS.textMuted, marginTop: 3, fontWeight: '600' },
-  achieveCard: { backgroundColor: DS.surface, borderRadius: 14, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: DS.faint },
-  blockLabel: { fontSize: 13, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' },
-  achieveTxt: { color: DS.textPrimary, fontSize: 14, lineHeight: 21, marginTop: 8 },
+  honourStatVal: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.textPrimary },
+  honourStatLbl: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, marginTop: 3, fontWeight: '600' },
+  achieveCard: { backgroundColor: DS.surface, borderRadius: radiusScale.lg, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: DS.faint },
+  blockLabel: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.5, textTransform: 'uppercase' },
+  achieveTxt: { color: DS.textPrimary, fontSize: typeScale.callout.fontSize, lineHeight: 21, marginTop: 8 },
   blockHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-  smallAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: DS.lime, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
-  smallAddTxt: { color: DS.bg, fontSize: 12, fontWeight: '800' },
+  smallAdd: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: DS.lime, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radiusScale.lg },
+  smallAddTxt: { color: DS.bg, fontSize: typeScale.caption.fontSize, fontWeight: '800' },
   awardRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: DS.faint },
-  awardTitle: { color: DS.textPrimary, fontSize: 15, fontWeight: '700' },
-  awardNote: { color: DS.textMuted, fontSize: 12, marginTop: 2 },
+  awardTitle: { color: DS.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: '700' },
+  awardNote: { color: DS.textMuted, fontSize: typeScale.caption.fontSize, marginTop: 2 },
 
   // Gallery
   galleryAdd: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    borderWidth: 1.5, borderColor: DS.lime, borderStyle: 'dashed', borderRadius: 12,
+    borderWidth: 1.5, borderColor: DS.lime, borderStyle: 'dashed', borderRadius: radiusScale.md,
     paddingVertical: 14, marginBottom: 14,
   },
-  galleryAddTxt: { color: DS.lime, fontSize: 14, fontWeight: '700' },
+  galleryAddTxt: { color: DS.lime, fontSize: typeScale.callout.fontSize, fontWeight: '700' },
   galleryGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' },
-  galleryImg: { width: '100%', height: '100%', borderRadius: 10, backgroundColor: DS.surfaceHigh },
+  galleryImg: { width: '100%', height: '100%', borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh },
   galleryDel: {
-    position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: 11,
+    position: 'absolute', top: 4, right: 4, width: 22, height: 22, borderRadius: radiusScale.full,
     backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center',
   },
   viewerOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.95)', justifyContent: 'center' },
   viewerClose: {
-    position: 'absolute', top: 44, right: 20, zIndex: 10, width: 40, height: 40, borderRadius: 20,
+    position: 'absolute', top: 44, right: 20, zIndex: 10, width: 40, height: 40, borderRadius: radiusScale.full,
     backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center',
   },
   viewerPage: { width: SCREEN_W, alignItems: 'center', justifyContent: 'center' },
@@ -1448,26 +1448,26 @@ const makeStyles = (DS) => StyleSheet.create({
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', padding: 24 },
-  modalCard: { backgroundColor: DS.surfaceHigh, borderRadius: 20, padding: 22, width: '100%' },
-  modalTitle: { fontSize: 19, fontWeight: '800', color: DS.textPrimary, marginBottom: 16 },
-  modalInput: { backgroundColor: DS.surfaceLow, borderRadius: 10, padding: 13, marginBottom: 12, fontSize: 15, color: DS.textPrimary },
+  modalCard: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.xl, padding: 22, width: '100%' },
+  modalTitle: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 16 },
+  modalInput: { backgroundColor: DS.surfaceLow, borderRadius: radiusScale.md, padding: 13, marginBottom: 12, fontSize: typeScale.subhead.fontSize, color: DS.textPrimary },
   modalArea: { height: 70, textAlignVertical: 'top' },
   modalBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 4 },
-  modalCancel: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: 10, backgroundColor: DS.surfaceHighest },
-  modalCancelTxt: { color: DS.textMuted, fontWeight: '700', fontSize: 14 },
-  modalConfirm: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: 10, backgroundColor: DS.lime, minWidth: 76, alignItems: 'center' },
-  modalConfirmTxt: { color: DS.bg, fontWeight: '800', fontSize: 14 },
-  fieldLabel: { fontSize: 12, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: 8, marginTop: 4 },
+  modalCancel: { paddingHorizontal: 18, paddingVertical: 11, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHighest },
+  modalCancelTxt: { color: DS.textMuted, fontWeight: '700', fontSize: typeScale.callout.fontSize },
+  modalConfirm: { paddingHorizontal: 20, paddingVertical: 11, borderRadius: radiusScale.md, backgroundColor: DS.lime, minWidth: 76, alignItems: 'center' },
+  modalConfirmTxt: { color: DS.bg, fontWeight: '800', fontSize: typeScale.callout.fontSize },
+  fieldLabel: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.4, textTransform: 'uppercase', marginBottom: 8, marginTop: 4 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
-  roleChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, backgroundColor: DS.surfaceLow, borderWidth: 1, borderColor: DS.faint },
+  roleChip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radiusScale.lg, backgroundColor: DS.surfaceLow, borderWidth: 1, borderColor: DS.faint },
   roleChipOn: { backgroundColor: DS.lime, borderColor: DS.lime },
-  roleChipTxt: { fontSize: 12, fontWeight: '700', color: DS.textVariant },
+  roleChipTxt: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textVariant },
   roleChipTxtOn: { color: DS.bg },
   toggleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 8 },
-  toggleLbl: { fontSize: 15, fontWeight: '600', color: DS.textPrimary },
+  toggleLbl: { fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textPrimary },
   manageActions: { borderTopWidth: 1, borderTopColor: DS.faint, marginTop: 14, paddingTop: 8 },
   manageAction: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
-  manageActionTxt: { fontSize: 15, fontWeight: '600', color: DS.textPrimary },
+  manageActionTxt: { fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textPrimary },
 });
 
 export default TeamProfileScreen;

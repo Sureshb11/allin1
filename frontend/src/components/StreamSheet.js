@@ -16,6 +16,7 @@ import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { showToast } from './Toast';
 import legendsApi from '../services/LegendsApi';
 import { overlayLink, streamKind, STREAM_ICON, STREAM_NAME } from '../utils/streamLinks';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
   const DS = useTheme().colors;
@@ -136,40 +137,40 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
 const makeStyles = (DS) => StyleSheet.create({
   overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.55)' },
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 34, maxHeight: '90%' },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.border, marginBottom: 14 },
-  title: { fontSize: 20, fontWeight: '800', color: DS.textPrimary },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.border, marginBottom: 14 },
+  title: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
   goLive: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 14, borderRadius: 16,
+    flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 16, padding: 14, borderRadius: radiusScale.lg,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.border,
   },
-  goLiveIcon: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff4d4d' },
-  goLiveTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
-  goLiveSub: { fontSize: 12, color: DS.textSecondary, marginTop: 2 },
-  sub: { fontSize: 13, color: DS.textSecondary, marginTop: 6, lineHeight: 18 },
-  label: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3, marginTop: 18 },
+  goLiveIcon: { width: 42, height: 42, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: '#ff4d4d' },
+  goLiveTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
+  goLiveSub: { fontSize: typeScale.caption.fontSize, color: DS.textSecondary, marginTop: 2 },
+  sub: { fontSize: typeScale.footnote.fontSize, color: DS.textSecondary, marginTop: 6, lineHeight: 18 },
+  label: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3, marginTop: 18 },
   input: {
-    marginTop: 6, borderWidth: 1, borderColor: DS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 15, color: DS.textPrimary, backgroundColor: DS.surfaceHigh,
+    marginTop: 6, borderWidth: 1, borderColor: DS.border, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 12,
+    fontSize: typeScale.subhead.fontSize, color: DS.textPrimary, backgroundColor: DS.surfaceHigh,
   },
   savedRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
-  savedText: { fontSize: 12, fontWeight: '700', color: DS.lime },
+  savedText: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.lime },
   row: { flexDirection: 'row', gap: 10, marginTop: 14 },
-  primaryBtn: { flex: 1, backgroundColor: DS.lime, borderRadius: 12, paddingVertical: 13, alignItems: 'center' },
-  primaryText: { fontSize: 15, fontWeight: '800', color: DS.onLime },
-  ghostBtn: { paddingHorizontal: 18, borderRadius: 12, borderWidth: 1, borderColor: DS.border, justifyContent: 'center' },
-  ghostText: { fontSize: 14, fontWeight: '800', color: DS.coral },
-  card: { marginTop: 20, padding: 14, borderRadius: 14, borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surfaceHigh },
+  primaryBtn: { flex: 1, backgroundColor: DS.lime, borderRadius: radiusScale.md, paddingVertical: 13, alignItems: 'center' },
+  primaryText: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.onLime },
+  ghostBtn: { paddingHorizontal: 18, borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.border, justifyContent: 'center' },
+  ghostText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.coral },
+  card: { marginTop: 20, padding: 14, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surfaceHigh },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
-  cardText: { fontSize: 13, color: DS.textSecondary, marginTop: 6, lineHeight: 18 },
+  cardTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
+  cardText: { fontSize: typeScale.footnote.fontSize, color: DS.textSecondary, marginTop: 6, lineHeight: 18 },
   b: { fontWeight: '800', color: DS.textPrimary },
-  link: { fontSize: 13, fontWeight: '700', color: DS.lime, marginTop: 10 },
+  link: { fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.lime, marginTop: 10 },
   shareBtn: {
     flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', marginTop: 12, paddingVertical: 11,
-    borderRadius: 12, borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surface,
+    borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.border, backgroundColor: DS.surface,
   },
-  shareText: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
-  hint: { fontSize: 12, color: DS.textMuted, marginTop: 10, lineHeight: 17 },
+  shareText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
+  hint: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 10, lineHeight: 17 },
   close: { alignItems: 'center', paddingVertical: 14, marginTop: 6 },
-  closeText: { fontSize: 15, fontWeight: '800', color: DS.textSecondary },
+  closeText: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textSecondary },
 });

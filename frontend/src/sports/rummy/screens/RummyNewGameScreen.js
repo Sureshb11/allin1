@@ -10,6 +10,7 @@ import { useTheme } from '../../../theme/ThemeContext';
 
 import { showToast } from '../../../components/Toast';
 import ScreenHeader from '../../../components/ScreenHeader';
+import { type as typeScale, radius as radiusScale } from '../../../theme/tokens';
 // Module scope. Declared inside the screen these were a new component type on
 // every keystroke, so React remounted the TextInput instead of updating it —
 // the class of bug that makes a field drop focus mid-typing.
@@ -199,28 +200,28 @@ const makeStyles = (A) => StyleSheet.create({
   root: { flex: 1, backgroundColor: A.navy1 },  // ScreenHeader clears the status bar
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 10 },
   backBtn: { padding: 4 },
-  title: { fontSize: 20, fontWeight: '800', color: A.ink },
+  title: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: A.ink },
 
-  card: { backgroundColor: A.cell, borderRadius: 16, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: A.line },
-  cardTitle: { color: A.ink, fontSize: 16, fontWeight: '800', marginBottom: 12 },
-  textInput: { backgroundColor: A.navy2, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: A.ink, fontSize: 15, marginBottom: 12, borderWidth: 1, borderColor: A.line },
+  card: { backgroundColor: A.cell, borderRadius: radiusScale.lg, padding: 16, marginBottom: 14, borderWidth: 1, borderColor: A.line },
+  cardTitle: { color: A.ink, fontSize: typeScale.body.fontSize, fontWeight: '800', marginBottom: 12 },
+  textInput: { backgroundColor: A.navy2, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 12, color: A.ink, fontSize: typeScale.subhead.fontSize, marginBottom: 12, borderWidth: 1, borderColor: A.line },
   checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 },
-  check: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, borderColor: A.inkDim, alignItems: 'center', justifyContent: 'center' },
-  checkLabel: { color: A.ink, fontSize: 13.5, flex: 1 },
+  check: { width: 22, height: 22, borderRadius: radiusScale.sm, borderWidth: 2, borderColor: A.inkDim, alignItems: 'center', justifyContent: 'center' },
+  checkLabel: { color: A.ink, fontSize: typeScale.callout.fontSize, flex: 1 },
 
   numRow: { flexDirection: 'row', gap: 12, marginBottom: 12 },
-  numField: { flex: 1, backgroundColor: A.navy2, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: A.line },
-  numLabel: { color: A.lime, fontSize: 11, fontWeight: '700' },
-  numInput: { color: A.ink, fontSize: 18, fontWeight: '800', paddingVertical: 2 },
+  numField: { flex: 1, backgroundColor: A.navy2, borderRadius: radiusScale.md, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: A.line },
+  numLabel: { color: A.lime, fontSize: typeScale.micro.fontSize, fontWeight: '700' },
+  numInput: { color: A.ink, fontSize: typeScale.headline.fontSize, fontWeight: '800', paddingVertical: 2 },
 
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  addBtn: { width: 46, height: 46, borderRadius: 12, backgroundColor: A.lime, alignItems: 'center', justifyContent: 'center' },
+  addBtn: { width: 46, height: 46, borderRadius: radiusScale.md, backgroundColor: A.lime, alignItems: 'center', justifyContent: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: A.cellHi, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: A.cellHi, borderRadius: radiusScale.xl, paddingHorizontal: 12, paddingVertical: 7, borderWidth: 1, borderColor: 'transparent' },
   chipOn: { backgroundColor: A.lime, borderColor: A.lime },
-  chipTxt: { color: A.ink, fontSize: 13, fontWeight: '700' },
+  chipTxt: { color: A.ink, fontSize: typeScale.footnote.fontSize, fontWeight: '700' },
   chipTxtOn: { color: A.navy0 },
-  hint: { color: A.inkDim, fontSize: 13 },
+  hint: { color: A.inkDim, fontSize: typeScale.footnote.fontSize },
 
   footer: { padding: 16, backgroundColor: A.navy1, borderTopWidth: 1, borderTopColor: A.line },
 });

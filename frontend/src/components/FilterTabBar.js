@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { type as typeScale } from '../theme/tokens';
 
 // A flat, text-based tab bar with an active underline indicator.
 // Replaces the pill-shaped SegmentedControl for top-level filters like Ball Type.
@@ -44,7 +45,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'transparent',
   },
   label: {
-    fontSize: 12,
+    fontSize: typeScale.caption.fontSize,
     letterSpacing: 0.5,
   }
 });

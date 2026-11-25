@@ -15,6 +15,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import legendsApi from '../services/LegendsApi';
 import { showToast } from './Toast';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export function useTransferScorer(onTransferred) {
   const DS = useTheme().colors;
@@ -95,18 +96,18 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingHorizontal: 20, paddingTop: 10, paddingBottom: 34,
   },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.faint, marginBottom: 14 },
-  title: { fontSize: 20, fontWeight: '800', color: DS.textPrimary, letterSpacing: -0.2 },
-  sub: { fontSize: 13, color: DS.textMuted, marginTop: 4, marginBottom: 14 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.faint, marginBottom: 14 },
+  title: { fontSize: typeScale.title3.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: -0.2 },
+  sub: { fontSize: typeScale.footnote.fontSize, color: DS.textMuted, marginTop: 4, marginBottom: 14 },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52,
     paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.faint,
   },
-  avatar: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.tintAccent },
-  initial: { fontSize: 15, fontWeight: '800', color: DS.lime },
-  name: { flex: 1, fontSize: 15, fontWeight: '700', color: DS.textPrimary },
-  cancel: { marginTop: 16, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
-  cancelText: { fontSize: 15, fontWeight: '700', color: DS.textPrimary },
+  avatar: { width: 36, height: 36, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.tintAccent },
+  initial: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.lime },
+  name: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
+  cancel: { marginTop: 16, height: 48, borderRadius: radiusScale.lg, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.surfaceHigh },
+  cancelText: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
 });
 
 export default useTransferScorer;

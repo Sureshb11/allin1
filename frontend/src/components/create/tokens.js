@@ -13,6 +13,7 @@
 // colour or a size.
 
 import { StyleSheet } from 'react-native';
+import { type as typeScale, radius as radiusScale } from '../../theme/tokens';
 
 // ── Scale ──────────────────────────────────────────────────────────────────
 // Six steps. A form that needs a seventh is a form with a grouping problem.
@@ -25,16 +26,16 @@ export const RADIUS = { field: 12, card: 16, sheet: 24, pill: 999 };
 // because the brand fonts (Anton/Archivo) are not bundled — weight and
 // letter-spacing stand in for them, as they do across the rest of the app.
 export const TYPE = {
-  title:       { fontSize: 19, fontWeight: '800', letterSpacing: -0.2 },
-  subtitle:    { fontSize: 12.5, fontWeight: '600' },
-  section:     { fontSize: 11, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase' },
-  label:       { fontSize: 12, fontWeight: '700', letterSpacing: 0.3 },
-  input:       { fontSize: 15, fontWeight: '600' },
-  placeholder: { fontSize: 15, fontWeight: '500' },
-  helper:      { fontSize: 11.5, fontWeight: '600' },
-  error:       { fontSize: 11.5, fontWeight: '700' },
-  button:      { fontSize: 15, fontWeight: '800', letterSpacing: 0.4 },
-  chip:        { fontSize: 12.5, fontWeight: '700' },
+  title:       { fontSize: typeScale.title3.fontSize, fontWeight: '800', letterSpacing: -0.2 },
+  subtitle:    { fontSize: typeScale.footnote.fontSize, fontWeight: '600' },
+  section:     { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 0.9, textTransform: 'uppercase' },
+  label:       { fontSize: typeScale.caption.fontSize, fontWeight: '700', letterSpacing: 0.3 },
+  input:       { fontSize: typeScale.subhead.fontSize, fontWeight: '600' },
+  placeholder: { fontSize: typeScale.subhead.fontSize, fontWeight: '500' },
+  helper:      { fontSize: typeScale.caption.fontSize, fontWeight: '600' },
+  error:       { fontSize: typeScale.caption.fontSize, fontWeight: '700' },
+  button:      { fontSize: typeScale.subhead.fontSize, fontWeight: '800', letterSpacing: 0.4 },
+  chip:        { fontSize: typeScale.footnote.fontSize, fontWeight: '700' },
 };
 
 // ── Motion ─────────────────────────────────────────────────────────────────
@@ -173,7 +174,7 @@ export const makeCreateStyles = (DS) => {
       minHeight: TAP, paddingVertical: SPACE.xs,
     },
     toggleText: { flex: 1 },
-    toggleTitle: { ...TYPE.input, fontSize: 14, color: DS.textPrimary },
+    toggleTitle: { ...TYPE.input, fontSize: typeScale.callout.fontSize, color: DS.textPrimary },
     toggleHint: { ...TYPE.helper, color: DS.textMuted, marginTop: 2 },
 
     // ── Image picker ──
@@ -191,7 +192,7 @@ export const makeCreateStyles = (DS) => {
     imageAddText: { ...TYPE.helper, color: DS.textMuted },
     imageRemove: {
       position: 'absolute', top: 4, right: 4,
-      width: 22, height: 22, borderRadius: 11,
+      width: 22, height: 22, borderRadius: radiusScale.full,
       backgroundColor: '#000c', alignItems: 'center', justifyContent: 'center',
     },
     // One wide banner rather than a grid — a tournament has one cover, not six.

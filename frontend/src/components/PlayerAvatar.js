@@ -5,6 +5,11 @@
 import React, { useState } from 'react';
 import { View, Text, Image, TouchableOpacity, Modal, Pressable, StyleSheet, Animated } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
+
+// Sized to the hero avatar it sits in, not to the type scale.
+const AVATAR_INITIAL = 92;
+
 
 export default function PlayerAvatar({ name, avatarUrl, size = 26, style }) {
   const C = useTheme().colors;
@@ -34,7 +39,7 @@ export default function PlayerAvatar({ name, avatarUrl, size = 26, style }) {
             {avatarUrl
               ? <Image source={{ uri: avatarUrl }} style={s.bigImg} resizeMode="cover" />
               : <View style={[s.bigImg, s.bigInitial, { backgroundColor: C.surfaceHighest }]}>
-                  <Text style={{ fontSize: 92, fontWeight: '900', color: C.lime }}>{initial}</Text>
+                  <Text style={{ fontSize: AVATAR_INITIAL, fontWeight: '900', color: C.lime }}>{initial}</Text>
                 </View>}
             {!!name && <Text style={[s.name, { color: C.textPrimary }]} numberOfLines={1}>{name}</Text>}
           </View>
@@ -46,8 +51,8 @@ export default function PlayerAvatar({ name, avatarUrl, size = 26, style }) {
 
 const s = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
-  card: { borderRadius: 20, borderWidth: 1, padding: 14, alignItems: 'center', maxWidth: 320 },
-  bigImg: { width: 240, height: 240, borderRadius: 16 },
+  card: { borderRadius: radiusScale.xl, borderWidth: 1, padding: 14, alignItems: 'center', maxWidth: 320 },
+  bigImg: { width: 240, height: 240, borderRadius: radiusScale.lg },
   bigInitial: { alignItems: 'center', justifyContent: 'center' },
-  name: { marginTop: 12, fontSize: 17, fontWeight: '800' },
+  name: { marginTop: 12, fontSize: typeScale.headline.fontSize, fontWeight: '800' },
 });

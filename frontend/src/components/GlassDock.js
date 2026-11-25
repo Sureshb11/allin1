@@ -27,6 +27,7 @@ import AnimatedCricketBall from './CricketBall/AnimatedBall';
 import { sportColor as sportColorFor } from '../sports/colors';
 import { getSport } from '../sports';
 import CreateSheet from './CreateSheet';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 
 // Full-screen routes the dock must NOT overlay. The pre-match setup screens
@@ -203,7 +204,7 @@ const makeStyles = (isDark, DS) => StyleSheet.create({
   wrap: { alignItems: 'center', paddingBottom: 10, paddingTop: 6, backgroundColor: 'transparent' },
   capsule: {
     width: '92%', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    paddingHorizontal: 14, paddingTop: 8, paddingBottom: 7, borderRadius: 30,
+    paddingHorizontal: 14, paddingTop: 8, paddingBottom: 7, borderRadius: radiusScale.xxl,
     backgroundColor: isDark ? DS.surfaceHigh : '#ffffff',
     borderWidth: 1, borderColor: isDark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.06)',
     borderTopWidth: isDark ? 0.5 : 1, borderTopColor: isDark ? 'rgba(255,255,255,0.15)' : 'rgba(0,0,0,0.06)',
@@ -215,16 +216,16 @@ const makeStyles = (isDark, DS) => StyleSheet.create({
   // every tab, whatever the glyph — the avatar on "You" is a different shape
   // to the icons beside it.
   iconWrap: { width: 46, height: 30, alignItems: 'center', justifyContent: 'center' },
-  activePill: { ...StyleSheet.absoluteFillObject, borderRadius: 15 },
-  label: { fontSize: 10.5, marginTop: 2, letterSpacing: 0.3 },
+  activePill: { ...StyleSheet.absoluteFillObject, borderRadius: radiusScale.lg },
+  label: { fontSize: typeScale.micro.fontSize, marginTop: 2, letterSpacing: 0.3 },
   // "You" tab avatar — ring takes the current tint (green when selected).
-  avatar: { width: 24, height: 24, borderRadius: 12, borderWidth: 1.6, backgroundColor: DS.surfaceHigh },
+  avatar: { width: 24, height: 24, borderRadius: radiusScale.full, borderWidth: 1.6, backgroundColor: DS.surfaceHigh },
   ballSlot: { width: 68, alignItems: 'center' },
   // Neutral create button for non-cricket sports: a soft grey disc with a dark
   // glyph, flat and inline — deliberately quiet, so it doesn't compete with the
   // cricket ball's hero treatment.
   plusBtn: {
-    width: 46, height: 46, borderRadius: 23,
+    width: 46, height: 46, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: isDark ? 'rgba(255,255,255,0.10)' : DS.surfaceHigh,
   },

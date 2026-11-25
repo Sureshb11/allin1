@@ -9,6 +9,7 @@ import { View, Text, Pressable, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { fmtNumber } from '../utils/format';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // Who leads a board, and how many share the lead.
 function leader(rows, field) {
@@ -101,21 +102,21 @@ export default function BoundaryTracker({ boundaries, sixesBoard, foursBoard, on
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  card: { backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 14, gap: 14, marginBottom: 20 },
-  title: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
+  card: { backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, padding: 14, gap: 14, marginBottom: 20 },
+  title: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
   totals: { flexDirection: 'row', gap: 8 },
-  total: { flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 12, paddingVertical: 10, alignItems: 'center' },
-  totalValue: { fontSize: 22, fontWeight: '900', color: DS.textPrimary },
-  totalLabel: { fontSize: 11, color: DS.textMuted, marginTop: 2, textAlign: 'center' },
+  total: { flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingVertical: 10, alignItems: 'center' },
+  totalValue: { fontSize: typeScale.title2.fontSize, fontWeight: '900', color: DS.textPrimary },
+  totalLabel: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, marginTop: 2, textAlign: 'center' },
   teamRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 5, gap: 8 },
-  teamName: { flex: 1, fontSize: 13, fontWeight: '700', color: DS.textPrimary },
-  teamCounts: { fontSize: 12, fontWeight: '700', color: DS.textMuted },
-  track: { flexDirection: 'row', height: 8, borderRadius: 4, overflow: 'hidden', minWidth: 8 },
+  teamName: { flex: 1, fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.textPrimary },
+  teamCounts: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted },
+  track: { flexDirection: 'row', height: 8, borderRadius: radiusScale.full, overflow: 'hidden', minWidth: 8 },
   leaders: { gap: 8 },
-  leader: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: DS.surfaceHigh, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 9 },
-  leaderIcon: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  leaderLabel: { fontSize: 11, fontWeight: '700', color: DS.textMuted },
-  leaderName: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
-  tied: { fontSize: 12, fontWeight: '600', color: DS.textMuted },
-  leaderValue: { fontSize: 18, fontWeight: '900', marginRight: 2 },
+  leader: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingHorizontal: 10, paddingVertical: 9 },
+  leaderIcon: { width: 30, height: 30, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center' },
+  leaderLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted },
+  leaderName: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
+  tied: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted },
+  leaderValue: { fontSize: typeScale.headline.fontSize, fontWeight: '900', marginRight: 2 },
 });

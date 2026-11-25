@@ -1495,6 +1495,28 @@ unchanged):
 - The underline tabs' raw 12pt is now `type.caption`, and the touched padding is on tokens.
 - This closes the audit's list of large screens not yet reached.
 
+**25 Nov 2026 — Type and radius sweep** (71 files under `screens/`, `components/` and `sports/*/screens/`):
+- **Font sizes:** 35 distinct raw values became tokens.
+  - Every `fontSize: N` (762 of them) is now `typeScale.<role>.fontSize`, snapped to the nearest step of the type
+    scale (11 · 12 · 13 · 14 · 15 · 16 · 18 · 20 · 24 · 28 · 34 · 44, ties up).
+  - Anything under 11 went to 11, the floor. Where a style set its own `lineHeight` and the size grew, the
+    lineHeight grew with it (13 places), so nothing clips.
+  - Two display numerals above the scale are named constants instead: the stat hero `BIG_NUMERAL` 56, and the hero
+    avatar's `AVATAR_INITIAL` 92.
+- **Corner radii:** 37 distinct raw values became tokens. Every `borderRadius: N` (634) is now `radiusScale.*`:
+  - a radius of half the width or height is a circle or pill, so it became `radiusScale.full` (235 of them);
+  - the rest snapped to xs 4, sm 8, md 12, lg 16, xl 20 or xxl 28;
+  - one deliberate `0` stays.
+- **Imported as `typeScale` / `radiusScale`,** because the create kit already uses the names `TYPE` and `RADIUS`.
+- **Left exact:** the burned-in score bar, the ball art, Ball Lab and the camera UI, which are drawn to the pixel.
+  `ux:audit` now counts them on their own line and leaves them out of the distinct totals.
+- **Header unread badge:** it grew from 17 to 19pt (minimum widths 19/26/32) so the 11pt digits fit.
+- **Result:** distinct raw font sizes 35 → 0, distinct raw radii 37 → 1, and text under 11pt 3, all in exempt art.
+  Lint shows 0 errors, both bundles build, and Login is unchanged on the simulator.
+- **Known:** `ui:guard` reports 44 colour errors on lines this sweep touched. They're old white-on-colour and black
+  "island" colours, not new ones, and they belong to the hard-coded-colour item (69 left).
+- **Not checked by eye:** signed-in screens, because the test device is signed out.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

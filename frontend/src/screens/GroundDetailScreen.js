@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { AppImage, Button } from '../components/ui';
 import EmptyState from '../components/EmptyState';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Platform, Linking, Animated, ScrollView, Dimensions, Share, Modal, TouchableWithoutFeedback, TextInput } from 'react-native';
 import ReactNativeHapticFeedback from 'react-native-haptic-feedback';
 import Icon from 'react-native-vector-icons/Ionicons';
@@ -39,15 +39,15 @@ function DetailSkeleton({ DS }) {
     <View style={{ flex: 1, backgroundColor: DS.bg }}>
       <Animated.View style={{ height: HEADER_HEIGHT, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
       <View style={{ padding: 20, backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 }}>
-        <Animated.View style={{ width: '60%', height: 32, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 8 }} />
-        <Animated.View style={{ width: '40%', height: 20, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 24 }} />
+        <Animated.View style={{ width: '60%', height: 32, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 8 }} />
+        <Animated.View style={{ width: '40%', height: 20, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 24 }} />
         <Animated.View style={{ width: '100%', height: 1, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 24 }} />
         
-        <Animated.View style={{ width: '30%', height: 24, borderRadius: 8, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 12 }} />
+        <Animated.View style={{ width: '30%', height: 24, borderRadius: radiusScale.sm, backgroundColor: DS.surfaceHigh, opacity: pulseAnim, marginBottom: 12 }} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <Animated.View style={{ width: 100, height: 40, borderRadius: 12, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
-          <Animated.View style={{ width: 140, height: 40, borderRadius: 12, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
-          <Animated.View style={{ width: 120, height: 40, borderRadius: 12, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: 100, height: 40, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: 140, height: 40, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
+          <Animated.View style={{ width: 120, height: 40, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, opacity: pulseAnim }} />
         </View>
       </View>
     </View>
@@ -385,10 +385,10 @@ export default function GroundDetailScreen({ route, navigation }) {
                 {reviews.map(r => {
                   const author = reviewUsers[r.userId];
                   return (
-                    <View key={r.id} style={{ marginBottom: 16, padding: 12, backgroundColor: DS.surfaceHigh, borderRadius: 12 }}>
+                    <View key={r.id} style={{ marginBottom: 16, padding: 12, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-                        <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center' }}>
-                          {author?.avatarUrl ? <Image source={{ uri: author.avatarUrl }} style={{ width: 32, height: 32, borderRadius: 16 }} /> : <Text style={{ color: DS.textPrimary, fontWeight: '700' }}>{(author?.firstName || 'U')[0]}</Text>}
+                        <View style={{ width: 32, height: 32, borderRadius: radiusScale.full, backgroundColor: DS.surface, alignItems: 'center', justifyContent: 'center' }}>
+                          {author?.avatarUrl ? <Image source={{ uri: author.avatarUrl }} style={{ width: 32, height: 32, borderRadius: radiusScale.full }} /> : <Text style={{ color: DS.textPrimary, fontWeight: '700' }}>{(author?.firstName || 'U')[0]}</Text>}
                         </View>
                         <View style={{ marginLeft: 10, flex: 1 }}>
                           <Text style={{ color: DS.textPrimary, fontWeight: '700', fontSize: type.callout.fontSize }}>{author?.firstName} {author?.lastName}</Text>
@@ -411,7 +411,7 @@ export default function GroundDetailScreen({ route, navigation }) {
 
           {/* WEATHER WIDGET */}
           {weather && (
-            <View style={{ backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16, marginBottom: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 16, marginBottom: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View>
                 <Text style={{ color: DS.textMuted, fontSize: type.footnote.fontSize, fontWeight: '700', textTransform: 'uppercase', marginBottom: 4 }}>Today's Weather</Text>
                 <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -419,7 +419,7 @@ export default function GroundDetailScreen({ route, navigation }) {
                   <Text style={{ color: DS.textMuted, fontSize: type.body.fontSize, marginLeft: 8, fontWeight: '600' }}>/ {weather.min}°C</Text>
                 </View>
               </View>
-              <View style={{ backgroundColor: DS.surface, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}>
+              <View style={{ backgroundColor: DS.surface, width: 48, height: 48, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center' }}>
                 <Icon name={weather.code < 3 ? "sunny" : weather.code < 60 ? "partly-sunny" : "rainy"} size={24} color={weather.code < 3 ? DS.medalGold : weather.code < 60 ? DS.textMuted : DS.blueSoft} />
               </View>
             </View>
@@ -523,7 +523,7 @@ export default function GroundDetailScreen({ route, navigation }) {
               ))}
             </View>
             <TextInput
-              style={{ backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 16, color: DS.textPrimary, fontSize: type.body.fontSize, minHeight: 120, textAlignVertical: 'top' }}
+              style={{ backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, padding: 16, color: DS.textPrimary, fontSize: type.body.fontSize, minHeight: 120, textAlignVertical: 'top' }}
               placeholder="Share your experience..."
               placeholderTextColor={DS.textMuted}
               multiline
@@ -556,7 +556,7 @@ export default function GroundDetailScreen({ route, navigation }) {
                 const dayName = fmtWeekday(d);
                 const dayNum = d.getDate();
                 return (
-                  <TouchableOpacity key={iso} onPress={() => setBookingDate(iso)} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} style={{ width: 64, height: 72, borderRadius: 16, backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
+                  <TouchableOpacity key={iso} onPress={() => setBookingDate(iso)} accessibilityRole="radio" accessibilityState={{ checked: isSelected }} style={{ width: 64, height: 72, borderRadius: radiusScale.lg, backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, alignItems: 'center', justifyContent: 'center', marginRight: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
                     <Text numberOfLines={1} style={{ fontSize: type.caption.fontSize, fontWeight: '700', color: isSelected ? DS.bg : DS.textMuted, marginBottom: 4 }}>{dayName}</Text>
                     <Text style={{ fontSize: type.title3.fontSize, fontWeight: '800', color: isSelected ? DS.bg : DS.textPrimary }}>{dayNum}</Text>
                   </TouchableOpacity>
@@ -569,7 +569,7 @@ export default function GroundDetailScreen({ route, navigation }) {
               {['Morning (6AM - 10AM)', 'Afternoon (11AM - 3PM)', 'Evening (4PM - 8PM)'].map(slot => {
                 const isSelected = bookingSlot === slot;
                 return (
-                  <TouchableOpacity key={slot} onPress={() => setBookingSlot(slot)} accessibilityRole="radio" accessibilityLabel={slot} accessibilityState={{ checked: isSelected }} style={{ backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
+                  <TouchableOpacity key={slot} onPress={() => setBookingSlot(slot)} accessibilityRole="radio" accessibilityLabel={slot} accessibilityState={{ checked: isSelected }} style={{ backgroundColor: isSelected ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radiusScale.md, borderWidth: 1, borderColor: isSelected ? DS.lime : DS.border }}>
                     <Text style={{ fontSize: type.callout.fontSize, fontWeight: '700', color: isSelected ? DS.bg : DS.textPrimary }}>{slot}</Text>
                   </TouchableOpacity>
                 );
@@ -589,17 +589,17 @@ const makeStyles = (DS, P) => StyleSheet.create({
   scrollContainer: { flex: 1 },
   
   stickyHeader: { position: 'absolute', top: 0, left: 0, right: 0, height: Platform.OS === 'ios' ? 100 : 80, paddingTop: Platform.OS === 'ios' ? 50 : 20, backgroundColor: DS.surfaceHigh, zIndex: 10, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 1, borderBottomColor: DS.faint },
-  stickyTitle: { color: DS.textPrimary, fontSize: 17, fontWeight: '700' },
+  stickyTitle: { color: DS.textPrimary, fontSize: typeScale.headline.fontSize, fontWeight: '700' },
   
   imageContainer: { height: HEADER_HEIGHT, width: '100%', position: 'relative' },
   coverImage: { width: SCREEN_WIDTH, height: HEADER_HEIGHT, resizeMode: 'cover' },
   
   pagination: { position: 'absolute', bottom: 30, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: DS.white, opacity: 0.4, marginHorizontal: 4 },
+  dot: { width: 8, height: 8, borderRadius: radiusScale.full, backgroundColor: DS.white, opacity: 0.4, marginHorizontal: 4 },
   activeDot: { backgroundColor: DS.white, opacity: 1, width: 24 },
   
-  backButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, left: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', zIndex: 11 },
-  shareButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 16, width: 44, height: 44, borderRadius: 22, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', zIndex: 11 },
+  backButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, left: 16, width: 44, height: 44, borderRadius: radiusScale.full, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', zIndex: 11 },
+  shareButton: { position: 'absolute', top: Platform.OS === 'ios' ? 50 : 20, right: 16, width: 44, height: 44, borderRadius: radiusScale.full, backgroundColor: DS.overlay, justifyContent: 'center', alignItems: 'center', zIndex: 11 },
   
   content: { padding: 20, backgroundColor: DS.bg, borderTopLeftRadius: 24, borderTopRightRadius: 24, marginTop: -24 },
   
@@ -607,7 +607,7 @@ const makeStyles = (DS, P) => StyleSheet.create({
   subtitle: { fontSize: type.subhead.fontSize, color: DS.textMuted, fontWeight: '500' },
   trustRow: {
     flexDirection: 'row', alignItems: 'center', marginTop: 12,
-    paddingVertical: 8, paddingHorizontal: 10, borderRadius: 10,
+    paddingVertical: 8, paddingHorizontal: 10, borderRadius: radiusScale.md,
     backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.faint,
   },
   trustRowOn: { backgroundColor: DS.lime + '12', borderColor: DS.lime + '55' },
@@ -619,10 +619,10 @@ const makeStyles = (DS, P) => StyleSheet.create({
   
   divider: { height: 1, backgroundColor: DS.faint, marginVertical: 20 },
 
-  pillBtn: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 24, borderWidth: 1, borderColor: DS.faint, alignItems: 'center', justifyContent: 'center' },
+  pillBtn: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 20, paddingVertical: 10, borderRadius: radiusScale.xxl, borderWidth: 1, borderColor: DS.faint, alignItems: 'center', justifyContent: 'center' },
   pillBtnText: { color: DS.textPrimary, fontSize: type.callout.fontSize, fontWeight: '700' },
 
-  infoChip: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: 12 },
+  infoChip: { backgroundColor: DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 10, borderRadius: radiusScale.md },
   infoChipText: { color: DS.textPrimary, fontSize: type.callout.fontSize, fontWeight: '600' },
 
   bottomBar: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: DS.surface, borderTopWidth: 1, borderTopColor: DS.faint, flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: Platform.OS === 'ios' ? 32 : 16 },
@@ -631,6 +631,6 @@ const makeStyles = (DS, P) => StyleSheet.create({
   priceVal: { color: DS.textPrimary, fontSize: type.title3.fontSize, fontWeight: '800' },
   priceUnit: { color: DS.textMuted, fontSize: type.callout.fontSize, fontWeight: '500' },
   
-  bookBtn: { backgroundColor: DS.lime, paddingHorizontal: 32, paddingVertical: 16, borderRadius: 16 },
+  bookBtn: { backgroundColor: DS.lime, paddingHorizontal: 32, paddingVertical: 16, borderRadius: radiusScale.lg },
   bookBtnText: { color: DS.bg, fontSize: type.body.fontSize, fontWeight: '700' }
 });

@@ -11,6 +11,7 @@ import { getSelectedSport, setSelectedSport } from '../utils/selectedSport';
 import { SPORTS } from '../sports/dashboard';
 import { isSportLive } from '../sports';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export default function SportSwitcher({ navigation, current: currentOverride, variant }) {
   const C = useTheme().colors;
@@ -67,7 +68,7 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
             accessibilityRole="button" accessibilityLabel={`Switch sport, now ${current.name || 'cricket'}`}>
             <View style={{ alignItems: 'center', justifyContent: 'center' }}>
               <Icon name={current.icon} size={24} color={C.lime} />
-              <View style={{ position: 'absolute', bottom: -6, right: -10, backgroundColor: C.surface, borderRadius: 8, padding: 2, borderWidth: 1.5, borderColor: C.bg }}>
+              <View style={{ position: 'absolute', bottom: -6, right: -10, backgroundColor: C.surface, borderRadius: radiusScale.sm, padding: 2, borderWidth: 1.5, borderColor: C.bg }}>
                 <Icon name="swap-horizontal" size={10} color={C.lime} />
               </View>
             </View>
@@ -126,35 +127,35 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
 const makeStyles = (C) => StyleSheet.create({
   // Icon-button variant (Profile action bar) — matches ProfileScreen's ActionIcon.
   actionItem: { alignItems: 'center', gap: 6, width: 64 },
-  actionLabel: { fontSize: 11, fontWeight: '700', color: C.textVariant },
+  actionLabel: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: C.textVariant },
 
   selector: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: C.surface, borderRadius: 18, padding: 14,
+    backgroundColor: C.surface, borderRadius: radiusScale.xl, padding: 14,
     borderWidth: 1, borderColor: C.lime + '33',
   },
   iconBox: {
-    width: 46, height: 46, borderRadius: 14,
+    width: 46, height: 46, borderRadius: radiusScale.lg,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: C.lime + '1A', borderWidth: 1, borderColor: C.lime + '2E',
   },
-  kicker: { fontSize: 10, fontWeight: '800', letterSpacing: 1.2, color: C.lime, marginBottom: 2 },
-  selectorText: { fontSize: 17, fontWeight: '800', color: C.textPrimary },
+  kicker: { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1.2, color: C.lime, marginBottom: 2 },
+  selectorText: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: C.textPrimary },
   changeBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: radiusScale.full,
     backgroundColor: C.lime + '14', borderWidth: 1, borderColor: C.lime + '3D',
   },
-  changeTxt: { fontSize: 12, fontWeight: '800', color: C.lime },
+  changeTxt: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: C.lime },
 
   modalContainer: { flex: 1, backgroundColor: C.overlay },
   dismiss: { flex: 1 },
   sheet: { maxHeight: '70%', backgroundColor: C.bg, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, borderTopWidth: 1, borderColor: C.line },
-  handle: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.surfaceHighest, alignSelf: 'center', marginBottom: 12 },
-  sheetTitle: { color: C.textPrimary, fontSize: 17, fontWeight: '800', marginBottom: 10 },
+  handle: { width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: C.surfaceHighest, alignSelf: 'center', marginBottom: 12 },
+  sheetTitle: { color: C.textPrimary, fontSize: typeScale.headline.fontSize, fontWeight: '800', marginBottom: 10 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   itemActive: {},
-  itemIcon: { width: 42, height: 42, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  itemLabel: { flex: 1, color: C.textPrimary, fontSize: 15, fontWeight: '600' },
-  soonTag: { fontSize: 10, fontWeight: '800', letterSpacing: 1, color: C.textMuted },
+  itemIcon: { width: 42, height: 42, borderRadius: radiusScale.md, alignItems: 'center', justifyContent: 'center' },
+  itemLabel: { flex: 1, color: C.textPrimary, fontSize: typeScale.subhead.fontSize, fontWeight: '600' },
+  soonTag: { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1, color: C.textMuted },
 });

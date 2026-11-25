@@ -20,6 +20,7 @@ import CricketCap, { CAP_COLORS, CAP_LABELS } from './CricketCap';
 import { BOARDS } from './leaderboardBoards';
 
 import EmptyState from './EmptyState';
+import { type as typeScale } from '../theme/tokens';
 function LeaderboardGroup({ category, valid, lds, onOpen, s, DS, defaultOpen }) {
   const [open, setOpen] = useState(defaultOpen);
   
@@ -137,7 +138,7 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHigh,
     borderTopWidth: 1, borderBottomWidth: 1, borderColor: DS.faint,
   },
-  catHeadText: { fontSize: 11, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
+  catHeadText: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
   boardRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     minHeight: 56, paddingHorizontal: 16, paddingVertical: 10,
@@ -147,11 +148,11 @@ const makeStyles = (DS) => StyleSheet.create({
   boardRowLast: { borderBottomWidth: 0 },
   capSlot: { width: 24, alignItems: 'center' },
   boardRowTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  boardRowTitle: { fontSize: 14.5, fontWeight: '700', color: DS.textPrimary, flexShrink: 1 },
-  capTag: { fontSize: 8.5, fontWeight: '900', letterSpacing: 0.6 },
-  boardRowLead: { fontSize: 11.5, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
+  boardRowTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary, flexShrink: 1 },
+  capTag: { fontSize: typeScale.micro.fontSize, fontWeight: '900', letterSpacing: 0.6 },
+  boardRowLead: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
 
   empty: { alignItems: 'center', justifyContent: 'center', padding: 40, gap: 6 },
-  emptyTitle: { fontSize: 15, fontWeight: '800', color: DS.textPrimary, marginTop: 6 },
-  emptyHint: { fontSize: 12, fontWeight: '600', color: DS.textMuted, textAlign: 'center' },
+  emptyTitle: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 6 },
+  emptyHint: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted, textAlign: 'center' },
 });

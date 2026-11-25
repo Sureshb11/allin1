@@ -14,6 +14,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, Modal, Pressable, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // Each field: where its choices come from, and how a choice reads.
 // `id` fields hold an object ({ id, name }) and store the id.
@@ -130,27 +131,27 @@ const makeStyles = (DS) => StyleSheet.create({
     borderTopLeftRadius: 24, borderTopRightRadius: 24,
     paddingBottom: 32, maxHeight: '80%',
   },
-  grab: { width: 40, height: 4, backgroundColor: DS.border, borderRadius: 2, alignSelf: 'center', marginTop: 12, marginBottom: 14 },
+  grab: { width: 40, height: 4, backgroundColor: DS.border, borderRadius: radiusScale.full, alignSelf: 'center', marginTop: 12, marginBottom: 14 },
   head: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 20, marginBottom: 8, gap: 8 },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: 10, marginLeft: 'auto' },
-  title: { fontSize: 17, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.4 },
+  title: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.4 },
   backBtn: { marginLeft: -8, padding: 4 },
   resetBtn: { paddingHorizontal: 10, paddingVertical: 9 },
-  resetText: { fontSize: 12, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.6 },
-  applyBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: 10, backgroundColor: DS.lime },
-  applyText: { fontSize: 13, fontWeight: '900', color: DS.onLime, letterSpacing: 0.8 },
+  resetText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.6 },
+  applyBtn: { paddingHorizontal: 22, paddingVertical: 11, borderRadius: radiusScale.md, backgroundColor: DS.lime },
+  applyText: { fontSize: typeScale.footnote.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0.8 },
 
   body: { paddingHorizontal: 20 },
   row: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     minHeight: 56, borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
-  rowLabel: { flex: 1, fontSize: 15, fontWeight: '600', color: DS.textPrimary },
-  rowValue: { fontSize: 14, fontWeight: '700', color: DS.textVariant, maxWidth: 150 },
+  rowLabel: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textPrimary },
+  rowValue: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textVariant, maxWidth: 150 },
   option: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingVertical: 15, borderBottomWidth: 1, borderBottomColor: DS.faint,
   },
-  optionText: { fontSize: 15.5, color: DS.textPrimary },
+  optionText: { fontSize: typeScale.body.fontSize, color: DS.textPrimary },
   optionTextOn: { color: DS.lime, fontWeight: '800' },
 });

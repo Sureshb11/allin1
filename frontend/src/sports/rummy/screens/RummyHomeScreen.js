@@ -10,7 +10,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { showToast } from '../../../components/Toast';
 import { Skeleton } from '../../../components/ui';
-import { radius, space, type } from '../../../theme/tokens';
+import { radius, space, type, type as typeScale, radius as radiusScale } from '../../../theme/tokens';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import SportIcon from '../../../components/SportIcon';
 import SportSwitcher from '../../../components/SportSwitcher';
@@ -170,34 +170,34 @@ export default function RummyHomeScreen({ navigation }) {
 const makeStyles = (A) => StyleSheet.create({
   root: { flex: 1, backgroundColor: A.navy1 },   // top inset applied in render (was a fixed 44)
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 10 },
-  backBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: A.cell, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
-  title: { fontSize: 20, fontWeight: '900', color: A.ink, letterSpacing: 0.6 },
+  backBtn: { width: 38, height: 38, borderRadius: radiusScale.md, backgroundColor: A.cell, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
+  title: { fontSize: typeScale.title3.fontSize, fontWeight: '900', color: A.ink, letterSpacing: 0.6 },
 
-  cta: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: A.lime, borderRadius: 18, padding: 18 },
-  ctaIcon: { width: 44, height: 44, borderRadius: 12, backgroundColor: A.navy0 + '1F', alignItems: 'center', justifyContent: 'center' },
-  ctaTitle: { color: A.navy0, fontSize: 18, fontWeight: '900' },
+  cta: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: A.lime, borderRadius: radiusScale.xl, padding: 18 },
+  ctaIcon: { width: 44, height: 44, borderRadius: radiusScale.md, backgroundColor: A.navy0 + '1F', alignItems: 'center', justifyContent: 'center' },
+  ctaTitle: { color: A.navy0, fontSize: typeScale.headline.fontSize, fontWeight: '900' },
   // navy0 is the theme's on-lime ink (white on light's deep-green card,
   // near-black on dark's bright-green) — a hardcoded dark value was
   // illegible on the light theme.
-  ctaSub: { color: A.navy0 + 'B3', fontSize: 12, fontWeight: '600', marginTop: 2 },
+  ctaSub: { color: A.navy0 + 'B3', fontSize: typeScale.caption.fontSize, fontWeight: '600', marginTop: 2 },
 
-  sectionTitle: { color: A.ink, fontSize: 16, fontWeight: '800', marginTop: 22, marginBottom: 4 },
-  sectionHint: { color: A.inkDim, fontSize: 12, marginBottom: 12 },
+  sectionTitle: { color: A.ink, fontSize: typeScale.body.fontSize, fontWeight: '800', marginTop: 22, marginBottom: 4 },
+  sectionHint: { color: A.inkDim, fontSize: typeScale.caption.fontSize, marginBottom: 12 },
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  input: { flex: 1, backgroundColor: A.navy2, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: A.ink, fontSize: 15, borderWidth: 1, borderColor: A.line },
-  addBtn: { width: 46, height: 46, borderRadius: 12, backgroundColor: A.lime, alignItems: 'center', justifyContent: 'center' },
-  hint: { color: A.inkDim, fontSize: 13, marginTop: 12 },
+  input: { flex: 1, backgroundColor: A.navy2, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 12, color: A.ink, fontSize: typeScale.subhead.fontSize, borderWidth: 1, borderColor: A.line },
+  addBtn: { width: 46, height: 46, borderRadius: radiusScale.md, backgroundColor: A.lime, alignItems: 'center', justifyContent: 'center' },
+  hint: { color: A.inkDim, fontSize: typeScale.footnote.fontSize, marginTop: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: A.cellHi, borderRadius: 20, paddingHorizontal: 12, paddingVertical: 7 },
-  chipTxt: { color: A.ink, fontSize: 14, fontWeight: '600' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: A.cellHi, borderRadius: radiusScale.xl, paddingHorizontal: 12, paddingVertical: 7 },
+  chipTxt: { color: A.ink, fontSize: typeScale.callout.fontSize, fontWeight: '600' },
   empty: { alignItems: 'center', paddingVertical: 30, gap: 8 },
-  emptyTxt: { color: A.inkDim, fontSize: 13 },
+  emptyTxt: { color: A.inkDim, fontSize: typeScale.footnote.fontSize },
 
-  gameCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: A.cell, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: A.line },
-  gameName: { color: A.ink, fontSize: 15, fontWeight: '800' },
-  gameMeta: { color: A.inkDim, fontSize: 12, marginTop: 2 },
+  gameCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: A.cell, borderRadius: radiusScale.lg, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: A.line },
+  gameName: { color: A.ink, fontSize: typeScale.subhead.fontSize, fontWeight: '800' },
+  gameMeta: { color: A.inkDim, fontSize: typeScale.caption.fontSize, marginTop: 2 },
   livePill: { backgroundColor: A.tintAccent, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: space.xs },
   liveTxt: { ...type.micro, color: A.lime },
-  wonPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: A.lime, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
+  wonPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: A.lime, borderRadius: radiusScale.sm, paddingHorizontal: 9, paddingVertical: 4 },
   wonTxt: { ...type.micro, fontWeight: '900', color: A.navy0 },
 });

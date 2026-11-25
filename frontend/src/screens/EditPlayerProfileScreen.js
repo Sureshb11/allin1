@@ -15,7 +15,7 @@ import { showToast } from '../components/Toast';
 import useUnsavedChangesGuard from '../utils/useUnsavedChangesGuard';
 import { AppText, Avatar, Button, Card, Chip, FormScreen, ListRow, Skeleton, TextField } from '../components/ui';
 import EmptyState from '../components/EmptyState';
-import { space } from '../theme/tokens';
+import { space, radius as radiusScale } from '../theme/tokens';
 import haptic from '../utils/haptics';
 const EditPlayerProfileScreen = ({ navigation }) => {
   const DS = useTheme().colors;
@@ -278,7 +278,7 @@ const makeStyles = (DS) => StyleSheet.create({
   form: { padding: space.lg },
   photoRow: { flexDirection: 'row', alignItems: 'center', gap: space.lg },
   avatarBadge: {
-    position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: 13, backgroundColor: DS.lime,
+    position: 'absolute', right: -4, bottom: -4, width: 26, height: 26, borderRadius: radiusScale.full, backgroundColor: DS.lime,
     alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: DS.bg,
   },
   row: { flexDirection: 'row', gap: space.md },

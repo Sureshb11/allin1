@@ -9,7 +9,7 @@ import React from 'react';
 import { View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../theme/ThemeContext';
-import { space } from '../../theme/tokens';
+import { space, radius as radiusScale } from '../../theme/tokens';
 import AppText from './AppText';
 
 /** Starting a cricket match: Start match → Toss & XI → openers → the scoring pad. */
@@ -20,7 +20,7 @@ const DOT = 20;
 export default function Steps({ steps = MATCH_STEPS, current = 0, style }) {
   const DS = useTheme().colors;
   const line = (on, hidden) => (
-    <View style={{ flex: 1, height: 2, borderRadius: 1, backgroundColor: hidden ? 'transparent' : on ? DS.lime : DS.border }} />
+    <View style={{ flex: 1, height: 2, borderRadius: radiusScale.full, backgroundColor: hidden ? 'transparent' : on ? DS.lime : DS.border }} />
   );
   return (
     <View

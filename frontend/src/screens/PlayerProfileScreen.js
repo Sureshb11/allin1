@@ -13,7 +13,7 @@ import { roleLabel } from '../utils/squadOrder';
 
 import EmptyState from '../components/EmptyState';
 import { Avatar, Button } from '../components/ui';
-import { space, type } from '../theme/tokens';
+import { space, type, radius as radiusScale } from '../theme/tokens';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 // A player's career, opened from Rankings.
 //
@@ -69,13 +69,13 @@ function BoardSkeleton({ DS }) {
   }, [pulse]);
   return (
     <View style={{ gap: 10 }}>
-      <View style={{ backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 13, gap: 12 }}>
+      <View style={{ backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, padding: 13, gap: 12 }}>
         <Bar DS={DS} pulse={pulse} w="45%" h={10} />
         <View style={{ flexDirection: 'row', gap: 10 }}>
           {[0, 1, 2, 3, 4].map((i) => <Bar DS={DS} pulse={pulse} key={i} w={28} h={28} r={14} />)}
         </View>
       </View>
-      <View style={{ backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 13 }}>
+      <View style={{ backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, padding: 13 }}>
         {[0, 1, 2].map((r) => (
           <View key={r} style={{ flexDirection: 'row', paddingVertical: 9 }}>
             {[0, 1, 2].map((c) => (
@@ -365,20 +365,20 @@ const makeStyles = (DS) => StyleSheet.create({
   followStatLbl: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.6, marginTop: 1 },
   followDivider: { width: StyleSheet.hairlineWidth, height: 24, backgroundColor: DS.surfaceHighest },
 
-  heroAvatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
-  heroAvatarImg: { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.surfaceHighest },
+  heroAvatar: { width: 44, height: 44, borderRadius: radiusScale.full, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' },
+  heroAvatarImg: { width: 44, height: 44, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest },
   heroAvatarTxt: { color: DS.onLime, fontWeight: '800', fontSize: type.body.fontSize },
   heroTitle: { fontSize: type.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
   heroSub: { fontSize: type.caption.fontSize, color: DS.textMuted, marginTop: 2 },
   rankPill: {
     alignItems: 'center', justifyContent: 'center', minWidth: 54,
     paddingHorizontal: 10, paddingVertical: 5,
-    backgroundColor: DS.lime + '1f', borderRadius: 12, borderWidth: 1, borderColor: DS.lime,
+    backgroundColor: DS.lime + '1f', borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.lime,
   },
   rankPillNum: { fontSize: type.body.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: -0.4 },
   followBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: radiusScale.full,
     borderWidth: 1, borderColor: DS.lime, backgroundColor: 'transparent',
   },
   followBtnOn: { backgroundColor: DS.lime },
@@ -393,7 +393,7 @@ const makeStyles = (DS) => StyleSheet.create({
   emptySub: { fontSize: type.footnote.fontSize, color: DS.textMuted, textAlign: 'center', paddingHorizontal: 28, lineHeight: 18 },
 
   /* Scouting read — same card chrome as the board above it. */
-  section: { backgroundColor: DS.surface, borderRadius: 16, borderWidth: 1, borderColor: DS.border, padding: 13, gap: 10 },
+  section: { backgroundColor: DS.surface, borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.border, padding: 13, gap: 10 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sectionTitle: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.2 },
   trendRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -404,13 +404,13 @@ const makeStyles = (DS) => StyleSheet.create({
   analysisHeader: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   analysisTitle: { fontSize: type.micro.fontSize, fontWeight: '800' },
   bulletRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  bullet: { width: 5, height: 5, borderRadius: 2.5, marginTop: 6 },
+  bullet: { width: 5, height: 5, borderRadius: radiusScale.full, marginTop: 6 },
   bulletText: { flex: 1, fontSize: type.caption.fontSize, color: DS.textPrimary, lineHeight: 18 },
   noData: { fontSize: type.micro.fontSize, color: DS.textMuted, fontStyle: 'italic' },
 
   recRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   recNum: {
-    width: 20, height: 20, borderRadius: 10,
+    width: 20, height: 20, borderRadius: radiusScale.full,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center', marginTop: 1,
   },
   recNumText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime },

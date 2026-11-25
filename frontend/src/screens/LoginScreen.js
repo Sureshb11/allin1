@@ -17,7 +17,7 @@ import BrandLogo from '../components/BrandLogo';
 import GradientButton from '../components/GradientButton';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 import OtpInput from '../components/OtpInput';
-import { type } from '../theme/tokens';
+import { type, radius as radiusScale } from '../theme/tokens';
 
 // ISO badge instead of a flag emoji: the RN font patch forces Selawik on every
 // Text, and on iOS the regional-indicator flags rendered as two missing-glyph
@@ -479,17 +479,17 @@ const makeS = (DS) => StyleSheet.create({
   hero: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 20 },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start',
-    backgroundColor: DS.lime + '1f', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 16
+    backgroundColor: DS.lime + '1f', borderRadius: radiusScale.xl, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 16
   },
   pillBlue: { backgroundColor: DS.blueSoft + '2b' },
-  pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: DS.lime },
+  pillDot: { width: 7, height: 7, borderRadius: radiusScale.full, backgroundColor: DS.lime },
   pillTxt: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 1.5 },
   h1: { fontSize: type.display.fontSize, fontWeight: '900', color: DS.textPrimary, lineHeight: 48, letterSpacing: -0.5 },
   h1Accent: { color: DS.blueSoft },
   sub: { fontSize: type.subhead.fontSize, fontWeight: '600', color: DS.textVariant, lineHeight: 22, marginTop: 12 },
 
   form: {
-    marginHorizontal: 16, backgroundColor: DS.surfaceLow, borderRadius: 28, padding: 20,
+    marginHorizontal: 16, backgroundColor: DS.surfaceLow, borderRadius: radiusScale.xxl, padding: 20,
     ...(DS.mode === 'dark' ? {
       shadowColor: DS.blueSoft, shadowOpacity: 0.15, shadowRadius: 20,
       shadowOffset: { width: 0, height: 0 }, elevation: 6,
@@ -501,18 +501,18 @@ const makeS = (DS) => StyleSheet.create({
   phoneRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   country: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: DS.surfaceHigh, borderRadius: 20, paddingHorizontal: 14, height: 58,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.xl, paddingHorizontal: 14, height: 58,
     borderWidth: 1.5, borderColor: DS.surfaceHighest
   },
   isoBadge: {
-    minWidth: 30, height: 22, paddingHorizontal: 5, borderRadius: 6,
+    minWidth: 30, height: 22, paddingHorizontal: 5, borderRadius: radiusScale.sm,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.tintAccentStrong, borderWidth: 1, borderColor: DS.borderAccent,
   },
   isoText: { fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
   code: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary },
   phoneInputWrap: {
-    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 20, height: 58,
+    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.xl, height: 58,
     borderWidth: 1.5, overflow: 'hidden'
   },
   phoneInputInner: {
@@ -521,11 +521,11 @@ const makeS = (DS) => StyleSheet.create({
   },
   namePreviewBox: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
-    backgroundColor: DS.surfaceHigh, borderRadius: 20, padding: 14, marginBottom: 18,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.xl, padding: 14, marginBottom: 18,
     borderWidth: 1.5, borderColor: DS.blueSoft + '40'
   },
   avatarCircle: {
-    width: 52, height: 52, borderRadius: 26,
+    width: 52, height: 52, borderRadius: radiusScale.full,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
     shadowColor: DS.lime, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 6, elevation: 4
   },
@@ -537,13 +537,13 @@ const makeS = (DS) => StyleSheet.create({
 
   nameInputContainer: { position: 'relative', justifyContent: 'center', marginTop: 10, marginBottom: 16 },
   nameInput: {
-    backgroundColor: DS.surfaceHigh, borderRadius: 16, paddingLeft: 16, paddingRight: 44, height: 58,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, paddingLeft: 16, paddingRight: 44, height: 58,
     fontSize: type.headline.fontSize, fontWeight: '800', color: DS.textPrimary,
     borderWidth: 1.5, borderColor: DS.surfaceHighest
   },
   clearInputBtn: { position: 'absolute', right: 14 },
 
-  dropdown: { backgroundColor: DS.surfaceHigh, borderRadius: 16, marginTop: 12, overflow: 'hidden' },
+  dropdown: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, marginTop: 12, overflow: 'hidden' },
   dropRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
   dropRowActive: { backgroundColor: DS.blueDeep + '22' },
   dropName: { flex: 1, fontSize: type.subhead.fontSize, color: DS.textPrimary, fontWeight: '600' },
@@ -552,13 +552,13 @@ const makeS = (DS) => StyleSheet.create({
 
   testCodeChip: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
-    backgroundColor: DS.lime + '14', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14,
+    backgroundColor: DS.lime + '14', borderRadius: radiusScale.xl, paddingVertical: 8, paddingHorizontal: 14,
     marginTop: 12, alignSelf: 'center'
   },
   testCodeTxt: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.textSecondary },
   testCodeBold: { color: DS.lime, fontWeight: '800' },
 
-  primary: { borderRadius: 20, marginTop: 18 },
+  primary: { borderRadius: radiusScale.xl, marginTop: 18 },
 
   altRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
   linkMuted: { fontSize: type.callout.fontSize, color: DS.textVariant, fontWeight: '700', paddingVertical: 6 },

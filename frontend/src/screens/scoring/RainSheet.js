@@ -4,6 +4,7 @@
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
 import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { type as typeScale } from '../../theme/tokens';
 
 export function RainSheet({ sc }) {
   const {
@@ -19,7 +20,7 @@ export function RainSheet({ sc }) {
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>{isInnings2 ? 'Rain: revise the chase' : 'Rain: overs lost'}</Text>
-            <Text style={[styles.modalSub, { fontSize: 13 }]}>
+            <Text style={[styles.modalSub, { fontSize: typeScale.footnote.fontSize }]}>
               {isInnings2
                 ? 'Enter the overs left. The revised target is worked out for you with the D/L Standard Edition.'
                 : `Cut ${battingTeamName}’s innings. ${bowlingTeamName}’s target is worked out with D/L at the break.`}

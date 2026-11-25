@@ -5,6 +5,7 @@ import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";
 import { BRAND_TAGLINE } from './BrandLogo';
 import useReducedMotion from '../utils/useReducedMotion';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // SplashScreen — shown only while App reads the saved session and sport from
 // storage on a cold start (usually well under a second). A warm start never
@@ -134,7 +135,7 @@ const makeS = (C) => StyleSheet.create({
     position: 'absolute',
     width: 220,
     height: 100,
-    borderRadius: 50,
+    borderRadius: radiusScale.full,
     backgroundColor: C.lime + '15',
   },
   row: {
@@ -145,7 +146,7 @@ const makeS = (C) => StyleSheet.create({
   logoBox: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: radiusScale.md,
     backgroundColor: C.lime,
     alignItems: 'center',
     justifyContent: 'center',
@@ -156,25 +157,25 @@ const makeS = (C) => StyleSheet.create({
     elevation: 8,
   },
   local: {
-    fontSize: 24,
+    fontSize: typeScale.title2.fontSize,
     fontWeight: '900',
     color: C.ink,
     letterSpacing: 2.5,
   },
   badge: {
     backgroundColor: C.lime,
-    borderRadius: 8,
+    borderRadius: radiusScale.sm,
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
   badgeTxt: {
-    fontSize: 17,
+    fontSize: typeScale.headline.fontSize,
     fontWeight: '900',
     color: C.bg,
     letterSpacing: 1.5,
   },
   tagline: {
-    fontSize: 11,
+    fontSize: typeScale.micro.fontSize,
     fontWeight: '700',
     color: C.ink,
     opacity: 0.65,
@@ -187,13 +188,13 @@ const makeS = (C) => StyleSheet.create({
     bottom: 60,
     width: 120,
     height: 4,
-    borderRadius: 2,
+    borderRadius: radiusScale.full,
     backgroundColor: C.surfaceLow,
     overflow: 'hidden',
   },
   loaderBar: {
     flex: 1,
     backgroundColor: C.lime,
-    borderRadius: 2,
+    borderRadius: radiusScale.xs,
   },
 });

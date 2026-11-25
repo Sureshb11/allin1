@@ -14,6 +14,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, StyleSheet } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 export default function EmptyState({ icon = 'inbox-outline', title, subtitle, action, compact = false, style }) {
   const DS = useTheme().colors;
@@ -50,19 +51,19 @@ const makeStyles = (DS) => StyleSheet.create({
   wrap: { alignItems: 'center', justifyContent: 'center', paddingVertical: 48, paddingHorizontal: 32, gap: 8 },
   wrapCompact: { paddingVertical: 24, paddingHorizontal: 16, gap: 6 },
   iconCircle: {
-    width: 64, height: 64, borderRadius: 32, marginBottom: 6,
+    width: 64, height: 64, borderRadius: radiusScale.full, marginBottom: 6,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.tintAccent, borderWidth: 1, borderColor: DS.borderAccent,
   },
-  iconCircleCompact: { width: 48, height: 48, borderRadius: 24, marginBottom: 2 },
-  title: { fontSize: 16, fontWeight: '800', letterSpacing: -0.2, color: DS.textPrimary, textAlign: 'center' },
-  titleCompact: { fontSize: 14 },
-  subtitle: { fontSize: 13, lineHeight: 19, color: DS.textMuted, textAlign: 'center', maxWidth: 300 },
+  iconCircleCompact: { width: 48, height: 48, borderRadius: radiusScale.full, marginBottom: 2 },
+  title: { fontSize: typeScale.body.fontSize, fontWeight: '800', letterSpacing: -0.2, color: DS.textPrimary, textAlign: 'center' },
+  titleCompact: { fontSize: typeScale.callout.fontSize },
+  subtitle: { fontSize: typeScale.footnote.fontSize, lineHeight: 19, color: DS.textMuted, textAlign: 'center', maxWidth: 300 },
   action: {
     marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: DS.lime, borderRadius: 999, paddingHorizontal: 18, paddingVertical: 10,
+    backgroundColor: DS.lime, borderRadius: radiusScale.full, paddingHorizontal: 18, paddingVertical: 10,
   },
-  actionText: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3, color: DS.onLime },
+  actionText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', letterSpacing: 0.3, color: DS.onLime },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, backgroundColor: DS.bg },
-  loadingText: { fontSize: 13, fontWeight: '600', color: DS.textMuted },
+  loadingText: { fontSize: typeScale.footnote.fontSize, fontWeight: '600', color: DS.textMuted },
 });

@@ -27,7 +27,7 @@ import { showToast } from '../components/Toast';
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
 import { Button, Skeleton } from '../components/ui';
-import { space, type } from '../theme/tokens';
+import { space, type, radius as radiusScale } from '../theme/tokens';
 // Squad caps by sport. Generous enough to cover subs; a local side rarely
 // fields the full bench, so this is an upper bound, not a requirement.
 const SQUAD_MAX = {
@@ -236,14 +236,14 @@ const makeStyles = (DS) => StyleSheet.create({
   root: { flex: 1, backgroundColor: DS.bg },  // ScreenHeader clears the status bar
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: DS.bg },
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingBottom: 10 },
-  backBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  backBtn: { width: 38, height: 38, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: type.title3.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.4 },
 
   stepLabel: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 1.4, color: DS.lime, marginBottom: 8 },
   hint: { fontSize: type.footnote.fontSize, color: DS.textMuted, marginBottom: 8, marginTop: 6 },
   row: { flexDirection: 'row', gap: 10 },
   pick: {
-    flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center',
+    flex: 1, paddingVertical: 14, borderRadius: radiusScale.lg, alignItems: 'center',
     backgroundColor: DS.surface, borderWidth: 1.5, borderColor: DS.line,
   },
   pickOn: { borderColor: DS.lime, backgroundColor: DS.lime + '14' },
@@ -252,7 +252,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   teamTabs: { flexDirection: 'row', gap: 10, marginBottom: 12 },
   teamTab: {
-    flex: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: 12,
+    flex: 1, paddingVertical: 10, paddingHorizontal: 12, borderRadius: radiusScale.md,
     backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line, alignItems: 'center',
   },
   teamTabOn: { borderColor: DS.lime, backgroundColor: DS.lime + '14' },
@@ -262,11 +262,11 @@ const makeStyles = (DS) => StyleSheet.create({
 
   playerRow: {
     flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14,
-    borderRadius: 12, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line, marginBottom: 8,
+    borderRadius: radiusScale.md, backgroundColor: DS.surface, borderWidth: 1, borderColor: DS.line, marginBottom: 8,
   },
   playerRowOn: { borderColor: DS.lime + '66', backgroundColor: DS.lime + '0F' },
   check: {
-    width: 22, height: 22, borderRadius: 6, borderWidth: 1.5, borderColor: DS.line,
+    width: 22, height: 22, borderRadius: radiusScale.sm, borderWidth: 1.5, borderColor: DS.line,
     alignItems: 'center', justifyContent: 'center',
   },
   checkOn: { backgroundColor: DS.lime, borderColor: DS.lime },
@@ -282,7 +282,7 @@ const makeStyles = (DS) => StyleSheet.create({
   footHint: { fontSize: type.footnote.fontSize, color: DS.textMuted, textAlign: 'center', marginBottom: space.sm },
   cta: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    height: 54, borderRadius: 16, backgroundColor: DS.lime,
+    height: 54, borderRadius: radiusScale.lg, backgroundColor: DS.lime,
   },
   ctaTxt: { fontSize: type.subhead.fontSize, fontWeight: '800', letterSpacing: 2, color: DS.onLime },
 });

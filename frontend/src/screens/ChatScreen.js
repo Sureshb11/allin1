@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import EmptyState from '../components/EmptyState';
 import { fmtDate, fmtTime } from '../utils/format';
 import { haptic } from '../utils/haptics';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 const POLL_MS = 3000;
 // Two messages from the same person inside this window read as one turn in the
 // conversation, so only the first carries an avatar and a name.
@@ -690,15 +690,15 @@ const makeStyles = (DS) => StyleSheet.create({
     borderTopColor: DS.surfaceHighest, paddingVertical: 4,
   },
   mentionRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 8 },
-  mentionName: { flex: 1, fontSize: 14, fontWeight: '600', color: DS.textPrimary },
+  mentionName: { flex: 1, fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textPrimary },
 
   // ── Poll, in the thread ──
   pollHead: { flexDirection: 'row', alignItems: 'center', gap: 5, marginBottom: 2 },
   pollKicker: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 0.6, color: DS.lime, textTransform: 'uppercase' },
   pollKickerMine: { color: DS.onLime, opacity: 0.85 },
-  pollQuestion: { fontSize: 15, fontWeight: '700', color: DS.textPrimary, marginBottom: 2 },
+  pollQuestion: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary, marginBottom: 2 },
   pollOpt: {
-    borderRadius: 10, overflow: 'hidden', backgroundColor: DS.surfaceHighest,
+    borderRadius: radiusScale.md, overflow: 'hidden', backgroundColor: DS.surfaceHighest,
     minWidth: 210, justifyContent: 'center',
   },
   // The bar is behind the label, not beside it: a row that is both the result
@@ -707,10 +707,10 @@ const makeStyles = (DS) => StyleSheet.create({
   pollFillLead: { backgroundColor: DS.lime + '2e' },
   pollFillOn: { backgroundColor: DS.lime + '45' },
   pollOptRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 9 },
-  pollOptTxt: { flex: 1, fontSize: 13.5, color: DS.textPrimary },
+  pollOptTxt: { flex: 1, fontSize: typeScale.callout.fontSize, color: DS.textPrimary },
   pollOptTxtOn: { fontWeight: '700' },
-  pollPct: { fontSize: 12, fontWeight: '800', color: DS.textVariant, fontVariant: ['tabular-nums'] },
-  pollFoot: { fontSize: 11, color: DS.textMuted, marginTop: 1 },
+  pollPct: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textVariant, fontVariant: ['tabular-nums'] },
+  pollFoot: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, marginTop: 1 },
   pollFootMine: { color: DS.onLime, opacity: 0.8 },
 
   // ── Poll composer ──
@@ -721,19 +721,19 @@ const makeStyles = (DS) => StyleSheet.create({
     padding: 18, paddingBottom: 26, gap: 10,
   },
   pollSheetHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 2 },
-  pollSheetTitle: { fontSize: 17, fontWeight: '800', color: DS.textPrimary },
+  pollSheetTitle: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary },
   pollInput: {
-    backgroundColor: DS.surfaceHigh, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11,
-    color: DS.textPrimary, fontSize: 14.5,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 11,
+    color: DS.textPrimary, fontSize: typeScale.subhead.fontSize,
   },
   pollOptRowEdit: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   pollAdd: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6 },
-  pollAddTxt: { fontSize: 13.5, fontWeight: '700', color: DS.lime },
+  pollAddTxt: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.lime },
   pollMultiRow: { flexDirection: 'row', alignItems: 'center', gap: 9, paddingVertical: 4 },
-  pollMultiTxt: { fontSize: 13.5, color: DS.textVariant },
-  pollPost: { backgroundColor: DS.lime, borderRadius: 999, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
+  pollMultiTxt: { fontSize: typeScale.callout.fontSize, color: DS.textVariant },
+  pollPost: { backgroundColor: DS.lime, borderRadius: radiusScale.full, paddingVertical: 13, alignItems: 'center', marginTop: 4 },
   pollPostOff: { opacity: 0.45 },
-  pollPostTxt: { fontSize: 14.5, fontWeight: '800', color: DS.onLime },
+  pollPostTxt: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.onLime },
 
   hero: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
@@ -743,25 +743,25 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   backBtn: { padding: 4 },
   chatAvatarWrap: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: DS.lime,
+    width: 36, height: 36, borderRadius: radiusScale.full, backgroundColor: DS.lime,
     alignItems: 'center', justifyContent: 'center'
   },
-  heroTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary },
-  heroSub: { fontSize: 11, color: DS.textMuted, marginTop: 1 },
+  heroTitle: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary },
+  heroSub: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, marginTop: 1 },
 
   msgList: { padding: 16, gap: 12, paddingBottom: 20 },
 
   /* Day separator */
   dayRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 6 },
   dayLine: { flex: 1, height: 1, backgroundColor: DS.faint },
-  dayText: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.5 },
+  dayText: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.5 },
 
   bubbleWrap: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   bubbleWrapMine: { flexDirection: 'row-reverse' },
   // Grouped follow-on message: sits closer to the one above it.
   bubbleWrapTight: { marginTop: -6 },
   bubble: {
-    maxWidth: '78%', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10,
+    maxWidth: '78%', borderRadius: radiusScale.xl, paddingHorizontal: 14, paddingVertical: 10,
     shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.15, shadowRadius: 2, elevation: 1.5,
   },
   bubbleMine: { backgroundColor: DS.lime, borderBottomRightRadius: 4 },
@@ -771,8 +771,8 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   bubblePending: { opacity: 0.6 },
   bubbleFailed: { backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.coral },
-  senderName: { fontSize: 11, fontWeight: '800', color: DS.lime, marginBottom: 4 },
-  msgText: { fontSize: 15, color: DS.textPrimary, lineHeight: 22 },
+  senderName: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.lime, marginBottom: 4 },
+  msgText: { fontSize: typeScale.subhead.fontSize, color: DS.textPrimary, lineHeight: 22 },
   msgTextMine: { color: DS.onLime },
   timeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', marginTop: 4 },
   msgTime: { fontSize: type.micro.fontSize, color: DS.textMuted },
@@ -780,32 +780,32 @@ const makeStyles = (DS) => StyleSheet.create({
   msgTimeMine: { color: DS.onLime, opacity: 0.6 },
 
   retryBtn: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  retryText: { fontSize: 11, fontWeight: '800', color: DS.coral },
+  retryText: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.coral },
 
   /* Jump-to-latest */
   jumpBtn: {
     position: 'absolute', right: 16, bottom: 16,
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: DS.lime, borderRadius: 20, paddingHorizontal: 12, height: 36,
+    backgroundColor: DS.lime, borderRadius: radiusScale.xl, paddingHorizontal: 12, height: 36,
     shadowColor: '#000', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 6, elevation: 5,
   },
-  jumpCount: { fontSize: 12, fontWeight: '900', color: DS.onLime },
+  jumpCount: { fontSize: typeScale.caption.fontSize, fontWeight: '900', color: DS.onLime },
 
   emptyState: { alignItems: 'center', justifyContent: 'center', padding: 32 },
-  emptyStateTitle: { fontSize: 16, fontWeight: '700', color: DS.textPrimary, marginTop: 16, marginBottom: 6 },
-  emptyStateSub: { fontSize: 13, color: DS.textMuted, textAlign: 'center' },
+  emptyStateTitle: { fontSize: typeScale.body.fontSize, fontWeight: '700', color: DS.textPrimary, marginTop: 16, marginBottom: 6 },
+  emptyStateSub: { fontSize: typeScale.footnote.fontSize, color: DS.textMuted, textAlign: 'center' },
 
   inputBar: {
     flexDirection: 'row', alignItems: 'flex-end', gap: 10,
     backgroundColor: DS.surfaceLow, padding: 16, paddingBottom: Platform.OS === 'ios' ? 24 : 16
   },
   textInput: {
-    flex: 1, borderRadius: 24,
-    paddingHorizontal: 16, paddingVertical: 9, maxHeight: 100, fontSize: 15,
+    flex: 1, borderRadius: radiusScale.xxl,
+    paddingHorizontal: 16, paddingVertical: 9, maxHeight: 100, fontSize: typeScale.subhead.fontSize,
     color: DS.textPrimary, backgroundColor: DS.surfaceHigh
   },
   sendBtn: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: DS.lime,
+    width: 40, height: 40, borderRadius: radiusScale.full, backgroundColor: DS.lime,
     alignItems: 'center', justifyContent: 'center'
   },
   sendBtnDisabled: { backgroundColor: DS.surfaceHighest }

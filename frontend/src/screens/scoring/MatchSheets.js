@@ -5,6 +5,7 @@
 // setters, handlers, styles). The screen still owns all of it.
 import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { type as typeScale } from '../../theme/tokens';
 
 export function MoreOptionsSheet({ sc }) {
   const {
@@ -315,7 +316,7 @@ export function LevelSheet({ sc }) {
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>{superOver ? 'Super Over level too' : 'Scores level'}</Text>
-            <Text style={[styles.modalSub, { fontSize: 13 }]}>
+            <Text style={[styles.modalSub, { fontSize: typeScale.footnote.fontSize }]}>
               {superOver
                 ? `Both sides made ${target - 1} in the Super Over. Play another, or end it as a tie.`
                 : `${battingTeamName} finished on ${target - 1}, the same as ${bowlingTeamName}. Decide it with a Super Over — one over each, two wickets — or end it as a tie.`}

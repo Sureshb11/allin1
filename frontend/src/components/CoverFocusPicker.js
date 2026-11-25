@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View, Text, Image, StyleSheet, PanResponder, TouchableOpacity } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // Choose which part of a wide cover stays visible when it is cropped short.
 //
@@ -121,19 +122,19 @@ const clamp = (n) => Math.min(1, Math.max(0, n));
 
 const makeStyles = (DS) => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-  label: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7, textTransform: 'uppercase' },
+  label: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7, textTransform: 'uppercase' },
   reset: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  resetText: { fontSize: 11.5, fontWeight: '800', color: DS.lime },
+  resetText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.lime },
   window: {
-    borderRadius: 14, overflow: 'hidden', backgroundColor: DS.surfaceHigh,
+    borderRadius: radiusScale.lg, overflow: 'hidden', backgroundColor: DS.surfaceHigh,
     borderWidth: 1.5, borderColor: DS.lime,
   },
   guideWrap: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  guide: { width: '92%', borderWidth: 1.5, borderColor: '#ffffffcc', borderRadius: 6 },
+  guide: { width: '92%', borderWidth: 1.5, borderColor: '#ffffffcc', borderRadius: radiusScale.sm },
   hint: {
     position: 'absolute', bottom: 6, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#00000099', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
+    backgroundColor: '#00000099', paddingHorizontal: 8, paddingVertical: 3, borderRadius: radiusScale.full,
   },
-  hintText: { fontSize: 10, fontWeight: '700', color: '#fff' },
-  note: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 6 },
+  hintText: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: '#fff' },
+  note: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 6 },
 });

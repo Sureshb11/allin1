@@ -15,7 +15,7 @@ import { clearPlayerSetup } from '../utils/playerSetup';
 import legendsApi from '../services/LegendsApi';
 import { unregisterFromPush } from '../services/push';
 import { AppText, Avatar, Button, Card, ListRow, Skeleton, Tabs } from '../components/ui';
-import { space, type } from '../theme/tokens';
+import { space, type, radius as radiusScale } from '../theme/tokens';
 
 import { BRAND_NAME, BRAND_TAGLINE } from '../components/BrandLogo';
 import { useHideTabBarOnScroll, useTabBarClearance } from '../components/AutoHideTabBar';
@@ -479,14 +479,14 @@ const makeStyles = (DS) => StyleSheet.create({
   coverPhoto: { width: '100%', height: '100%' },
   coverUploadOverlay: {
     position: 'absolute', top: 16, right: 16,
-    backgroundColor: DS.overlay, width: 36, height: 36, borderRadius: 18,
+    backgroundColor: DS.overlay, width: 36, height: 36, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 1, borderColor: DS.border,
   },
   
   avatarWrap: { alignItems: 'center', marginTop: -60, zIndex: 10 },
   largeAvatar: {
-    width: 120, height: 120, borderRadius: 60,
+    width: 120, height: 120, borderRadius: radiusScale.full,
     backgroundColor: DS.surfaceHighest,
     padding: 6,
     borderWidth: DS.mode === 'dark' ? 2.5 : 0,
@@ -497,11 +497,11 @@ const makeStyles = (DS) => StyleSheet.create({
     shadowRadius: DS.mode === 'dark' ? 16 : 12,
     elevation: 10,
   },
-  avatarImage: { width: '100%', height: '100%', borderRadius: 60, backgroundColor: DS.surfaceHigh },
+  avatarImage: { width: '100%', height: '100%', borderRadius: radiusScale.xxl, backgroundColor: DS.surfaceHigh },
   avatarText: { fontSize: type.display.fontSize, fontWeight: '900', letterSpacing: -1 },
   uploadOverlay: {
     position: 'absolute', bottom: 0, right: 0,
-    backgroundColor: DS.surfaceHigh, width: 36, height: 36, borderRadius: 18,
+    backgroundColor: DS.surfaceHigh, width: 36, height: 36, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
     borderWidth: 3, borderColor: DS.bg,
   },
@@ -514,7 +514,7 @@ const makeStyles = (DS) => StyleSheet.create({
   heroPills: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: 8, marginTop: 12 },
   pill: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: DS.surfaceHigh, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16,
+    backgroundColor: DS.surfaceHigh, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radiusScale.lg,
     borderWidth: 1, borderColor: DS.surfaceHighest,
   },
   pillText: { fontSize: type.caption.fontSize, color: DS.textVariant, fontWeight: '700' },
@@ -532,15 +532,15 @@ const makeStyles = (DS) => StyleSheet.create({
   bentoGrid: { gap: 8 },
   bentoRow: { flexDirection: 'row', gap: 8 },
   bentoCard: {
-    backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 14,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 14,
     borderWidth: 1, borderColor: DS.surfaceHighest,
   },
   bentoFullWidth: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   bentoCardHalf: {
-    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 14,
+    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 14,
     borderWidth: 1, borderColor: DS.surfaceHighest,
   },
-  bentoIconBadge: { width: 36, height: 36, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  bentoIconBadge: { width: 36, height: 36, borderRadius: radiusScale.md, alignItems: 'center', justifyContent: 'center' },
   bentoLabel: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.textMuted, marginBottom: 4 },
   bentoValue: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary },
 
@@ -551,7 +551,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // Teams Banner
   teamBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 14, padding: 12,
-    backgroundColor: DS.surfaceHigh, borderRadius: 16,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg,
     borderWidth: 1, borderColor: DS.surfaceHighest,
     marginBottom: 8,
   },
@@ -559,7 +559,7 @@ const makeStyles = (DS) => StyleSheet.create({
   teamBannerMeta: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.textMuted },
 
   // Bio
-  bioCard: { backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16, borderWidth: 1, borderColor: DS.surfaceHighest },
+  bioCard: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 16, borderWidth: 1, borderColor: DS.surfaceHighest },
   bioText: { fontSize: type.subhead.fontSize, fontWeight: '500', color: DS.textPrimary, lineHeight: 22 },
 
   // Tactile Stats Cards

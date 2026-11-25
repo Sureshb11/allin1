@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Text, StyleSheet, Animated, Easing, TouchableOpacity, PanResponder, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../utils/haptics';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 // Colours come from the active palette (accent green / semantic red / neutral),
 // so a toast reads correctly in dark, light and sunlight — the old fixed lime
@@ -113,7 +114,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
         activeOpacity={0.9}
         onPress={() => { const go = toast.onPress; hide(); go?.(); }}
         style={[s.card, { borderColor: k.color + '33' }]}>
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: k.color + '1A', borderRadius: 20 }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: k.color + '1A', borderRadius: radiusScale.xl }]} />
         <Icon name={toast.icon || k.icon} size={20} color={k.color} />
         <View style={{ flex: 1 }}>
           {!!toast.title && <Text style={s.title} numberOfLines={1}>{toast.title}</Text>}
@@ -122,7 +123,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
         {!!toast.action && (
           <TouchableOpacity hitSlop={10} accessibilityRole="button" accessibilityLabel={toast.action.label}
             onPress={() => { const act = toast.action.onPress; hide(); act?.(); }}
-            style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: C.lime + '26' }}>
+            style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: radiusScale.full, backgroundColor: C.lime + '26' }}>
             <Text style={[s.title, { color: C.lime, marginBottom: 0 }]}>{toast.action.label}</Text>
           </TouchableOpacity>
         )}
@@ -136,10 +137,10 @@ const makeS = (C) => StyleSheet.create({
   wrap: { position: 'absolute', top: 54, left: 16, right: 16, zIndex: 9999, alignItems: 'center' },
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
-    backgroundColor: C.surface, borderRadius: 20, paddingVertical: 13, paddingHorizontal: 16,
+    backgroundColor: C.surface, borderRadius: radiusScale.xl, paddingVertical: 13, paddingHorizontal: 16,
     borderWidth: 1, maxWidth: 520, width: '100%',
     shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.4, shadowRadius: 14, elevation: 12
   },
-  title: { color: C.ink, fontSize: 14, fontWeight: '800', marginBottom: 1 },
-  msg: { flex: 1, color: C.ink, fontSize: 14, fontWeight: '600', lineHeight: 19 }
+  title: { color: C.ink, fontSize: typeScale.callout.fontSize, fontWeight: '800', marginBottom: 1 },
+  msg: { flex: 1, color: C.ink, fontSize: typeScale.callout.fontSize, fontWeight: '600', lineHeight: 19 }
 });

@@ -7,7 +7,7 @@ import React from 'react';
 import { Pressable } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../theme/ThemeContext';
-import { radius, space, touch } from '../../theme/tokens';
+import { radius, space, touch, radius as radiusScale } from '../../theme/tokens';
 import { haptic } from '../../utils/haptics';
 import AppText from './AppText';
 
@@ -36,7 +36,7 @@ export default function Chip({ label, icon, selected = false, count, onPress, di
       <AppText variant="footnote" weight={selected ? '800' : '600'} color={fg} numberOfLines={1}>{label}</AppText>
       {!!count && (
         <AppText variant="micro" color={DS.onLime} maxFontSizeMultiplier={1}
-          style={{ backgroundColor: DS.lime, borderRadius: 9, minWidth: 18, paddingHorizontal: 5, textAlign: 'center', overflow: 'hidden' }}>
+          style={{ backgroundColor: DS.lime, borderRadius: radiusScale.sm, minWidth: 18, paddingHorizontal: 5, textAlign: 'center', overflow: 'hidden' }}>
           {count}
         </AppText>
       )}

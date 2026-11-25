@@ -16,6 +16,7 @@ import { cricketColors } from '../theme/cricketColors';
 import WagonWheel, { HandBadge } from './WagonWheel';
 
 import EmptyState from './EmptyState';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 /** The wheel's colour key. Without it, four line colours are just decoration. */
 function Legend({ c }) {
   // Same source as the wheel draws from — a legend that picks its own colours
@@ -42,8 +43,8 @@ function Legend({ c }) {
 const lg = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'center', gap: 14, marginTop: 8 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  text: { fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  dot: { width: 8, height: 8, borderRadius: radiusScale.full },
+  text: { fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 0.5 },
 });
 
 /** One row of a "where the runs went" table. */
@@ -266,40 +267,40 @@ export default function ShotBoard({
 
 const makeStyles = (c) => StyleSheet.create({
   card: {
-    backgroundColor: c.surface, borderRadius: 16, padding: 16,
+    backgroundColor: c.surface, borderRadius: radiusScale.lg, padding: 16,
     borderWidth: 1, borderColor: c.surfaceHighest,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 },
-  title: { color: c.textPrimary, fontSize: 13, fontWeight: '900', letterSpacing: 1 },
-  subtitle: { color: c.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2 },
-  count: { color: c.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.8 },
+  title: { color: c.textPrimary, fontSize: typeScale.footnote.fontSize, fontWeight: '900', letterSpacing: 1 },
+  subtitle: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '600', marginTop: 2 },
+  count: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 0.8 },
   wheelWrap: { alignItems: 'center', marginTop: 8, marginBottom: 6 },
-  caveat: { color: c.textMuted, fontSize: 10, textAlign: 'center', marginTop: 10, lineHeight: 14 },
+  caveat: { color: c.textMuted, fontSize: typeScale.micro.fontSize, textAlign: 'center', marginTop: 10, lineHeight: 15 },
   section: { marginTop: 16 },
-  sectionTitle: { color: c.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1, marginBottom: 8 },
+  sectionTitle: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1, marginBottom: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 7 },
-  rowLabel: { color: c.textPrimary, fontSize: 12, fontWeight: '700', width: 92 },
-  barTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: c.surfaceHigh, overflow: 'hidden' },
-  barFill: { height: 6, borderRadius: 3, backgroundColor: c.lime },
-  rowRuns: { color: c.textPrimary, fontSize: 12, fontWeight: '900', width: 30, textAlign: 'right' },
-  rowMeta: { color: c.textMuted, fontSize: 10, fontWeight: '600', width: 30, textAlign: 'right' },
+  rowLabel: { color: c.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '700', width: 92 },
+  barTrack: { flex: 1, height: 6, borderRadius: radiusScale.full, backgroundColor: c.surfaceHigh, overflow: 'hidden' },
+  barFill: { height: 6, borderRadius: radiusScale.full, backgroundColor: c.lime },
+  rowRuns: { color: c.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '900', width: 30, textAlign: 'right' },
+  rowMeta: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '600', width: 30, textAlign: 'right' },
   insight: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
-  insightLabel: { color: c.textPrimary, fontSize: 12, fontWeight: '700', flex: 1 },
-  insightSR: { fontSize: 12, fontWeight: '900' },
-  insightConf: { color: c.textMuted, fontSize: 9, fontWeight: '700', width: 76, textAlign: 'right' },
-  thin: { color: c.textMuted, fontSize: 11, lineHeight: 16, marginTop: 2 },
+  insightLabel: { color: c.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '700', flex: 1 },
+  insightSR: { fontSize: typeScale.caption.fontSize, fontWeight: '900' },
+  insightConf: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '700', width: 76, textAlign: 'right' },
+  thin: { color: c.textMuted, fontSize: typeScale.micro.fontSize, lineHeight: 16, marginTop: 2 },
   splitRow: { flexDirection: 'row', gap: 8, marginBottom: 6 },
   split: {
-    flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: 12,
+    flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radiusScale.md,
     backgroundColor: c.surfaceHigh, borderWidth: 1, borderColor: c.surfaceHighest,
   },
-  splitSR: { color: c.lime, fontSize: 18, fontWeight: '900' },
-  splitLabel: { color: c.textPrimary, fontSize: 9, fontWeight: '800', letterSpacing: 0.5, marginTop: 3, textAlign: 'center' },
-  splitMeta: { color: c.textMuted, fontSize: 9, fontWeight: '600', marginTop: 1 },
-  benchMine: { color: c.textPrimary, fontSize: 12, fontWeight: '900', width: 38, textAlign: 'right' },
-  benchVs: { color: c.textMuted, fontSize: 11, fontWeight: '600', width: 52, textAlign: 'right' },
-  benchDiff: { fontSize: 12, fontWeight: '900', width: 54, textAlign: 'right' },
+  splitSR: { color: c.lime, fontSize: typeScale.headline.fontSize, fontWeight: '900' },
+  splitLabel: { color: c.textPrimary, fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 0.5, marginTop: 3, textAlign: 'center' },
+  splitMeta: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '600', marginTop: 1 },
+  benchMine: { color: c.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '900', width: 38, textAlign: 'right' },
+  benchVs: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '600', width: 52, textAlign: 'right' },
+  benchDiff: { fontSize: typeScale.caption.fontSize, fontWeight: '900', width: 54, textAlign: 'right' },
   empty: { alignItems: 'center', gap: 6, paddingVertical: 22 },
-  emptyText: { color: c.textPrimary, fontSize: 13, fontWeight: '700' },
-  emptyHint: { color: c.textMuted, fontSize: 11, textAlign: 'center', lineHeight: 16, paddingHorizontal: 20 },
+  emptyText: { color: c.textPrimary, fontSize: typeScale.footnote.fontSize, fontWeight: '700' },
+  emptyHint: { color: c.textMuted, fontSize: typeScale.micro.fontSize, textAlign: 'center', lineHeight: 16, paddingHorizontal: 20 },
 });

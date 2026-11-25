@@ -25,6 +25,7 @@ import BatsmanAvatar from './BatsmanAvatar';
 import { SHOT_GROUPS, SHOT_LABELS, DOT_BALL_TYPES, CONNECTIONS, zoneLabel, loftedLabel } from '../sports/cricket/wagonWheel';
 import { rankShots, ENGINE_VERSION } from '../sports/cricket/shotRelevance';
 import haptic from '../utils/haptics';
+import { type as typeScale, radius as radiusScale } from '../theme/tokens';
 
 /** The headline: what the delivery actually produced. */
 const outcomeOf = (ball) => {
@@ -386,16 +387,16 @@ const makeStyles = (c) => StyleSheet.create({
     borderTopWidth: 1, borderColor: c.surfaceHighest,
   },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
-  outcome: { color: c.lime, fontSize: 20, fontWeight: '900', letterSpacing: 1 },
-  sub: { color: c.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 0.6, marginTop: 2 },
+  outcome: { color: c.lime, fontSize: typeScale.title3.fontSize, fontWeight: '900', letterSpacing: 1 },
+  sub: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '700', letterSpacing: 0.6, marginTop: 2 },
   skip: {
-    paddingHorizontal: 16, paddingVertical: 9, borderRadius: 999,
+    paddingHorizontal: 16, paddingVertical: 9, borderRadius: radiusScale.full,
     backgroundColor: c.surfaceHigh, borderWidth: 1, borderColor: c.surfaceHighest,
   },
-  skipText: { color: c.textPrimary, fontSize: 12, fontWeight: '900', letterSpacing: 1 },
+  skipText: { color: c.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '900', letterSpacing: 1 },
   wheelWrap: { alignItems: 'center', marginVertical: 6 },
   hintRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 12 },
-  hint: { color: c.textMuted, fontSize: 11, fontWeight: '600' },
+  hint: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '600' },
   // The shot list is the one step that must fill the sheet, because it is the
   // only one taller than the screen. `height` and not `maxHeight`: the two go
   // together with the `flex: 1` below and neither works alone.
@@ -412,14 +413,14 @@ const makeStyles = (c) => StyleSheet.create({
   typeScroll: { flex: 1, marginTop: 12 },
   typeScrollBody: { paddingBottom: 10 },
   group: { marginBottom: 12 },
-  groupTitle: { color: c.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 1, marginBottom: 7 },
+  groupTitle: { color: c.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '800', letterSpacing: 1, marginBottom: 7 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
-    paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999,
+    paddingHorizontal: 13, paddingVertical: 8, borderRadius: radiusScale.full,
     backgroundColor: c.surfaceHigh, borderWidth: 1, borderColor: c.surfaceHighest,
   },
   chipOn: { backgroundColor: c.lime, borderColor: c.lime },
-  chipText: { color: c.textPrimary, fontSize: 12, fontWeight: '700' },
+  chipText: { color: c.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '700' },
   chipTextOn: { color: c.bg, fontWeight: '900' },
   // Four across: big enough for a glyph to read at arm's length, small enough
   // that a whole group fits without scrolling.
@@ -429,10 +430,10 @@ const makeStyles = (c) => StyleSheet.create({
     // silhouette, so most of every tile was empty and the list ran twice as
     // long as it needed to — which is also what pushed it past the fold.
     width: '31.5%', aspectRatio: 1.16, alignItems: 'center', justifyContent: 'center', gap: 2,
-    paddingVertical: 6, paddingHorizontal: 2, borderRadius: 12,
+    paddingVertical: 6, paddingHorizontal: 2, borderRadius: radiusScale.md,
     backgroundColor: c.surfaceHigh, borderWidth: 1, borderColor: c.surfaceHighest,
   },
   tileOn: { backgroundColor: c.lime, borderColor: c.lime },
-  tileText: { color: c.textPrimary, fontSize: 10, fontWeight: '700', textAlign: 'center', lineHeight: 12 },
+  tileText: { color: c.textPrimary, fontSize: typeScale.micro.fontSize, fontWeight: '700', textAlign: 'center', lineHeight: 13 },
   tileTextOn: { color: c.bg, fontWeight: '900' },
 });

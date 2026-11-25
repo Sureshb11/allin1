@@ -1,7 +1,7 @@
 // ScoringScreen's two stylesheets: the live scoring surface (makeStyles) and
 // the pre-scoring setup (makeSetup). Moved here unchanged.
 import { Platform, StyleSheet } from 'react-native';
-import { type } from '../../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../../theme/tokens';
 import { cricketColors } from '../../theme/cricketColors';
 
 export const makeStyles = (DS) => {
@@ -12,7 +12,7 @@ export const makeStyles = (DS) => {
   // and tab bar; the scoring grid flexes to take whatever's left.
   body: { flex: 1, paddingTop: 8 },
   topBarRight: { flexDirection: 'row', gap: 8 },
-  topBarBtn: { width: 32, height: 32, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  topBarBtn: { width: 32, height: 32, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center' },
 
   // ── Scoreboard header — compact top bar + score + this-over ──
   scoreboard: {
@@ -21,45 +21,45 @@ export const makeStyles = (DS) => {
   },
   // Compact top bar: back · teams · LIVE · actions
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  topTeams: { fontSize: 13, letterSpacing: 0.5 },
+  topTeams: { fontSize: typeScale.footnote.fontSize, letterSpacing: 0.5 },
   topTeamActive: { color: DS.textPrimary, fontWeight: '900' },
-  topVs: { color: DS.textMuted, fontSize: 11, fontWeight: '700' },
+  topVs: { color: DS.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '700' },
   topTeamDim: { color: DS.textMuted, fontWeight: '800' },
-  liveTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: DS.tintDanger, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
-  liveDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: DS.live },
+  liveTag: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: DS.tintDanger, borderRadius: radiusScale.full, paddingHorizontal: 7, paddingVertical: 2 },
+  liveDot: { width: 5, height: 5, borderRadius: radiusScale.full, backgroundColor: DS.live },
   liveTagText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.live, letterSpacing: 0.6 },
 
   sbScoreRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' },
-  sbTeam: { fontSize: 11, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 1 },
+  sbTeam: { fontSize: typeScale.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, textTransform: 'uppercase', marginBottom: 1 },
   scoreRow: { flexDirection: 'row', alignItems: 'flex-end' },
-  scoreMain: { fontSize: 40, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.2, lineHeight: 42 },
+  scoreMain: { fontSize: typeScale.display.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.2, lineHeight: 46 },
   scoreWkts: { color: DS.textMuted },
-  scoreOvers: { fontSize: 16, color: DS.textMuted, fontWeight: '700', marginBottom: 5, marginLeft: 4 },
+  scoreOvers: { fontSize: typeScale.body.fontSize, color: DS.textMuted, fontWeight: '700', marginBottom: 5, marginLeft: 4 },
   sbRatesCol: { alignItems: 'flex-end', gap: 4, marginTop: 3 },
   sbRates: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  sbRate: { fontSize: 11.5, fontWeight: '700', color: DS.textMuted },
+  sbRate: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted },
   sbRateNumCrr: { color: DS.lime, fontWeight: '900' },
   sbRateNum: { color: DS.textVariant, fontWeight: '900' },   // PROJ — quieter than CRR
-  sbScorecardLink: { fontSize: 11.5, fontWeight: '800', color: DS.blue },
+  sbScorecardLink: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.blue },
   // 2nd-innings chase pill: need · balls · RRR, loud.
-  chaseStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginTop: 6, backgroundColor: DS.tintDanger, borderRadius: 9, paddingHorizontal: 10, paddingVertical: 4 },
-  chaseNeed: { fontSize: 12.5, fontWeight: '900', color: DS.coral, letterSpacing: 0.5 },
-  chaseBig: { fontSize: 16, fontWeight: '900', color: DS.coral },
+  chaseStrip: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginTop: 6, backgroundColor: DS.tintDanger, borderRadius: radiusScale.sm, paddingHorizontal: 10, paddingVertical: 4 },
+  chaseNeed: { fontSize: typeScale.footnote.fontSize, fontWeight: '900', color: DS.coral, letterSpacing: 0.5 },
+  chaseBig: { fontSize: typeScale.body.fontSize, fontWeight: '900', color: DS.coral },
   chaseNum: { fontWeight: '900', color: DS.coral },
-  chaseMeta: { fontSize: 12, fontWeight: '700', color: DS.coral },
-  chaseSep: { width: 3, height: 3, borderRadius: 2, backgroundColor: DS.coral, opacity: 0.5 },
-  resultPill: { marginTop: 8, backgroundColor: DS.lime, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 4, alignSelf: 'flex-start' },
-  resultText: { fontSize: 12, fontWeight: '800', color: DS.bg },
+  chaseMeta: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.coral },
+  chaseSep: { width: 3, height: 3, borderRadius: radiusScale.full, backgroundColor: DS.coral, opacity: 0.5 },
+  resultPill: { marginTop: 8, backgroundColor: DS.lime, borderRadius: radiusScale.full, paddingHorizontal: 12, paddingVertical: 4, alignSelf: 'flex-start' },
+  resultText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.bg },
 
   // "This over" tracker band — meta line (label + running runs) over a
   // full-width chips row.
   sbOverBox: {
-    marginTop: 10, backgroundColor: DS.surface, borderRadius: 12,
+    marginTop: 10, backgroundColor: DS.surface, borderRadius: radiusScale.md,
     borderWidth: 1, borderColor: DS.line, paddingTop: 7, paddingBottom: 8, paddingHorizontal: 10, gap: 8,
   },
   sbOverMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   overLabelWrap: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  overAccentTick: { width: 3, height: 11, borderRadius: 2, backgroundColor: DS.lime },
+  overAccentTick: { width: 3, height: 11, borderRadius: radiusScale.full, backgroundColor: DS.lime },
   // The one thing in this row that MAY be trimmed. Priority when the width runs
   // out is: the run total holds (it is the reading), the status pills hold (they
   // are already icons), and this gives way — a band showing ball chips under a
@@ -70,34 +70,34 @@ export const makeStyles = (DS) => {
   // it. Anything new in this row has to earn its width against the pills, not
   // against the score.
   overSummary: { flexShrink: 0, textAlign: 'right', paddingLeft: 6 },
-  overSummaryRuns: { fontSize: 14, fontWeight: '900', color: DS.lime, letterSpacing: -0.2 },
+  overSummaryRuns: { fontSize: typeScale.callout.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: -0.2 },
   overSummaryUnit: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.2 },
 
   // ── Crease panel — striker (lit) / non-striker / bowler ──
-  creasePanel: { backgroundColor: DS.surfaceHigh, borderRadius: 16, marginHorizontal: 16, paddingHorizontal: 12, paddingVertical: 2, marginBottom: 6 },
+  creasePanel: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, marginHorizontal: 16, paddingHorizontal: 12, paddingVertical: 2, marginBottom: 6 },
   creaseRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   // On-strike batter is lifted with a faint lime wash + rounded ends so the eye
   // lands on who's facing without reading names.
-  creaseStrikerRow: { backgroundColor: DS.tintAccent, borderRadius: 10, marginHorizontal: -6, paddingHorizontal: 6 },
+  creaseStrikerRow: { backgroundColor: DS.tintAccent, borderRadius: radiusScale.md, marginHorizontal: -6, paddingHorizontal: 6 },
   creaseAvatar: { marginLeft: -2 },
   creaseRowDivider: { paddingTop: 3 },
   pnrRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 5, marginTop: 2, borderTopWidth: 1, borderTopColor: DS.line },
   pnrLabel: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 1, color: DS.textMuted },
-  pnrFig: { fontSize: 13, fontWeight: '800', color: DS.textPrimary },
-  pnrFigSub: { fontSize: 12, fontWeight: '700', color: DS.textMuted },
+  pnrFig: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textPrimary },
+  pnrFigSub: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted },
   creaseBowlerRow: { borderTopWidth: 1, borderTopColor: DS.line },
   // The bundled font is single-weight (see res/font/selawik.xml — every weight
   // maps to Regular), so "bold" can't come from fontWeight. The striker is
   // emphasised the way the rest of the app does it — larger + full-ink — while
   // the non-striker/bowler sit smaller + muted. Explicit lineHeight so the row
   // can't clip the name's ascenders.
-  creaseName: { flex: 1, fontSize: 13.5, lineHeight: 20, color: DS.textMuted },
-  creaseStriker: { flex: 1, fontSize: 16, lineHeight: 22, color: DS.textPrimary },
+  creaseName: { flex: 1, fontSize: typeScale.callout.fontSize, lineHeight: 21, color: DS.textMuted },
+  creaseStriker: { flex: 1, fontSize: typeScale.body.fontSize, lineHeight: 22, color: DS.textPrimary },
   // Superscript "on strike" asterisk: smaller than the name and lime; the '*'
   // glyph already sits high in the line box, so a smaller one reads as a raised
   // exponent (like x² / x³) after the name.
-  strikerMark: { fontSize: 11, fontWeight: '900', color: DS.lime },
-  creaseFig: { fontSize: 12.5, fontWeight: '800', color: DS.textMuted, marginRight: 4 },
+  strikerMark: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: DS.lime },
+  creaseFig: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textMuted, marginRight: 4 },
   creaseFigLit: { color: DS.lime },
 
   // Extra action row
@@ -107,10 +107,10 @@ export const makeStyles = (DS) => {
   // over, and at 10.5pt in a sixth of the row they were the smallest live
   // controls on the screen.
   extraBtn: {
-    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 11, paddingVertical: 11,
+    flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingVertical: 11,
     alignItems: 'center', justifyContent: 'center', gap: 2, borderWidth: 1, borderColor: DS.line,
   },
-  extraBtnText: { fontSize: 12.5, fontWeight: '800', color: DS.textVariant, letterSpacing: 0.3, textAlign: 'center' },
+  extraBtnText: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textVariant, letterSpacing: 0.3, textAlign: 'center' },
   // UNDO is a correction control, not an extra — coral-tinted so it reads apart
   // from the neutral WD/NB/BYE/LB buttons beside it, and its label carries the
   // last delivery (what it will remove).
@@ -120,60 +120,60 @@ export const makeStyles = (DS) => {
   // Full-width wicket button
   wicketBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    marginHorizontal: 16, marginBottom: 6, backgroundColor: DS.coral, borderRadius: 15, paddingVertical: 13,
+    marginHorizontal: 16, marginBottom: 6, backgroundColor: DS.coral, borderRadius: radiusScale.lg, paddingVertical: 13,
   },
-  wicketBtnText: { fontSize: 13, fontWeight: '900', color: DS.onBlue, letterSpacing: 2 },
+  wicketBtnText: { fontSize: typeScale.footnote.fontSize, fontWeight: '900', color: DS.onBlue, letterSpacing: 2 },
   wicketIcon: { width: 22, height: 22, resizeMode: 'contain' },
 
   // Change Bowler — slim secondary button under WICKET, always shown.
   changeBowlerBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7,
-    marginHorizontal: 16, marginBottom: 6, paddingVertical: 10, borderRadius: 12,
+    marginHorizontal: 16, marginBottom: 6, paddingVertical: 10, borderRadius: radiusScale.md,
     backgroundColor: DS.tintAccent, borderWidth: 1, borderColor: DS.borderAccent,
   },
-  changeBowlerText: { fontSize: 12, fontWeight: '900', color: DS.lime, letterSpacing: 1.5 },
+  changeBowlerText: { fontSize: typeScale.caption.fontSize, fontWeight: '900', color: DS.lime, letterSpacing: 1.5 },
 
   // Penalty-reason option (5 Penalty Runs sheet)
   penaltyOption: {
     flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: DS.surfaceHigh,
-    borderRadius: 14, borderWidth: 1, borderColor: DS.line, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 4,
+    borderRadius: radiusScale.lg, borderWidth: 1, borderColor: DS.line, paddingVertical: 14, paddingHorizontal: 16, marginBottom: 4,
   },
-  penaltyOptionEmoji: { fontSize: 22 },
-  penaltyOptionLabel: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
-  penaltyOptionSub: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
-  penaltyOptionPlus: { fontSize: 17, fontWeight: '900', color: DS.lime },
+  penaltyOptionEmoji: { fontSize: typeScale.title2.fontSize },
+  penaltyOptionLabel: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
+  penaltyOptionSub: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
+  penaltyOptionPlus: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.lime },
 
   // Run chips (extra + runs sheet)
   // Six chips per row now (3 and 5 were added), so they're tighter than the old
   // four — still a comfortable target, just less air around the number.
   runChips: { flexDirection: 'row', gap: 7, marginBottom: 8 },
-  runChip: { flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 14, paddingVertical: 15, alignItems: 'center' },
-  runChipNum: { fontSize: 21, fontWeight: '900', color: DS.textPrimary },
+  runChip: { flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, paddingVertical: 15, alignItems: 'center' },
+  runChipNum: { fontSize: typeScale.title3.fontSize, fontWeight: '900', color: DS.textPrimary },
   // "Other runs" sheet — 0–7 wraps onto two rows of four.
   runChipsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
   runChipGrid: {
-    width: '22.6%', backgroundColor: DS.surfaceHigh, borderRadius: 14,
+    width: '22.6%', backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg,
     paddingVertical: 15, alignItems: 'center',
   },
 
   // Wicket-type chips (3-per-row grid, same look as the +runs popup)
   wktChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
   wktChip: {
-    width: '30.6%', backgroundColor: DS.surfaceHigh, borderRadius: 14, paddingVertical: 16,
+    width: '30.6%', backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, paddingVertical: 16,
     alignItems: 'center', justifyContent: 'center', gap: 6,
   },
-  wktChipText: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, textTransform: 'capitalize', textAlign: 'center' },
+  wktChipText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textPrimary, textTransform: 'capitalize', textAlign: 'center' },
 
   // 3×3 Grid — flexes to fill the space left below the score/players.
   // minHeight kept modest so the WICKET + END buttons below are always on-screen.
   grid: { flex: 1, marginHorizontal: 16, gap: 9, marginBottom: 9, minHeight: 132 },
   gridRow: { flex: 1, flexDirection: 'row', gap: 9 },
   sunPill: {
-    paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999,
+    paddingHorizontal: 10, paddingVertical: 4, borderRadius: radiusScale.full,
     borderWidth: 1, borderColor: DS.line, backgroundColor: DS.surfaceHigh,
   },
   sunPillOn: { backgroundColor: DS.lime, borderColor: DS.lime },
-  sunPillText: { fontSize: 11, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
+  sunPillText: { fontSize: typeScale.micro.fontSize, fontWeight: '900', color: DS.textMuted, letterSpacing: 1 },
   sunPillTextOn: { color: DS.bg },
 
   // Applied to whole blocks while a delivery is in flight. Opacity only — no
@@ -182,7 +182,7 @@ export const makeStyles = (DS) => {
   busyBlock: { opacity: 0.42 },
 
   gridBtn: {
-    flex: 1, borderRadius: 16,
+    flex: 1, borderRadius: radiusScale.lg,
     alignItems: 'center', justifyContent: 'center', gap: 2
   },
   // The three run-button treatments, from the shared cricket palette.
@@ -200,7 +200,7 @@ export const makeStyles = (DS) => {
   gridBtnSix: { backgroundColor: CK.six, borderWidth: 1, borderColor: CK.six },
   gridBtnWide: { backgroundColor: DS.tintDanger },
   gridBtnWicket: { backgroundColor: DS.wicketBg },
-  gridBtnNum: { fontSize: 28, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1 },
+  gridBtnNum: { fontSize: typeScale.title1.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1 },
   gridBtnLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
   gridBtnWideText: { color: DS.coral },
 
@@ -209,8 +209,8 @@ export const makeStyles = (DS) => {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     marginHorizontal: 16, marginBottom: 8
   },
-  overSectionLabel: { fontSize: 18, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
-  syncPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1 },
+  overSectionLabel: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.8 },
+  syncPill: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radiusScale.full, paddingHorizontal: 7, paddingVertical: 2, borderWidth: 1 },
   syncPillSaving: { backgroundColor: DS.surfaceHigh, borderColor: DS.surfaceHighest },
   syncPillOk: { backgroundColor: DS.tintAccent, borderColor: DS.borderAccent },
   syncPillFail: { backgroundColor: DS.tintDanger, borderColor: DS.coral },
@@ -225,22 +225,22 @@ export const makeStyles = (DS) => {
   // label carries the words.
   pillIcon: {
     width: 26, height: 22, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 999, borderWidth: 1,
+    borderRadius: radiusScale.full, borderWidth: 1,
   },
-  freeHitPill: { backgroundColor: DS.limeBright, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'center' },
+  freeHitPill: { backgroundColor: DS.limeBright, borderRadius: radiusScale.full, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'center' },
   freeHitText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg, letterSpacing: 0.8 },
   overBalls: { flexDirection: 'row', gap: 5 },
-  overBall: { minWidth: 32, height: 32, paddingHorizontal: 4, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  overBall: { minWidth: 32, height: 32, paddingHorizontal: 4, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center' },
   // Latest delivery: a coloured ring + slight scale, as tap confirmation.
   overBallLast: { borderWidth: 2, transform: [{ scale: 1.12 }] },
   overBallEmpty: { backgroundColor: DS.surfaceHighest, borderWidth: 1, borderColor: DS.line },
-  overBallDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: DS.surfaceHighest },
-  overBallText: { fontSize: 14, fontWeight: '800' },
+  overBallDot: { width: 5, height: 5, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest },
+  overBallText: { fontSize: typeScale.callout.fontSize, fontWeight: '800' },
 
   // Momentum bar
   momentumSection: { marginHorizontal: 16, marginBottom: 12 },
-  momentumBar: { height: 6, backgroundColor: DS.surfaceHigh, borderRadius: 3, overflow: 'hidden', marginBottom: 4 },
-  momentumFill: { height: '100%', backgroundColor: DS.lime, borderRadius: 3 },
+  momentumBar: { height: 6, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.full, overflow: 'hidden', marginBottom: 4 },
+  momentumFill: { height: '100%', backgroundColor: DS.lime, borderRadius: radiusScale.xs },
   momentumLabels: { flexDirection: 'row', justifyContent: 'space-between' },
   momentumLabelLeft: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.lime, letterSpacing: 0.8 },
   momentumLabelRight: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.coral, letterSpacing: 0.8 },
@@ -250,62 +250,62 @@ export const makeStyles = (DS) => {
     flexDirection: 'row', alignItems: 'center', gap: 12,
     paddingVertical: 15, paddingHorizontal: 4, borderBottomWidth: 1, borderBottomColor: DS.line,
   },
-  settingText: { flex: 1, fontSize: 15, fontWeight: '700', color: DS.textPrimary },
-  settingTextNoFlex: { fontSize: 15, fontWeight: '700', color: DS.textPrimary },
+  settingText: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
+  settingTextNoFlex: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
   // Armed-but-not-committed row in the end-innings / retire sheets.
-  settingRowPicked: { backgroundColor: DS.tintAccent, borderRadius: 10, paddingHorizontal: 10, marginHorizontal: -6 },
-  settingRowPickedDanger: { backgroundColor: DS.tintDanger, borderRadius: 10, paddingHorizontal: 10, marginHorizontal: -6 },
-  settingHint: { fontSize: 12, fontWeight: '800', color: DS.textMuted, marginRight: 2 },
+  settingRowPicked: { backgroundColor: DS.tintAccent, borderRadius: radiusScale.md, paddingHorizontal: 10, marginHorizontal: -6 },
+  settingRowPickedDanger: { backgroundColor: DS.tintDanger, borderRadius: radiusScale.md, paddingHorizontal: 10, marginHorizontal: -6 },
+  settingHint: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textMuted, marginRight: 2 },
 
   // Short Run confirm dialog
   shortRunCalc: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 14, marginBottom: 18 },
-  shortRunCalcNum: { fontSize: 34, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1 },
+  shortRunCalcNum: { fontSize: typeScale.largeTitle.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1 },
   yesNoRow: { flexDirection: 'row', gap: 10 },
-  yesNoBtn: { flex: 1, borderRadius: 14, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
+  yesNoBtn: { flex: 1, borderRadius: radiusScale.lg, paddingVertical: 16, alignItems: 'center', justifyContent: 'center' },
   noBtn: { backgroundColor: DS.surfaceHigh },
-  noBtnText: { fontSize: 15, fontWeight: '800', color: DS.textVariant },
+  noBtnText: { fontSize: typeScale.subhead.fontSize, fontWeight: '800', color: DS.textVariant },
   yesBtn: { backgroundColor: DS.coral },
-  yesBtnText: { fontSize: 15, fontWeight: '900', color: DS.onBlue },
+  yesBtnText: { fontSize: typeScale.subhead.fontSize, fontWeight: '900', color: DS.onBlue },
 
   // "Add from squad" button (batsman/bowler pickers)
   squadAddBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    marginTop: 8, paddingVertical: 12, borderRadius: 12,
+    marginTop: 8, paddingVertical: 12, borderRadius: radiusScale.md,
     borderWidth: 1, borderColor: DS.lime, borderStyle: 'dashed',
   },
-  squadAddText: { fontSize: 14, fontWeight: '800', color: DS.lime, letterSpacing: 0.3 },
+  squadAddText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 0.3 },
 
   // ── OVER COMPLETE sheet — the between-overs break ──
   // Taller than the stock 60% sheet: this one carries the over, the bowler, the
   // crease and the match state, and the two buttons sit below the scroll.
   ocSheet: { maxHeight: '88%' },
   ocHead: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 12 },
-  ocTitle: { fontSize: 17, fontWeight: '900', color: DS.textPrimary, letterSpacing: 1 },
-  ocSub: { fontSize: 13, fontWeight: '700', color: DS.textVariant, marginTop: 2 },
-  ocSubNum: { fontSize: 15, fontWeight: '900', color: DS.lime },
-  ocMaiden: { backgroundColor: DS.lime, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
+  ocTitle: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 1 },
+  ocSub: { fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.textVariant, marginTop: 2 },
+  ocSubNum: { fontSize: typeScale.subhead.fontSize, fontWeight: '900', color: DS.lime },
+  ocMaiden: { backgroundColor: DS.lime, borderRadius: radiusScale.full, paddingHorizontal: 9, paddingVertical: 3 },
   ocMaidenText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg, letterSpacing: 0.9 },
   ocBalls: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 12 },
   ocCard: {
-    backgroundColor: DS.surfaceHigh, borderRadius: 12, padding: 11,
+    backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, padding: 11,
     gap: 7, marginBottom: 8, borderWidth: 1, borderColor: DS.line,
   },
   ocStateCard: { borderLeftWidth: 3, borderLeftColor: DS.lime },
   ocRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
-  ocRowName: { flex: 1, fontSize: 14, fontWeight: '600', color: DS.textPrimary },
+  ocRowName: { flex: 1, fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textPrimary },
   ocRowNameStrike: { fontWeight: '900' },
-  ocRowFig: { fontSize: 13, fontWeight: '800', color: DS.textVariant },
-  ocRowFigSub: { fontSize: 11, fontWeight: '700', color: DS.textMuted },
+  ocRowFig: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textVariant },
+  ocRowFigSub: { fontSize: typeScale.micro.fontSize, fontWeight: '700', color: DS.textMuted },
   ocRowFigLit: { color: DS.lime },
   ocRowNote: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7 },
-  ocScore: { flex: 1, fontSize: 20, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.3 },
-  ocScoreSub: { fontSize: 13, fontWeight: '700', color: DS.textVariant, letterSpacing: 0 },
-  ocChase: { fontSize: 12.5, fontWeight: '700', color: DS.textVariant },
+  ocScore: { flex: 1, fontSize: typeScale.title3.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -0.3 },
+  ocScoreSub: { fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.textVariant, letterSpacing: 0 },
+  ocChase: { fontSize: typeScale.footnote.fontSize, fontWeight: '700', color: DS.textVariant },
   ocChaseLit: { fontWeight: '900', color: DS.lime },
 
   // "Continue scoring" — commits the armed pick in the batsman/bowler pickers.
   confirmBtn: {
-    backgroundColor: DS.lime, borderRadius: 12, paddingVertical: 14,
+    backgroundColor: DS.lime, borderRadius: radiusScale.md, paddingVertical: 14,
     marginTop: 10, alignItems: 'center',
   },
   confirmBtnOff: { backgroundColor: DS.surfaceHighest },
@@ -317,17 +317,17 @@ export const makeStyles = (DS) => {
 
   // Match complete
   completeActions: { marginHorizontal: 16, gap: 10 },
-  resultCard: { backgroundColor: DS.surfaceHigh, borderRadius: 14, padding: 14, gap: 8, borderLeftWidth: 4, borderLeftColor: DS.lime },
-  resultCardText: { fontSize: 16, fontWeight: '900', color: DS.textPrimary },
+  resultCard: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 14, gap: 8, borderLeftWidth: 4, borderLeftColor: DS.lime },
+  resultCardText: { fontSize: typeScale.body.fontSize, fontWeight: '900', color: DS.textPrimary },
   mvpRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  mvpText: { flex: 1, fontSize: 12, color: DS.textMuted, fontWeight: '600' },
+  mvpText: { flex: 1, fontSize: typeScale.caption.fontSize, color: DS.textMuted, fontWeight: '600' },
   mvpName: { color: DS.textPrimary, fontWeight: '800' },
   mvpStat: { color: DS.lime, fontWeight: '700' },
   completeBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 8, borderRadius: 14, paddingVertical: 16
+    gap: 8, borderRadius: radiusScale.lg, paddingVertical: 16
   },
-  completeBtnText: { fontSize: 14, fontWeight: '800', letterSpacing: 0.5 },
+  completeBtnText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', letterSpacing: 0.5 },
 
   // Bottom tab
   tabBar: {
@@ -345,52 +345,52 @@ export const makeStyles = (DS) => {
     // indicator, unreachable. Room to grow, and clear of the indicator.
     padding: 20, paddingBottom: Platform.OS === 'ios' ? 36 : 20, maxHeight: '88%'
   },
-  modalHandle: { width: 40, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: 2, alignSelf: 'center', marginBottom: 16 },
-  modalTitle: { fontSize: 18, fontWeight: '800', color: DS.textPrimary, marginBottom: 6, textAlign: 'center' },
-  modalSub: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginBottom: 14, textAlign: 'center' },
-  rainLabel: { fontSize: 12, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3, marginTop: 6 },
-  rainInput: { marginTop: 6, borderWidth: 1, borderColor: DS.border, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontSize: 18, fontWeight: '800', color: DS.textPrimary, backgroundColor: DS.surfaceHigh },
-  rainHint: { fontSize: 12, color: DS.textMuted, marginTop: 4, marginBottom: 8 },
+  modalHandle: { width: 40, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: radiusScale.full, alignSelf: 'center', marginBottom: 16 },
+  modalTitle: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, marginBottom: 6, textAlign: 'center' },
+  modalSub: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginBottom: 14, textAlign: 'center' },
+  rainLabel: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.3, marginTop: 6 },
+  rainInput: { marginTop: 6, borderWidth: 1, borderColor: DS.border, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 10, fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, backgroundColor: DS.surfaceHigh },
+  rainHint: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 4, marginBottom: 8 },
   rainParBox: { marginTop: 16, paddingTop: 14, borderTopWidth: 1, borderTopColor: DS.border },
-  rainParBtn: { paddingHorizontal: 16, borderRadius: 12, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
-  rainParBtnTxt: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
+  rainParBtn: { paddingHorizontal: 16, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center' },
+  rainParBtnTxt: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
   dropRunsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginVertical: 14, justifyContent: 'center' },
   dropRunBtn: {
-    width: 62, height: 56, borderRadius: 14, alignItems: 'center', justifyContent: 'center',
+    width: 62, height: 56, borderRadius: radiusScale.lg, alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.surfaceHigh, borderWidth: 1.5, borderColor: DS.border,
   },
-  dropRunText: { fontSize: 20, fontWeight: '900', color: DS.textPrimary },
+  dropRunText: { fontSize: typeScale.title3.fontSize, fontWeight: '900', color: DS.textPrimary },
   directHitRow: {
     flexDirection: 'row', alignItems: 'center', gap: 10,
     paddingVertical: 11, paddingHorizontal: 12, marginBottom: 10,
-    borderRadius: 12, borderWidth: 1, borderColor: DS.border,
+    borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.border,
   },
   directHitRowOn: { borderColor: DS.lime, backgroundColor: DS.tintAccent },
-  directHitLabel: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
-  directHitHint: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
+  directHitLabel: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
+  directHitHint: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
 
   // Run-out flow: segmented pickers (what was bowled / runs completed / how they
   // were credited) and the secondary line under a choice that spells out its
   // consequence — who ends up on strike.
   fieldLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1, marginTop: 8, marginBottom: 8 },
   segRow: { flexDirection: 'row', gap: 6 },
-  segBtn: { flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 10, paddingVertical: 11, alignItems: 'center', justifyContent: 'center' },
-  segWide: { backgroundColor: DS.surfaceHigh, borderRadius: 10, paddingVertical: 11, paddingHorizontal: 12, alignItems: 'center', marginTop: 6 },
+  segBtn: { flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingVertical: 11, alignItems: 'center', justifyContent: 'center' },
+  segWide: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingVertical: 11, paddingHorizontal: 12, alignItems: 'center', marginTop: 6 },
   segBtnOn: { backgroundColor: DS.lime },
-  segText: { fontSize: 12, fontWeight: '800', color: DS.textVariant, textAlign: 'center' },
+  segText: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.textVariant, textAlign: 'center' },
   segTextOn: { color: DS.bg },
-  rowHint: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
+  rowHint: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
   playerOption: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13 },
-  playerAvatar: { width: 38, height: 38, borderRadius: 12, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  playerInitial: { fontSize: 16, fontWeight: '800', color: DS.textPrimary },
+  playerAvatar: { width: 38, height: 38, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
+  playerInitial: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary },
   playerOptionPicked: {
-    backgroundColor: DS.tintAccent, borderRadius: 10,
+    backgroundColor: DS.tintAccent, borderRadius: radiusScale.md,
     paddingHorizontal: 10, marginHorizontal: -10,
   },
-  playerName: { flex: 1, fontSize: 15, fontWeight: '500', color: DS.textPrimary },
+  playerName: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '500', color: DS.textPrimary },
   playerNamePicked: { fontWeight: '800', color: DS.lime },
-  modalClose: { backgroundColor: DS.surfaceHigh, borderRadius: 12, paddingVertical: 13, marginTop: 12, alignItems: 'center' },
-  modalCloseText: { fontSize: 14, fontWeight: '700', color: DS.textMuted }
+  modalClose: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingVertical: 13, marginTop: 12, alignItems: 'center' },
+  modalCloseText: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textMuted }
 });
 };
 
@@ -398,18 +398,18 @@ export const makeSetup = (DS) => StyleSheet.create({
   slotsContainer: { paddingHorizontal: 16, marginTop: 10 },
   batterSlots: { flexDirection: 'column', gap: 12 },
   slotCard: {
-    backgroundColor: DS.surfaceLow, borderRadius: 12, padding: 16,
+    backgroundColor: DS.surfaceLow, borderRadius: radiusScale.md, padding: 16,
     borderWidth: 1, borderColor: DS.border
   },
   slotLabel: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textVariant, letterSpacing: 1, marginBottom: 10 },
   slotEmpty: { flexDirection: 'row', alignItems: 'center', gap: 6, opacity: 0.7 },
-  slotEmptyText: { fontSize: 14, color: DS.textMuted, fontWeight: '600' },
+  slotEmptyText: { fontSize: typeScale.callout.fontSize, color: DS.textMuted, fontWeight: '600' },
   slotFilled: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  slotAvatar: { width: 34, height: 34, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
-  slotAvatarText: { fontSize: 14, fontWeight: '800', color: DS.textPrimary },
-  slotName: { flex: 1, fontSize: 15, fontWeight: '700', color: DS.textPrimary },
+  slotAvatar: { width: 34, height: 34, borderRadius: radiusScale.sm, alignItems: 'center', justifyContent: 'center' },
+  slotAvatarText: { fontSize: typeScale.callout.fontSize, fontWeight: '800', color: DS.textPrimary },
+  slotName: { flex: 1, fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
   swapBtn: {
-    width: 36, height: 36, borderRadius: 18, backgroundColor: DS.surfaceHighest,
+    width: 36, height: 36, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest,
     alignItems: 'center', justifyContent: 'center', zIndex: 10,
     alignSelf: 'center', marginTop: -20, marginBottom: -20,
     borderWidth: 1, borderColor: DS.border
@@ -419,48 +419,48 @@ export const makeSetup = (DS) => StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: DS.border
   },
   modalAvatar: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: DS.surfaceHighest,
+    width: 40, height: 40, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest,
     alignItems: 'center', justifyContent: 'center', marginRight: 12
   },
-  modalAvatarText: { fontSize: 16, fontWeight: '800', color: DS.textPrimary },
-  modalRowName: { fontSize: 15, fontWeight: '700', color: DS.textPrimary },
-  modalRowRole: { fontSize: 11, color: DS.textMuted, marginTop: 2 },
+  modalAvatarText: { fontSize: typeScale.body.fontSize, fontWeight: '800', color: DS.textPrimary },
+  modalRowName: { fontSize: typeScale.subhead.fontSize, fontWeight: '700', color: DS.textPrimary },
+  modalRowRole: { fontSize: typeScale.micro.fontSize, color: DS.textMuted, marginTop: 2 },
   header: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
     backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16
   },
   backBtn: {
-    width: 38, height: 38, borderRadius: 10, backgroundColor: DS.surfaceHigh,
+    width: 38, height: 38, borderRadius: radiusScale.md, backgroundColor: DS.surfaceHigh,
     alignItems: 'center', justifyContent: 'center'
   },
-  headerTitle: { fontSize: 18, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.5 },
-  headerSub: { fontSize: 12, color: DS.textMuted, marginTop: 2 },
+  headerTitle: { fontSize: typeScale.headline.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.5 },
+  headerSub: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, marginTop: 2 },
 
   body: { padding: 16, gap: 8, paddingBottom: 32 },
 
   inningsBanner: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: DS.tintAccent, borderRadius: 12, padding: 12, marginBottom: 8
+    backgroundColor: DS.tintAccent, borderRadius: radiusScale.md, padding: 12, marginBottom: 8
   },
-  inningsText: { fontSize: 14, fontWeight: '700', color: DS.lime },
+  inningsText: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.lime },
 
-  section: { backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 14, marginBottom: 4 },
+  section: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.lg, padding: 14, marginBottom: 4 },
   sectionLabel: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 1.5, marginBottom: 12 },
   playerRow: { flexDirection: 'row', gap: 10, paddingRight: 8 },
   playerChip: {
     alignItems: 'center', gap: 6, padding: 10,
-    backgroundColor: DS.surfaceLow, borderRadius: 14, minWidth: 72
+    backgroundColor: DS.surfaceLow, borderRadius: radiusScale.lg, minWidth: 72
   },
   playerChipActive: { backgroundColor: DS.tintAccent, borderWidth: 1.5, borderColor: DS.lime },
-  chipAvatar: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  chipInitial: { fontSize: 18, fontWeight: '900' },
-  chipName: { fontSize: 11, fontWeight: '600', color: DS.textVariant, textAlign: 'center', lineHeight: 14 },
+  chipAvatar: { width: 40, height: 40, borderRadius: radiusScale.md, alignItems: 'center', justifyContent: 'center' },
+  chipInitial: { fontSize: typeScale.headline.fontSize, fontWeight: '900' },
+  chipName: { fontSize: typeScale.micro.fontSize, fontWeight: '600', color: DS.textVariant, textAlign: 'center', lineHeight: 14 },
 
   summary: {
-    backgroundColor: DS.surfaceLow, borderRadius: 14, padding: 14, gap: 10, marginTop: 4
+    backgroundColor: DS.surfaceLow, borderRadius: radiusScale.lg, padding: 14, gap: 10, marginTop: 4
   },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  summaryText: { fontSize: 14, color: DS.textVariant },
+  summaryText: { fontSize: typeScale.callout.fontSize, color: DS.textVariant },
 
   footer: {
     backgroundColor: DS.surfaceLow, padding: 16, paddingBottom: 32,
@@ -469,10 +469,10 @@ export const makeSetup = (DS) => StyleSheet.create({
   // Primary "Action-Taker" CTA — solid electric blue per the design system.
   startBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 10, backgroundColor: DS.blueDeep, borderRadius: 16,
+    gap: 10, backgroundColor: DS.blueDeep, borderRadius: radiusScale.lg,
     paddingVertical: 16, width: '100%'
   },
   startBtnDisabled: { backgroundColor: DS.surfaceHighest },
-  startBtnText: { fontSize: 16, fontWeight: '900', color: DS.onBlue, letterSpacing: 1 },
-  hintText: { fontSize: 12, color: DS.textMuted, textAlign: 'center' }
+  startBtnText: { fontSize: typeScale.body.fontSize, fontWeight: '900', color: DS.onBlue, letterSpacing: 1 },
+  hintText: { fontSize: typeScale.caption.fontSize, color: DS.textMuted, textAlign: 'center' }
 });

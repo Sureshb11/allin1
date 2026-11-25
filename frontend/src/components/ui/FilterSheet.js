@@ -18,7 +18,7 @@ import React, { forwardRef } from 'react';
 import { Pressable, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../../theme/ThemeContext';
-import { radius, space, touch } from '../../theme/tokens';
+import { radius, space, touch, radius as radiusScale } from '../../theme/tokens';
 import { haptic } from '../../utils/haptics';
 import AppText from './AppText';
 import Button from './Button';
@@ -39,7 +39,7 @@ export function FilterButton({ count = 0, onPress, label = 'Filters', style }) {
       <Icon name="tune-variant" size={18} color={on ? DS.lime : DS.textSecondary} />
       <AppText variant="footnote" weight="800" color={on ? DS.lime : DS.textSecondary}>{label}</AppText>
       {on && (
-        <View style={{ minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ minWidth: 18, height: 18, borderRadius: radiusScale.full, paddingHorizontal: 5, backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center' }}>
           <AppText variant="micro" color={DS.onLime} tabular>{count}</AppText>
         </View>
       )}

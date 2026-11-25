@@ -7,7 +7,7 @@ import { makeControls, controlColors } from '../theme/controls';
 import legendsApi from '../services/LegendsApi';
 import { haptic } from '../utils/haptics';
 import { Avatar, Button, Skeleton } from './ui';
-import { space, type } from '../theme/tokens';
+import { space, type, radius as radiusScale } from '../theme/tokens';
 
 // The interval.
 //
@@ -272,7 +272,7 @@ const makeStyles = (DS) => {
 
   badge: {
     alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: CONTROL.greenSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 999,
+    backgroundColor: CONTROL.greenSoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radiusScale.full,
   },
   badgeTxt: { fontSize: type.micro.fontSize, fontWeight: '900', color: CONTROL.green, letterSpacing: 1 },
 
@@ -284,7 +284,7 @@ const makeStyles = (DS) => {
 
   targetCard: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: CONTROL.green, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 16,
+    backgroundColor: CONTROL.green, borderRadius: radiusScale.lg, paddingVertical: 14, paddingHorizontal: 16,
   },
   targetTxt: { fontSize: type.callout.fontSize, fontWeight: '700', color: CONTROL.onGreen, flexShrink: 1 },
   targetNum: { fontSize: type.headline.fontSize, fontWeight: '900' },
@@ -313,13 +313,13 @@ const makeStyles = (DS) => {
 
   overlay: { flex: 1, backgroundColor: DS.overlay, justifyContent: 'flex-end' },
   sheet: { backgroundColor: DS.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 18, paddingBottom: 30, gap: 4 },
-  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: DS.surfaceHighest, marginBottom: 10 },
+  handle: { alignSelf: 'center', width: 40, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest, marginBottom: 10 },
   sheetTitle: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary },
   sheetSub: { fontSize: type.footnote.fontSize, fontWeight: '600', color: DS.textMuted, lineHeight: 18, marginBottom: 8 },
   group: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.7, marginTop: 12, marginBottom: 4, textTransform: 'uppercase' },
 
   candidate: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11 },
-  candidateAvatar: { width: 36, height: 36, borderRadius: 18, backgroundColor: DS.surfaceHigh },
+  candidateAvatar: { width: 36, height: 36, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh },
   candidateAvatarFallback: { alignItems: 'center', justifyContent: 'center' },
   candidateInitial: { fontSize: type.subhead.fontSize, fontWeight: '900', color: CONTROL.green },
   candidateName: { fontSize: type.callout.fontSize, fontWeight: '700', color: DS.textPrimary },

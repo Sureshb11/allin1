@@ -20,7 +20,7 @@ import { haptic } from '../utils/haptics';
 
 
 import EmptyState from '../components/EmptyState';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 import { fmtNumber } from '../utils/format';
 // ── Shimmer Skeleton ────────────────────────────────────────────────────────
 // Module scope, not inside the skeleton's render body. Declared there it was a
@@ -363,7 +363,7 @@ const DynamicIsland = React.forwardRef((props, ref) => {
 
   return (
     <Reanimated.View style={[
-      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: 30, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
+      { position: 'absolute', top: 30, alignSelf: 'center', backgroundColor: '#000', borderRadius: radiusScale.xxl, paddingHorizontal: 20, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 10, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 10, zIndex: 9999 },
       style
     ]} pointerEvents="none">
       {/* the island is always black; a light-mode green vanishes on it */}
@@ -1054,7 +1054,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
 }
 
 const makeStyles = (DS) => StyleSheet.create({
-  backBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
+  backBtn: { width: 40, height: 40, borderRadius: radiusScale.full, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
 
   /* ── Podium: the top three, above the list ── */
   podium: {
@@ -1090,7 +1090,7 @@ const makeStyles = (DS) => StyleSheet.create({
   /* ── Compact rank rows (replaced the tall stat cards) ── */
   row: { 
     flexDirection: 'row', alignItems: 'center', gap: 16, padding: 12, 
-    backgroundColor: DS.surface, borderRadius: 12, borderWidth: 1, borderColor: DS.border, 
+    backgroundColor: DS.surface, borderRadius: radiusScale.md, borderWidth: 1, borderColor: DS.border, 
     shadowColor: '#000', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 2 
   },
   /* Top three: taller, brighter, and carrying a medal. The board's whole point
@@ -1099,38 +1099,38 @@ const makeStyles = (DS) => StyleSheet.create({
   rowMe: { backgroundColor: DS.lime + '1A', borderColor: DS.lime + '33' },
   sep: { display: 'none' },
   rankBox: {
-    width: 32, height: 32, borderRadius: 16, borderWidth: 1, borderColor: DS.border,
+    width: 32, height: 32, borderRadius: radiusScale.full, borderWidth: 1, borderColor: DS.border,
     alignItems: 'center', justifyContent: 'center',
   },
-  rankNum: { fontSize: 12, fontWeight: '600', color: DS.textMuted },
+  rankNum: { fontSize: typeScale.caption.fontSize, fontWeight: '600', color: DS.textMuted },
   // Dark ink on gold/silver/bronze — white on these fails contrast badly.
   // Two backgrounds, two inks. onLime is white, which is right on the leader's
   // lime disc (9.3:1) and effectively invisible on the grey one every other
   // avatar uses (1.2:1) — "SK", "HB", "SC" were unreadable on device. The
   // shared PlayerAvatar component already got this right; only this screen's
   // HexAvatar usage hardcoded the white.
-  avatarText: { fontSize: 14, fontWeight: '600', color: DS.lime },
+  avatarText: { fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.lime },
   avatarTextOnLime: { color: DS.onLime },
   avatarImg: {
-    width: 40, height: 40, borderRadius: 20, backgroundColor: DS.surfaceHighest,
+    width: 40, height: 40, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest,
     borderWidth: 1.5, borderColor: 'transparent',
   },
   rowMain: { flex: 1, minWidth: 0, gap: 2 },
-  rowName: { fontSize: 14, fontWeight: '600', color: DS.textPrimary },
-  rowMeta: { fontSize: 12, color: DS.textVariant },
+  rowName: { fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textPrimary },
+  rowMeta: { fontSize: typeScale.caption.fontSize, color: DS.textVariant },
   // The one figure this board sorts on, given the weight it earns.
   headlineBox: { alignItems: 'flex-end', minWidth: 56 },
-  headlineVal: { fontSize: 18, fontWeight: 'bold', color: DS.lime },
+  headlineVal: { fontSize: typeScale.headline.fontSize, fontWeight: 'bold', color: DS.lime },
   headlineLbl: { ...type.micro, fontWeight: '500', color: DS.textMuted, textTransform: 'uppercase' },  // was 10pt, under the 11pt floor
 
   empty: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 16 },
   emptyBox: { 
     width: '100%', alignItems: 'center', paddingVertical: 40, paddingHorizontal: 24,
-    backgroundColor: DS.surface, borderRadius: 24, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' 
+    backgroundColor: DS.surface, borderRadius: radiusScale.xxl, borderWidth: 1.5, borderColor: DS.faint, borderStyle: 'dashed' 
   },
-  emptyIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: DS.lime + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  emptyTitle: { fontSize: 17, fontWeight: '800', color: DS.textPrimary, marginTop: 12, textAlign: 'center' },
-  emptySub: { fontSize: 13.5, color: DS.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 20 },
+  emptyIconWrap: { width: 64, height: 64, borderRadius: radiusScale.full, backgroundColor: DS.lime + '20', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyTitle: { fontSize: typeScale.headline.fontSize, fontWeight: '800', color: DS.textPrimary, marginTop: 12, textAlign: 'center' },
+  emptySub: { fontSize: typeScale.callout.fontSize, color: DS.textMuted, marginTop: 6, textAlign: 'center', lineHeight: 21 },
 
   container: { flex: 1, backgroundColor: DS.bg },
 
@@ -1138,7 +1138,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: DS.bg + 'D9', paddingTop: 52, paddingBottom: 14, paddingHorizontal: 16
   },
-  heroTitle: { fontSize: 24, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.5 },
+  heroTitle: { fontSize: typeScale.title2.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: 0.5 },
 
   segmentWrap: { paddingVertical: 8 },
   segment: {
@@ -1146,36 +1146,36 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   segBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 10, borderRadius: 999, backgroundColor: DS.surfaceHigh,
+    paddingVertical: 10, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHigh,
   },
-  segBtnOn: { backgroundColor: DS.lime + '20', borderRadius: 999 },
-  segText: { fontSize: 14, fontWeight: '600', color: DS.textMuted },
+  segBtnOn: { backgroundColor: DS.lime + '20', borderRadius: radiusScale.full },
+  segText: { fontSize: typeScale.callout.fontSize, fontWeight: '600', color: DS.textMuted },
   segTextOn: { color: DS.lime, fontWeight: 'bold' },
 
   // Board selector
   // L3 filter chips: ghost (transparent + border) when off, bright-green fill when
   // selected — the one place the green accent gets to pop, below the near-black L1/L2.
-  boardMeta: { fontSize: 14, color: DS.textMuted, marginHorizontal: 16, marginBottom: 16 },
+  boardMeta: { fontSize: typeScale.callout.fontSize, color: DS.textMuted, marginHorizontal: 16, marginBottom: 16 },
   placeHint: { flexDirection: 'row', alignItems: 'center', gap: 6, marginHorizontal: 16, marginTop: -6, marginBottom: 14 },
-  placeHintText: { fontSize: 12, fontWeight: '700', color: DS.lime },
+  placeHintText: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.lime },
 
   // Sport switcher: pill chips inside the Rankings tab header area.
 
   /* Search */
   searchWrap: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 8 },
-  searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surfaceHigh, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10, gap: 8, borderWidth: 0 },
-  searchInput: { flex: 1, fontSize: 15, color: DS.textPrimary, padding: 0 },
+  searchBar: { flex: 1, flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.full, paddingHorizontal: 16, paddingVertical: 10, gap: 8, borderWidth: 0 },
+  searchInput: { flex: 1, fontSize: typeScale.subhead.fontSize, color: DS.textPrimary, padding: 0 },
 
   list: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 24, gap: 10 },
 
 
   findMe: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: DS.lime, borderRadius: 12,
+    backgroundColor: DS.lime, borderRadius: radiusScale.md,
     paddingHorizontal: 14, paddingVertical: 10, marginBottom: 12,
   },
-  findMeText: { flex: 1, fontSize: 13, fontWeight: '800', color: DS.onLime, letterSpacing: 0.2 },
-  findMeJump: { fontSize: 12, fontWeight: '800', color: DS.onLime, textDecorationLine: 'underline' },
+  findMeText: { flex: 1, fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.onLime, letterSpacing: 0.2 },
+  findMeJump: { fontSize: typeScale.caption.fontSize, fontWeight: '800', color: DS.onLime, textDecorationLine: 'underline' },
 
 
 

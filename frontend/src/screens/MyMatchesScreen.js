@@ -5,7 +5,7 @@ import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
-import { radius, space } from '../theme/tokens';
+import { radius, space, radius as radiusScale } from '../theme/tokens';
 import { makeControls } from '../theme/controls';
 import { liveFirst } from '../utils/liveFirst';
 import legendsApi from '../services/LegendsApi';
@@ -334,7 +334,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: space.xs + 2,
     paddingHorizontal: space.xs, paddingTop: space.sm,
   },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
+  liveDot: { width: 6, height: 6, borderRadius: radiusScale.full, backgroundColor: DS.live },
 
   /* Card */
   card: {

@@ -33,7 +33,7 @@ import { pickAndUploadImage } from '../utils/imageUpload';
 import { getCurrentUser } from '../utils/currentUser';
 import { Avatar, Button } from '../components/ui';
 import useReducedMotion from '../utils/useReducedMotion';
-import { space, type } from '../theme/tokens';
+import { space, type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 import {
   DrawerHeader, SectionCard, TextField, TextArea, Toggle, ImagePickerField,
   PrimaryButton, StickyFooter, ValidationMessage, useCreateStyles, useDiscardGuard, SPACE,
@@ -805,7 +805,7 @@ const makeStyles = (DS) => StyleSheet.create({
   fab: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: radiusScale.full,
     backgroundColor: DS.lime,
     alignItems: 'center',
     justifyContent: 'center',
@@ -823,7 +823,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   teamCard: {
     backgroundColor: DS.surface,
-    borderRadius: 14,
+    borderRadius: radiusScale.lg,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
@@ -836,7 +836,7 @@ const makeStyles = (DS) => StyleSheet.create({
     marginBottom: 10
   },
   teamAvatarText: {
-    fontSize: 16,
+    fontSize: typeScale.body.fontSize,
     fontWeight: '800',
     color: DS.white
   },
@@ -845,12 +845,12 @@ const makeStyles = (DS) => StyleSheet.create({
     position: 'absolute', bottom: -3, alignSelf: 'center',
     // Faces overlap by 4, not 10, so an 11pt "VC" fits under its own face
     // without covering the next one's tag.
-    paddingHorizontal: 2, borderRadius: 4,
+    paddingHorizontal: 2, borderRadius: radiusScale.xs,
     backgroundColor: DS.lime,
   },
   pileTagText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.onLime, letterSpacing: 0 },
   pileMore: {
-    width: 28, height: 28, borderRadius: 14,
+    width: 28, height: 28, borderRadius: radiusScale.full,
     backgroundColor: DS.surfaceHigh, borderWidth: 1, borderColor: DS.surface,
     alignItems: 'center', justifyContent: 'center',
   },
@@ -859,13 +859,13 @@ const makeStyles = (DS) => StyleSheet.create({
     flex: 1
   },
   teamName: {
-    fontSize: 15,
+    fontSize: typeScale.subhead.fontSize,
     fontWeight: '700',
     color: DS.textPrimary,
     marginBottom: 2
   },
   teamSubtitle: {
-    fontSize: 13,
+    fontSize: typeScale.footnote.fontSize,
     color: DS.textMuted
   },
   memberCount: {
@@ -883,7 +883,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: DS.surfaceHigh,
-    borderRadius: 10,
+    borderRadius: radiusScale.md,
     paddingVertical: 7,
     paddingHorizontal: 14,
     marginBottom: 10
@@ -893,13 +893,13 @@ const makeStyles = (DS) => StyleSheet.create({
     alignItems: 'center'
   },
   statNumber: {
-    fontSize: 16,
+    fontSize: typeScale.body.fontSize,
     fontWeight: '800',
     color: DS.textPrimary,
     fontVariant: ['tabular-nums']
   },
   statLabel: {
-    fontSize: 11,
+    fontSize: typeScale.micro.fontSize,
     fontWeight: '600',
     color: DS.textMuted,
     marginTop: 2
@@ -912,7 +912,7 @@ const makeStyles = (DS) => StyleSheet.create({
   winRateBar: {
     flexDirection: 'row',
     height: 4,
-    borderRadius: 2,
+    borderRadius: radiusScale.full,
     overflow: 'hidden',
     marginBottom: 10,
     marginHorizontal: 16,
@@ -932,7 +932,7 @@ const makeStyles = (DS) => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: DS.textPrimary,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: radiusScale.sm,
     gap: 6
   },
   statsChip: {
@@ -944,17 +944,17 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1,
     borderColor: DS.faint,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: radiusScale.sm,
     gap: 6
   },
   actionChipText: {
-    fontSize: 12,
+    fontSize: typeScale.caption.fontSize,
     fontWeight: '700',
     color: DS.bg,
     letterSpacing: 0.8
   },
   statsChipText: {
-    fontSize: 12,
+    fontSize: typeScale.caption.fontSize,
     fontWeight: '700',
     color: DS.textPrimary,
     letterSpacing: 0.8
@@ -962,7 +962,7 @@ const makeStyles = (DS) => StyleSheet.create({
   actionChipActive: { backgroundColor: DS.lime, borderColor: DS.lime },
 
   // Category tabs
-  tabHint: { color: DS.textMuted, fontSize: 12.5, marginBottom: 12, lineHeight: 18 },
+  tabHint: { color: DS.textMuted, fontSize: typeScale.footnote.fontSize, marginBottom: 12, lineHeight: 19 },
 
   // Footer
   // Detail view

@@ -14,7 +14,7 @@ import { getScoringConfig, cnt, pts, decideWinner } from '../sports/scoring';
 import { showToast } from '../components/Toast';
 import KeyboardSafe from '../components/KeyboardSafe';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { type } from '../theme/tokens';
+import { type, type as typeScale, radius as radiusScale } from '../theme/tokens';
 import { haptic } from '../utils/haptics';
 import { teamCode } from '../utils/names';
 
@@ -269,7 +269,7 @@ function CricketScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
                   {label ? (
                     <Text style={[s.overBallText, { color }]}>{label}</Text>
                   ) : (
-                    <View style={{ width: 4, height: 4, borderRadius: 2, backgroundColor: DS.dim }} />
+                    <View style={{ width: 4, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.dim }} />
                   )}
                 </View>
               );
@@ -708,17 +708,17 @@ const makeS = (DS) => StyleSheet.create({
     backgroundColor: DS.cLow + 'B0',
   },
   topBarBtn: {
-    width: 38, height: 38, borderRadius: 12,
+    width: 38, height: 38, borderRadius: radiusScale.md,
     backgroundColor: DS.cHigh, alignItems: 'center', justifyContent: 'center',
   },
   topBarCenter: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   topBarLogo: {
-    width: 26, height: 26, borderRadius: 7,
+    width: 26, height: 26, borderRadius: radiusScale.sm,
     backgroundColor: DS.tertiary, alignItems: 'center', justifyContent: 'center',
   },
   topBarTitle: { fontSize: type.body.fontSize, fontWeight: '900', color: DS.onSurface, letterSpacing: 2 },
   topBarBadge: {
-    backgroundColor: DS.tertiary, borderRadius: 5,
+    backgroundColor: DS.tertiary, borderRadius: radiusScale.xs,
     paddingHorizontal: 6, paddingVertical: 2,
   },
   topBarBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.bg, letterSpacing: 1 },
@@ -730,17 +730,17 @@ const makeS = (DS) => StyleSheet.create({
   },
   sportPill: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    paddingHorizontal: 12, paddingVertical: 5, borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 5, borderRadius: radiusScale.full,
   },
   sportPillText: { fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 1.5 },
   livePill: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
+  liveDot: { width: 6, height: 6, borderRadius: radiusScale.full, backgroundColor: DS.live },
   liveText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.live, letterSpacing: 1 },
 
   /* ── Period Bar ───────────────────────────────────── */
   periodBar: { paddingHorizontal: 16, gap: 8, paddingBottom: 10 },
   periodChip: {
-    paddingHorizontal: 16, paddingVertical: 7, borderRadius: 999,
+    paddingHorizontal: 16, paddingVertical: 7, borderRadius: radiusScale.full,
     backgroundColor: DS.cHigh,
   },
   periodChipActive: {},
@@ -752,7 +752,7 @@ const makeS = (DS) => StyleSheet.create({
   /* ── Jumbotron ────────────────────────────────────── */
   jumbotron: {
     marginHorizontal: 14, marginTop: 4, marginBottom: 12,
-    borderRadius: 999, overflow: 'hidden',
+    borderRadius: radiusScale.full, overflow: 'hidden',
     backgroundColor: DS.cLow,
   },
   jumbotronGlow: {
@@ -762,14 +762,14 @@ const makeS = (DS) => StyleSheet.create({
   jumbotronInner: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 22, paddingVertical: 16,
-    backgroundColor: DS.cHigh, borderRadius: 999,
+    backgroundColor: DS.cHigh, borderRadius: radiusScale.full,
     margin: 3,
   },
   jumbotronLabel: {
     fontSize: type.micro.fontSize, fontWeight: '800', color: DS.tertiary,
     letterSpacing: 2.5, textTransform: 'uppercase', marginBottom: 2,
   },
-  jumbotronScore: { fontSize: 42, fontWeight: '900', color: DS.onSurface, letterSpacing: -1 },
+  jumbotronScore: { fontSize: typeScale.display.fontSize, fontWeight: '900', color: DS.onSurface, letterSpacing: -1 },
   jumbotronOvers: { fontSize: type.body.fontSize, fontWeight: '700', color: DS.onVariant },
   jumbotronTargetLabel: {
     fontSize: type.micro.fontSize, fontWeight: '800', color: DS.secondary,
@@ -780,7 +780,7 @@ const makeS = (DS) => StyleSheet.create({
   /* ── Player Cards ─────────────────────────────────── */
   playerRow: { flexDirection: 'row', gap: 10, paddingHorizontal: 14, marginBottom: 10 },
   playerCard: {
-    flex: 1, backgroundColor: DS.cHigh, borderRadius: 14, padding: 14,
+    flex: 1, backgroundColor: DS.cHigh, borderRadius: radiusScale.lg, padding: 14,
   },
   playerCardLabel: {
     fontSize: type.micro.fontSize, fontWeight: '800', letterSpacing: 2.5, textTransform: 'uppercase', marginBottom: 6,
@@ -792,12 +792,12 @@ const makeS = (DS) => StyleSheet.create({
   extrasBar: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
     marginHorizontal: 14, marginBottom: 12,
-    backgroundColor: DS.cLow, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 10,
+    backgroundColor: DS.cLow, borderRadius: radiusScale.lg, paddingHorizontal: 14, paddingVertical: 10,
   },
   extrasBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
     paddingHorizontal: 12, paddingVertical: 7,
-    backgroundColor: DS.cHigh, borderRadius: 12,
+    backgroundColor: DS.cHigh, borderRadius: radiusScale.md,
   },
   extrasBtnText: {
     fontSize: type.micro.fontSize, fontWeight: '800', color: DS.onVariant, letterSpacing: 1.5,
@@ -810,10 +810,10 @@ const makeS = (DS) => StyleSheet.create({
   },
   gridBtn: {
     width: (W - 28 - 20) / 3, aspectRatio: 1,
-    backgroundColor: DS.cHigh, borderRadius: 18,
+    backgroundColor: DS.cHigh, borderRadius: radiusScale.xl,
     alignItems: 'center', justifyContent: 'center', gap: 4,
   },
-  gridBtnNum: { fontSize: 36, fontWeight: '900', color: DS.onSurface },
+  gridBtnNum: { fontSize: typeScale.largeTitle.fontSize, fontWeight: '900', color: DS.onSurface },
   gridBtnSub: {
     fontSize: type.micro.fontSize, fontWeight: '800', color: DS.onVariant,
     letterSpacing: 1.5, textTransform: 'uppercase',
@@ -822,7 +822,7 @@ const makeS = (DS) => StyleSheet.create({
   /* ── Over Log ─────────────────────────────────────── */
   overLog: {
     marginHorizontal: 14, marginBottom: 14,
-    backgroundColor: DS.cLow, borderRadius: 18, padding: 16,
+    backgroundColor: DS.cLow, borderRadius: radiusScale.xl, padding: 16,
   },
   overLogHeader: {
     flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12,
@@ -833,7 +833,7 @@ const makeS = (DS) => StyleSheet.create({
   },
   overBalls: { flexDirection: 'row', gap: 4 },
   overBallSlot: {
-    width: 30, height: 30, borderRadius: 8,
+    width: 30, height: 30, borderRadius: radiusScale.sm,
     backgroundColor: DS.cHighest, borderWidth: 1, borderColor: 'transparent',
     alignItems: 'center', justifyContent: 'center',
   },
@@ -841,7 +841,7 @@ const makeS = (DS) => StyleSheet.create({
 
   /* ── Momentum Meter ───────────────────────────────── */
   momentumTrack: {
-    height: 5, width: '100%', borderRadius: 3, overflow: 'hidden',
+    height: 5, width: '100%', borderRadius: radiusScale.full, overflow: 'hidden',
     flexDirection: 'row', backgroundColor: DS.cHighest,
   },
   momentumFill: { height: '100%' },
@@ -857,7 +857,7 @@ const makeS = (DS) => StyleSheet.create({
   /* ── Score Section ────────────────────────────────── */
   genWinnerBanner: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 12, marginHorizontal: 14, marginTop: 4, borderRadius: 14,
+    paddingVertical: 12, marginHorizontal: 14, marginTop: 4, borderRadius: radiusScale.lg,
   },
   genWinnerTxt: { color: DS.bg, fontSize: type.subhead.fontSize, fontWeight: '900', letterSpacing: 0.3 },
 
@@ -865,17 +865,17 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: 20, paddingVertical: 20,
     marginHorizontal: 14, marginTop: 4, marginBottom: 12,
-    backgroundColor: DS.cHigh, borderRadius: 20,
+    backgroundColor: DS.cHigh, borderRadius: radiusScale.xl,
     borderBottomWidth: 3, borderBottomColor: DS.cHigh,
   },
   genScoreTeam: { flex: 1, alignItems: 'center', gap: 6 },
   genAvatar: {
-    width: 48, height: 48, borderRadius: 24,
+    width: 48, height: 48, borderRadius: radiusScale.full,
     alignItems: 'center', justifyContent: 'center',
   },
   genAvatarText: { fontSize: type.title3.fontSize, fontWeight: '900' },
   genTeamName: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.onVariant, textAlign: 'center' },
-  genScoreVal: { fontSize: 30, fontWeight: '900', color: DS.onSurface },
+  genScoreVal: { fontSize: typeScale.title1.fontSize, fontWeight: '900', color: DS.onSurface },
   genSep: { alignItems: 'center', paddingHorizontal: 10 },
   genVs: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.dim },
   genPeriodText: { fontSize: type.micro.fontSize, color: DS.muted, fontWeight: '600', marginTop: 4 },
@@ -892,41 +892,41 @@ const makeS = (DS) => StyleSheet.create({
   // player picker
   genPlayerStrip: { gap: 8, paddingBottom: 10 },
   genPlayerChip: {
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: radiusScale.full,
     backgroundColor: DS.cHigh, borderWidth: 1, borderColor: DS.cHigh, maxWidth: 140,
   },
   genPlayerChipTxt: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.onSurface },
   genPlayerAdd: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
+    paddingHorizontal: 12, paddingVertical: 7, borderRadius: radiusScale.full,
     borderWidth: 1, borderColor: DS.tertiary, borderStyle: 'dashed',
   },
   genPlayerAddTxt: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.tertiary },
 
   // add-player modal
   genModalBackdrop: { flex: 1, backgroundColor: DS.overlay, alignItems: 'center', justifyContent: 'center', padding: 28 },
-  genModalCard: { width: '100%', backgroundColor: DS.cHigh, borderRadius: 18, padding: 18 },
+  genModalCard: { width: '100%', backgroundColor: DS.cHigh, borderRadius: radiusScale.xl, padding: 18 },
   genModalTitle: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.onSurface, marginBottom: 12 },
-  genModalInput: { backgroundColor: DS.cLow, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: DS.onSurface, fontSize: type.subhead.fontSize },
+  genModalInput: { backgroundColor: DS.cLow, borderRadius: radiusScale.md, paddingHorizontal: 14, paddingVertical: 12, color: DS.onSurface, fontSize: type.subhead.fontSize },
   genModalBtns: { flexDirection: 'row', justifyContent: 'flex-end', gap: 10, marginTop: 14 },
   genModalCancel: { paddingHorizontal: 16, paddingVertical: 10 },
   genModalCancelTxt: { color: DS.muted, fontSize: type.callout.fontSize, fontWeight: '700' },
-  genModalAdd: { backgroundColor: DS.tertiary, borderRadius: 12, paddingHorizontal: 18, paddingVertical: 10 },
+  genModalAdd: { backgroundColor: DS.tertiary, borderRadius: radiusScale.md, paddingHorizontal: 18, paddingVertical: 10 },
   genModalAddTxt: { color: DS.bg, fontSize: type.callout.fontSize, fontWeight: '900' },
 
   genActionGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   genActionBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 8,
-    backgroundColor: DS.cHigh, borderRadius: 14,
+    backgroundColor: DS.cHigh, borderRadius: radiusScale.lg,
     paddingHorizontal: 14, paddingVertical: 12,
   },
   genActionIcon: {
-    width: 36, height: 36, borderRadius: 10,
+    width: 36, height: 36, borderRadius: radiusScale.md,
     alignItems: 'center', justifyContent: 'center',
   },
   genActionLabel: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.onSurface },
   genActionBadge: {
-    borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2, marginLeft: 'auto',
+    borderRadius: radiusScale.full, paddingHorizontal: 7, paddingVertical: 2, marginLeft: 'auto',
   },
   genActionBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.white },
 
@@ -937,7 +937,7 @@ const makeS = (DS) => StyleSheet.create({
   /* ── Totals Card ──────────────────────────────────── */
   genTotalsCard: {
     marginHorizontal: 14, backgroundColor: DS.cHigh,
-    borderRadius: 18, padding: 16, marginBottom: 14,
+    borderRadius: radiusScale.xl, padding: 16, marginBottom: 14,
   },
   genTotalsRow: {
     flexDirection: 'row', alignItems: 'center', paddingVertical: 10,

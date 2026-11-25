@@ -24,7 +24,7 @@ import FocusedImage from '../components/FocusedImage';
 import { fmtDate, fmtMoney } from '../utils/format';
 import EmptyState from '../components/EmptyState';
 import { Button, SearchBar, Skeleton, StatusPill } from '../components/ui';
-import { radius, space, type } from '../theme/tokens';
+import { radius, space, type, radius as radiusScale } from '../theme/tokens';
 const FILTERS = ['All', 'Open', 'Upcoming', 'Ongoing', 'Completed'];
 // Matches and Teams label their filters with an icon too — same control, same
 // anatomy, so the three screens read as one app.
@@ -110,7 +110,7 @@ const DynamicFAB = ({ tabClear, onPress, DS }) => {
         style={{
           width: 56,
           height: 56,
-          borderRadius: 28,
+          borderRadius: radiusScale.full,
           backgroundColor: DS.lime,
           alignItems: 'center',
           justifyContent: 'center',
@@ -147,7 +147,7 @@ const LiveRing = ({ DS }) => {
   return (
     <Reanimated.View style={[{
       position: 'absolute', top: -3, left: -3, right: -3, bottom: -3,
-      borderRadius: 9,
+      borderRadius: radiusScale.sm,
       borderWidth: 1.5,
       borderColor: DS.lime,
     }, animatedStyle]} />
@@ -243,7 +243,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
         <View style={styles.cardBodyLeft}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             {(item.logo || item.logoUrl) ? (
-              <Image source={{ uri: item.logo || item.logoUrl }} style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: DS.surfaceHighest }} />
+              <Image source={{ uri: item.logo || item.logoUrl }} style={{ width: 44, height: 44, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest }} />
             ) : null}
             <Text style={[styles.cardName, { flex: 1 }]} numberOfLines={2}>{item.name}</Text>
           </View>
@@ -272,7 +272,7 @@ function TournamentCard({ item, onJoin, onPress, onOpen }) {
                 <Text style={styles.cardStatText}>{teamsLine}</Text>
               </View>
               {!!item.maxTeams && (
-                <View style={{ marginTop: 6, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: 2, overflow: 'hidden', width: '100%' }}>
+                <View style={{ marginTop: 6, height: 4, backgroundColor: DS.surfaceHighest, borderRadius: radiusScale.full, overflow: 'hidden', width: '100%' }}>
                   <View style={{ width: `${Math.min(100, Math.max(0, progress * 100))}%`, height: '100%', backgroundColor: progress > 0.8 ? DS.danger : DS.lime }} />
                 </View>
               )}
@@ -560,7 +560,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
             />
           ) : (
             <View style={[styles.empty, { marginTop: 40 }]}>
-              <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
+              <View style={{ width: 100, height: 100, borderRadius: radiusScale.full, backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
                 <Icon name="trophy-variant-outline" size={56} color={DS.textMuted} />
               </View>
               <Text style={[styles.emptyTitle, { fontSize: type.title3.fontSize, color: DS.textPrimary, fontWeight: '800' }]}>
@@ -634,7 +634,7 @@ const makeStyles = (DS) => StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
+    borderRadius: radiusScale.xl,
     borderWidth: 1,
     borderColor: DS.border,
     gap: 6,
@@ -648,7 +648,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   ctaCard: {
     backgroundColor: DS.surface,
-    borderRadius: 16,
+    borderRadius: radiusScale.lg,
     marginBottom: 24,
     marginHorizontal: 20,
     overflow: 'hidden',
@@ -681,7 +681,7 @@ const makeStyles = (DS) => StyleSheet.create({
     alignSelf: 'flex-start',
     backgroundColor: DS.lime,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: radiusScale.sm,
     gap: 6,
     elevation: 4,
     shadowColor: DS.lime, shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }
@@ -696,7 +696,7 @@ const makeStyles = (DS) => StyleSheet.create({
   fab: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: radiusScale.full,
     backgroundColor: DS.lime,
     // alignItems was missing. justifyContent alone centres the icon vertically
     // and leaves it stretched to the left of a 56pt circle — the dead
@@ -714,7 +714,7 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   createBtn: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    backgroundColor: DS.lime, borderRadius: 10,
+    backgroundColor: DS.lime, borderRadius: radiusScale.md,
   },
   createBtnText: { fontSize: type.caption.fontSize, fontWeight: '900', color: DS.white, letterSpacing: 0.5 },
 
@@ -723,7 +723,7 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', gap: 12, paddingHorizontal: 20, marginBottom: 16,
   },
   statPill: {
-    flex: 1, backgroundColor: DS.surfaceLow, borderRadius: 12,
+    flex: 1, backgroundColor: DS.surfaceLow, borderRadius: radiusScale.md,
     paddingVertical: 14, alignItems: 'center',
   },
   statValue: { fontSize: type.title2.fontSize, fontWeight: '900', color: DS.lime },
@@ -740,7 +740,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   /* Card */
   card: {
-    backgroundColor: DS.surface, borderRadius: 16, overflow: 'hidden',
+    backgroundColor: DS.surface, borderRadius: radiusScale.lg, overflow: 'hidden',
     borderWidth: 1, borderColor: DS.faint,
     shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
@@ -752,7 +752,7 @@ const makeStyles = (DS) => StyleSheet.create({
 
   cardName: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary, lineHeight: 22 },
   statusBadge: {
-    borderRadius: 6, paddingHorizontal: 10, paddingVertical: 4,
+    borderRadius: radiusScale.sm, paddingHorizontal: 10, paddingVertical: 4,
   },
   pillBacking: { backgroundColor: DS.surface, borderRadius: radius.full, padding: 2 },
   statusBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 1 },
@@ -777,11 +777,11 @@ const makeStyles = (DS) => StyleSheet.create({
 
   /* Progress bar */
   progressTrack: {
-    height: 3, backgroundColor: DS.surfaceHighest, marginHorizontal: 16, borderRadius: 2,
+    height: 3, backgroundColor: DS.surfaceHighest, marginHorizontal: 16, borderRadius: radiusScale.full,
     marginBottom: 12,
   },
   progressFill: {
-    height: 3, backgroundColor: DS.lime, borderRadius: 2,
+    height: 3, backgroundColor: DS.lime, borderRadius: radiusScale.full,
   },
 
   /* Card footer */
@@ -791,18 +791,18 @@ const makeStyles = (DS) => StyleSheet.create({
   },
   slotsLeft: { fontSize: type.caption.fontSize, color: DS.textMuted, fontWeight: '600', flex: 1 },
   joinBtn: {
-    backgroundColor: DS.textPrimary, borderRadius: 10,
+    backgroundColor: DS.textPrimary, borderRadius: radiusScale.md,
     paddingHorizontal: 16, paddingVertical: 8,
   },
   joinBtnText: { fontSize: type.footnote.fontSize, fontWeight: '900', color: DS.bg },
   chipBtn: {
-    backgroundColor: 'transparent', borderRadius: 8, alignItems: 'center',
+    backgroundColor: 'transparent', borderRadius: radiusScale.sm, alignItems: 'center',
     borderWidth: 1.5, borderColor: DS.faint,
     paddingHorizontal: 14, paddingVertical: 7,
   },
   chipBtnText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.5 },
   chipBtnBlack: {
-    backgroundColor: DS.textPrimary, borderRadius: 8, alignItems: 'center',
+    backgroundColor: DS.textPrimary, borderRadius: radiusScale.sm, alignItems: 'center',
     paddingHorizontal: 14, paddingVertical: 7,
   },
   chipBtnTextBlack: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.bg, letterSpacing: 0.5 },
