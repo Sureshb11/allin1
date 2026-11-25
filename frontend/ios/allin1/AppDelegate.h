@@ -3,4 +3,6 @@
 
 @interface AppDelegate : RCTAppDelegate
 
+- (void)startReactNativeInScene:(UIWindowScene *)scene launchOptions:(NSDictionary *)launchOptions;
+
 @end
