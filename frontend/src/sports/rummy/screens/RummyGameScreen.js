@@ -6,23 +6,31 @@ import { useState, useCallback, useMemo } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
   View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar,
-  Modal, TextInput, ActivityIndicator, Alert, Share, KeyboardAvoidingView, Platform,
+  Modal, TextInput, Share, KeyboardAvoidingView, Platform,
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button, TextField } from '../../../components/ui';
+import { radius, space, type } from '../../../theme/tokens';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
 
 import { showToast } from '../../../components/Toast';
 import ScreenHeader, { HeaderAction } from '../../../components/ScreenHeader';
-import EmptyState from '../../../components/EmptyState';
+import EmptyState, { LoadingState } from '../../../components/EmptyState';
 export default function RummyGameScreen({ navigation, route }) {
   const C = useTheme().colors;
   // Rummy/Arena screens use the brighter lime accent (per the design system).
   const A = useMemo(() => ({ ...C, lime: C.limeBright }), [C]);
   const s = useMemo(() => makeStyles(A), [A]);
+  const insets = useSafeAreaInsets();
   const { gameId } = route.params || {};
   const [game, setGame] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [, setFailed] = useState(false);   // only !game matters for the failed state
+  const [adding, setAdding] = useState(false);     // the Add player sheet
+  const [newName, setNewName] = useState('');
+  const [addBusy, setAddBusy] = useState(false);
   const [menu, setMenu] = useState(false);
   const [enter, setEnter] = useState(false);
   const [vals, setVals] = useState({});           // { playerId: "score" }
@@ -30,6 +38,7 @@ export default function RummyGameScreen({ navigation, route }) {
 
   const refresh = useCallback(() => {
     legendsApi.getRummyGame(gameId).then((res) => {
+      setFailed(!res.success);
       if (res.success) setGame(res.data);
       setLoading(false);
     });
@@ -37,8 +46,17 @@ export default function RummyGameScreen({ navigation, route }) {
 
   useFocusEffect(useCallback(() => { refresh(); }, [refresh]));
 
-  if (loading || !game) {
-    return <View style={[s.root, { justifyContent: 'center' }]}><ActivityIndicator color={A.lime} /></View>;
+  // A failed load spun for ever, with no header to leave by.
+  if (!game) {
+    return (
+      <View style={s.root}>
+        <ScreenHeader title="Rummy" />
+        {loading
+          ? <LoadingState label="Loading the score board…" />
+          : <EmptyState icon="cloud-off-outline" title="Couldn't load this game" subtitle="Check your connection and try again."
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => { setLoading(true); refresh(); } }} />}
+      </View>
+    );
   }
 
   const activePlayers = game.players.filter((p) => !p.eliminated);
@@ -58,11 +76,20 @@ export default function RummyGameScreen({ navigation, route }) {
     else showToast(res.error || 'Could not save the round.', 'error');
   };
 
-  const addPlayer = () => {
-    setMenu(false);
-    Alert.prompt?.('Add Player', 'New player name', async (name) => {
-      if (name?.trim()) { const res = await legendsApi.addRummyPlayer(gameId, name.trim()); if (res.success) setGame(res.data); }
-    }) ?? showToast('Use the New Game screen to add players on this device.', 'info', 3400, { title: 'Add Player' });
+  // Alert.prompt is iOS-only; on Android this told you to use New Game, which
+  // can't add anyone to a game in progress. A small sheet works on both, and
+  // a failure now says so.
+  const addPlayer = () => { setMenu(false); setNewName(''); setAdding(true); };
+  const submitPlayer = async () => {
+    const n = newName.trim();
+    if (!n) return;
+    setAddBusy(true);
+    const res = await legendsApi.addRummyPlayer(gameId, n);
+    setAddBusy(false);
+    if (!res.success) { showToast(res.error || 'Couldn’t add the player.', 'error'); return; }
+    setGame(res.data);
+    setAdding(false);
+    showToast(`${n} joined the game`, 'success');
   };
 
   const shareGame = async () => {
@@ -70,8 +97,6 @@ export default function RummyGameScreen({ navigation, route }) {
     const lines = game.players.map((p) => `${p.name}: ${p.total}${p.eliminated ? ' (OUT)' : ''}`).join('\n');
     try { await Share.share({ message: `🃏 ${game.name}\nPool ${game.totalScore} · ${game.roundsCompleted} rounds\n\n${lines}${game.winner ? `\n\n🏆 ${game.winner.name} wins!` : ''}` }); } catch {}
   };
-
-  const cols = game.players.length;
 
   return (
     <View style={s.root}>
@@ -92,10 +117,14 @@ export default function RummyGameScreen({ navigation, route }) {
         <Text style={s.rounds}>Rounds Completed: {game.roundsCompleted}</Text>
       </View>
 
-      {/* player totals header */}
+      {/* player totals header — outside the ScrollView, so it stays put while the
+          rounds scroll. It had no cell over the round-number column, so every
+          player's scores sat under the wrong part of the header. */}
       <View style={s.playerRow}>
+        <View style={s.roundNumHead}><Text style={s.roundNumHeadTxt}>RD</Text></View>
         {game.players.map((p) => (
-          <View key={p.id} style={[s.playerCol, p.eliminated && s.playerColOut]}>
+          <View key={p.id} style={[s.playerCol, p.eliminated && s.playerColOut]} accessible
+            accessibilityLabel={`${p.name}, ${p.total}${p.eliminated ? ', out' : `, ${game.totalScore - p.total} left`}${p.id === game.winner?.id ? ', winner' : ''}`}>
             <Text style={[s.playerName, p.eliminated && s.outName]} numberOfLines={1}>{p.name}</Text>
             <Text style={[s.playerTotal, p.eliminated ? { color: A.dangerTxt } : (p.id === game.winner?.id ? { color: A.lime } : null)]}>{p.total}</Text>
             <Text style={[s.playerLeft, p.eliminated && { color: A.dangerTxt }]}>{p.eliminated ? 'OUT' : `${game.totalScore - p.total} left`}</Text>
@@ -109,7 +138,8 @@ export default function RummyGameScreen({ navigation, route }) {
           <EmptyState icon="cards-outline" title="No rounds yet. Tap ENTER SCORE." />
         ) : (
           game.rounds.map((r) => (
-            <View key={r.id} style={s.roundRow}>
+            <View key={r.id} style={s.roundRow} accessible
+              accessibilityLabel={`Round ${r.roundNumber}: ${game.players.map((p) => `${p.name} ${r.scores[p.id] == null ? 'no score' : r.scores[p.id] === 0 ? 'won' : r.scores[p.id]}`).join(', ')}`}>
               <Text style={s.roundNum}>{String(r.roundNumber).padStart(2, '0')}</Text>
               {game.players.map((p) => {
                 const v = r.scores[p.id];
@@ -121,11 +151,15 @@ export default function RummyGameScreen({ navigation, route }) {
       </ScrollView>
 
       {/* footer */}
-      <View style={s.footer}>
+      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         {game.winner ? (
-          <View style={s.winBanner}><Text style={s.winTxt}>{game.winner.name} WINS 🏆</Text></View>
+          // An icon, not 🏆 — the bundled font has no glyph for it and drew "?".
+          <View style={s.winBanner} accessible accessibilityLabel={`${game.winner.name} wins`}>
+            <Icon name="trophy" size={20} color={A.lime} />
+            <Text style={s.winTxt}>{game.winner.name} WINS</Text>
+          </View>
         ) : (
-          <TouchableOpacity style={s.enterBtn} onPress={openEnter}><Text style={s.enterTxt}>ENTER SCORE</Text></TouchableOpacity>
+          <Button label="Enter score" size="lg" fullWidth onPress={openEnter} />
         )}
       </View>
 
@@ -133,8 +167,8 @@ export default function RummyGameScreen({ navigation, route }) {
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
         <TouchableOpacity style={s.menuBackdrop} activeOpacity={1} onPress={() => setMenu(false)}>
           <View style={s.menu}>
-            <TouchableOpacity style={s.menuItem} onPress={addPlayer}><Icon name="account-plus" size={18} color={A.ink} /><Text style={s.menuTxt}>Add Player</Text></TouchableOpacity>
-            <TouchableOpacity style={s.menuItem} onPress={shareGame}><Icon name="share-variant" size={18} color={A.ink} /><Text style={s.menuTxt}>Share</Text></TouchableOpacity>
+            <TouchableOpacity style={s.menuItem} onPress={addPlayer} accessibilityRole="button"><Icon name="account-plus" size={18} color={A.ink} /><Text style={s.menuTxt}>Add Player</Text></TouchableOpacity>
+            <TouchableOpacity style={s.menuItem} onPress={shareGame} accessibilityRole="button"><Icon name="share-variant" size={18} color={A.ink} /><Text style={s.menuTxt}>Share</Text></TouchableOpacity>
           </View>
         </TouchableOpacity>
       </Modal>
@@ -152,14 +186,16 @@ export default function RummyGameScreen({ navigation, route }) {
                   <View key={p.id} style={s.entRow}>
                     <Text style={s.entName} numberOfLines={1}>{p.name}</Text>
                     <View style={s.quickRow}>
-                      {[['W', 0], ['OD', game.openDrop], ['MD', game.middleDrop], ['F', game.fullCount]].map(([lbl, val]) => (
-                        <TouchableOpacity key={lbl} style={s.quick} onPress={() => setVals((v) => ({ ...v, [p.id]: String(val) }))}>
+                      {[['W', 0, 'Won'], ['OD', game.openDrop, 'Open drop'], ['MD', game.middleDrop, 'Middle drop'], ['F', game.fullCount, 'Full count']].map(([lbl, val, long]) => (
+                        <TouchableOpacity key={lbl} style={s.quick} onPress={() => setVals((v) => ({ ...v, [p.id]: String(val) }))}
+                          accessibilityRole="button" accessibilityLabel={`${p.name}: ${long}, ${val}`}>
                           <Text style={s.quickTxt}>{lbl}</Text>
                         </TouchableOpacity>
                       ))}
                     </View>
                     <TextInput
                       style={s.entInput}
+                      accessibilityLabel={`${p.name}'s score`}
                       value={vals[p.id]}
                       onChangeText={(t) => setVals((v) => ({ ...v, [p.id]: t.replace(/[^0-9]/g, '') }))}
                       keyboardType="number-pad" placeholder="0" placeholderTextColor={A.inkDim} maxLength={3}
@@ -167,9 +203,23 @@ export default function RummyGameScreen({ navigation, route }) {
                   </View>
                 ))}
               </ScrollView>
-              <TouchableOpacity style={[s.saveBtn, saving && { opacity: 0.6 }]} onPress={submitRound} disabled={saving}>
-                <Text style={s.saveTxt}>{saving ? 'SAVING…' : 'SAVE ROUND'}</Text>
-              </TouchableOpacity>
+              <Button label="Save round" size="lg" fullWidth loading={saving} onPress={submitRound} style={{ marginTop: space.md }} />
+            </View>
+          </KeyboardAvoidingView>
+        </View>
+      </Modal>
+
+      {/* add player */}
+      <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
+        <View style={s.sheetBackdrop}>
+          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setAdding(false)} accessibilityLabel="Close" />
+          <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+            <View style={[s.sheet, { gap: space.md }]}>
+              <View style={s.grab} />
+              <Text style={s.sheetTitle}>Add a player</Text>
+              <TextField label="Name" value={newName} onChangeText={setNewName} autoFocus autoCapitalize="words"
+                returnKeyType="done" onSubmitEditing={submitPlayer} placeholder="Their name" />
+              <Button label="Add to game" size="lg" fullWidth loading={addBusy} disabled={!newName.trim()} onPress={submitPlayer} />
             </View>
           </KeyboardAvoidingView>
         </View>
@@ -192,30 +242,31 @@ const makeStyles = (A) => StyleSheet.create({
 
   playerRow: { flexDirection: 'row', backgroundColor: A.cell, borderBottomWidth: 1, borderBottomColor: A.line },
   playerCol: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRightWidth: 1, borderRightColor: A.line },
-  playerColOut: { backgroundColor: 'rgba(255,90,90,0.06)' },
+  playerColOut: { backgroundColor: A.tintDanger },
+  // Same width as each round row's number column, so the columns line up.
+  roundNumHead: { width: 40, alignItems: 'center', justifyContent: 'center', borderRightWidth: 1, borderRightColor: A.line },
+  roundNumHeadTxt: { ...type.micro, color: A.inkDim },
   playerName: { color: A.ink, fontSize: 13, fontWeight: '800' },
   outName: { color: A.dangerTxt, textDecorationLine: 'line-through' },
   playerTotal: { color: A.ink, fontSize: 24, fontWeight: '900', marginTop: 2 },
-  playerLeft: { color: A.inkDim, fontSize: 9.5, fontWeight: '700', marginTop: 1 },
+  playerLeft: { ...type.micro, letterSpacing: 0, color: A.inkDim, marginTop: 1 },
 
   empty: { alignItems: 'center', paddingTop: 60, gap: 10 },
   emptyTxt: { color: A.inkDim, fontSize: 13 },
-  roundRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: 'rgba(255,255,255,0.03)' },
+  roundRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, borderBottomWidth: 1, borderBottomColor: A.line },
   roundNum: { width: 40, textAlign: 'center', color: A.inkDim, fontSize: 14, fontWeight: '800' },
   roundCell: { flex: 1, textAlign: 'center', color: A.ink, fontSize: 16, fontWeight: '700' },
 
-  footer: { padding: 16, paddingBottom: 28, borderTopWidth: 1, borderTopColor: A.line },
-  enterBtn: { backgroundColor: A.lime, borderRadius: 26, paddingVertical: 15, alignItems: 'center' },
-  enterTxt: { color: A.navy0, fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
-  winBanner: { backgroundColor: A.cellHi, borderRadius: 26, paddingVertical: 15, alignItems: 'center' },
+  footer: { padding: 16, borderTopWidth: 1, borderTopColor: A.line },
+  winBanner: { flexDirection: 'row', gap: space.sm, justifyContent: 'center', backgroundColor: A.cellHi, borderRadius: radius.full, paddingVertical: space.lg, alignItems: 'center' },
   winTxt: { color: A.lime, fontSize: 17, fontWeight: '900' },
 
-  menuBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)' },
+  menuBackdrop: { flex: 1, backgroundColor: A.overlay },
   menu: { position: 'absolute', top: 90, right: 12, backgroundColor: A.cell, borderRadius: 12, paddingVertical: 6, minWidth: 180, borderWidth: 1, borderColor: A.line },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 13 },
   menuTxt: { color: A.ink, fontSize: 15, fontWeight: '600' },
 
-  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.55)' },
+  sheetBackdrop: { flex: 1, backgroundColor: A.overlay },
   sheet: { backgroundColor: A.navy2, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 16, paddingBottom: 26 },
   grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: A.cellHi, alignSelf: 'center', marginBottom: 12 },
   sheetTitle: { color: A.ink, fontSize: 16, fontWeight: '800', marginBottom: 12 },

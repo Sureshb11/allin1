@@ -3,6 +3,8 @@
 import { useState, useEffect, useMemo } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, TextInput, KeyboardAvoidingView, Platform } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Button } from '../../../components/ui';
 import legendsApi from '../../../services/LegendsApi';
 import { useTheme } from '../../../theme/ThemeContext';
 
@@ -16,6 +18,7 @@ const NumField = ({ label, value, onChange, s }) => (
     <Text style={s.numLabel}>{label}</Text>
     <TextInput
       style={s.numInput}
+      accessibilityLabel={label}
       value={value}
       onChangeText={(t) => onChange(t.replace(/[^0-9]/g, ''))}
       keyboardType="number-pad"
@@ -35,9 +38,7 @@ export default function RummyNewGameScreen({ navigation }) {
   // Rummy/Arena screens use the brighter lime accent (per the design system).
   const A = useMemo(() => ({ ...C, lime: C.limeBright }), [C]);
   const s = useMemo(() => makeStyles(A), [A]);
-
-
-
+  const insets = useSafeAreaInsets();
   const [autoName, setAutoName] = useState(true);
   const [name, setName] = useState('');
   const [totalScore, setTotalScore] = useState('250');
@@ -110,13 +111,15 @@ export default function RummyNewGameScreen({ navigation }) {
           <Text style={s.cardTitle}>Game Name</Text>
           <TextInput
             style={[s.textInput, autoName && { opacity: 0.4 }]}
+            accessibilityLabel="Game name"
             placeholder="Game Name"
             placeholderTextColor={A.inkDim}
             value={autoName ? '' : name}
             onChangeText={setName}
             editable={!autoName}
           />
-          <TouchableOpacity style={s.checkRow} onPress={() => setAutoName((v) => !v)}>
+          <TouchableOpacity style={s.checkRow} onPress={() => setAutoName((v) => !v)}
+            accessibilityRole="checkbox" accessibilityState={{ checked: autoName }} accessibilityLabel="Use auto generated name">
             <Check s={s} A={A} on={autoName} />
             <Text style={s.checkLabel}>Use auto generated name</Text>
           </TouchableOpacity>
@@ -133,7 +136,9 @@ export default function RummyNewGameScreen({ navigation }) {
             <NumField s={s} label="Middle drop" value={middleDrop} onChange={setMiddleDrop} />
             <NumField s={s} label="Full count" value={fullCount} onChange={setFullCount} />
           </View>
-          <TouchableOpacity style={s.checkRow} onPress={() => setAdjustReentry((v) => !v)}>
+          <TouchableOpacity style={s.checkRow} onPress={() => setAdjustReentry((v) => !v)}
+            accessibilityRole="checkbox" accessibilityState={{ checked: adjustReentry }}
+            accessibilityLabel="Adjust re-entry score to highest player score plus 1">
             <Check s={s} A={A} on={adjustReentry} />
             <Text style={s.checkLabel}>Adjust re-entry score to highest player score +1</Text>
           </TouchableOpacity>
@@ -147,6 +152,7 @@ export default function RummyNewGameScreen({ navigation }) {
             <TextInput
               style={[s.textInput, { flex: 1, marginBottom: 0 }]}
               placeholder="Add a new player"
+              accessibilityLabel="New player name"
               placeholderTextColor={A.inkDim}
               value={newPlayer}
               onChangeText={setNewPlayer}
@@ -154,7 +160,7 @@ export default function RummyNewGameScreen({ navigation }) {
               returnKeyType="done"
               blurOnSubmit={false}
             />
-            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} style={s.addBtn} onPress={addPlayer}>
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add player" hitSlop={8} style={s.addBtn} onPress={addPlayer}>
               <Icon name="plus" size={22} color={A.navy0} />
             </TouchableOpacity>
           </View>
@@ -165,7 +171,8 @@ export default function RummyNewGameScreen({ navigation }) {
               {roster.map((p) => {
                 const on = selected.includes(p.name);
                 return (
-                  <TouchableOpacity key={p.id} style={[s.chip, on && s.chipOn]} onPress={() => toggle(p.name)}>
+                  <TouchableOpacity key={p.id} style={[s.chip, on && s.chipOn]} onPress={() => toggle(p.name)}
+                    accessibilityRole="checkbox" accessibilityState={{ checked: on }} accessibilityLabel={p.name}>
                     <Icon name={on ? 'check' : 'plus'} size={14} color={on ? A.navy0 : A.inkDim} />
                     <Text numberOfLines={1} style={[s.chipTxt, on && s.chipTxtOn]}>{p.name}</Text>
                   </TouchableOpacity>
@@ -179,10 +186,10 @@ export default function RummyNewGameScreen({ navigation }) {
         </View>
       </ScrollView>
 
-      <View style={s.footer}>
-        <TouchableOpacity style={[s.startBtn, (selected.length < 2 || starting) && { opacity: 0.5 }]} onPress={start} disabled={selected.length < 2 || starting}>
-          <Text style={s.startTxt}>{starting ? 'STARTING…' : 'START GAME'}</Text>
-        </TouchableOpacity>
+      {/* Clears the home indicator by the real inset (it was a fixed 28). */}
+      <View style={[s.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <Button label="Start game" size="lg" fullWidth onPress={start} loading={starting} disabled={selected.length < 2}
+          accessibilityHint={selected.length < 2 ? 'Select at least 2 players first' : undefined} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -215,7 +222,5 @@ const makeStyles = (A) => StyleSheet.create({
   chipTxtOn: { color: A.navy0 },
   hint: { color: A.inkDim, fontSize: 13 },
 
-  footer: { padding: 16, paddingBottom: 28, backgroundColor: A.navy1, borderTopWidth: 1, borderTopColor: A.line },
-  startBtn: { backgroundColor: A.lime, borderRadius: 26, paddingVertical: 16, alignItems: 'center' },
-  startTxt: { color: A.navy0, fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
+  footer: { padding: 16, backgroundColor: A.navy1, borderTopWidth: 1, borderTopColor: A.line },
 });

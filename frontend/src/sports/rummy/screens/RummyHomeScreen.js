@@ -4,9 +4,13 @@
 import { useState, useCallback, useMemo } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 import {
-  View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator, TextInput,
+  View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, TextInput,
   KeyboardAvoidingView, Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { showToast } from '../../../components/Toast';
+import { Skeleton } from '../../../components/ui';
+import { radius, space, type } from '../../../theme/tokens';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import SportIcon from '../../../components/SportIcon';
 import SportSwitcher from '../../../components/SportSwitcher';
@@ -19,8 +23,10 @@ export default function RummyHomeScreen({ navigation }) {
   // Rummy/Arena screens use the brighter lime accent (per the design system).
   const A = useMemo(() => ({ ...C, lime: C.limeBright }), [C]);
   const s = useMemo(() => makeStyles(A), [A]);
+  const insets = useSafeAreaInsets();
   const [games, setGames] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [roster, setRoster] = useState([]);
   const [newPlayer, setNewPlayer] = useState('');
   const [adding, setAdding] = useState(false);
@@ -29,14 +35,16 @@ export default function RummyHomeScreen({ navigation }) {
     legendsApi.getRummyRosterPlayers().then((res) => setRoster(res?.data || []));
   }, []);
 
-  useFocusEffect(useCallback(() => {
+  // A failed load read as "No games yet". Games already on screen stay.
+  const loadGames = useCallback(() => {
     setLoading(true);
     legendsApi.getRummyGames().then((res) => {
-      setGames(res?.data || []);
+      setFailed(!res?.success);
+      if (res?.success) setGames(res.data || []);
       setLoading(false);
     });
-    loadRoster();
-  }, [loadRoster]));
+  }, []);
+  useFocusEffect(useCallback(() => { loadGames(); loadRoster(); }, [loadGames, loadRoster]));
 
   const addPlayer = async () => {
     const name = newPlayer.trim();
@@ -51,15 +59,26 @@ export default function RummyHomeScreen({ navigation }) {
     }
   };
 
-  const removePlayer = async (id) => {
-    setRoster((cur) => cur.filter((p) => p.id !== id));
+  // A tap on a chip removed the player at once, with no label and no way back.
+  // Now it says what it does, and offers Undo (re-adding them) for 5s.
+  const removePlayer = async (p) => {
+    setRoster((cur) => cur.filter((x) => x.id !== p.id));
     // Synthetic `game:<name>` ids come from past-game history (no roster row to delete).
-    if (typeof id === 'string' && id.startsWith('game:')) return;
-    await legendsApi.deleteRummyRosterPlayer(id);
+    const synthetic = typeof p.id === 'string' && p.id.startsWith('game:');
+    if (!synthetic) await legendsApi.deleteRummyRosterPlayer(p.id);
+    showToast(`Removed ${p.name}`, 'info', 5000, {
+      haptic: false,
+      action: { label: 'Undo', onPress: async () => {
+        if (synthetic) { setRoster((cur) => (cur.some((x) => x.id === p.id) ? cur : [...cur, p])); return; }
+        const res = await legendsApi.addRummyRosterPlayer(p.name);
+        if (res.success && res.data) setRoster((cur) => (cur.some((x) => x.id === res.data.id) ? cur : [...cur, res.data]));
+        else showToast(res.error || `Couldn’t add ${p.name} back`, 'error');
+      } },
+    });
   };
 
   return (
-    <View style={s.root}>
+    <View style={[s.root, { paddingTop: insets.top }]}>
       {/* Theme-aware: the surface is white on the light theme, so light-content
           would render the clock/battery white-on-white (invisible). */}
       <StatusBar barStyle={C.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={A.navy1} />
@@ -98,7 +117,7 @@ export default function RummyHomeScreen({ navigation }) {
             returnKeyType="done"
             blurOnSubmit={false}
           />
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add" hitSlop={8} style={[s.addBtn, (!newPlayer.trim() || adding) && { opacity: 0.5 }]} onPress={addPlayer} disabled={!newPlayer.trim() || adding}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add player" hitSlop={8} style={[s.addBtn, (!newPlayer.trim() || adding) && { opacity: 0.5 }]} onPress={addPlayer} disabled={!newPlayer.trim() || adding}>
             <Icon name="plus" size={22} color={A.navy0} />
           </TouchableOpacity>
         </View>
@@ -107,7 +126,8 @@ export default function RummyHomeScreen({ navigation }) {
         ) : (
           <View style={s.chips}>
             {roster.map((p) => (
-              <TouchableOpacity key={p.id} style={s.chip} activeOpacity={0.7} onPress={() => removePlayer(p.id)}>
+              <TouchableOpacity key={p.id} style={s.chip} activeOpacity={0.7} onPress={() => removePlayer(p)}
+                accessibilityRole="button" accessibilityLabel={`Remove ${p.name}`}>
                 <Text numberOfLines={1} style={s.chipTxt}>{p.name}</Text>
                 <Icon name="close" size={14} color={A.inkDim} />
               </TouchableOpacity>
@@ -116,14 +136,19 @@ export default function RummyHomeScreen({ navigation }) {
         )}
 
         <Text style={s.sectionTitle}>Your Games</Text>
-        {loading ? (
-          <ActivityIndicator style={{ marginTop: 24 }} color={A.lime} />
+        {loading && !games.length ? (
+          <Skeleton.List rows={3} card avatar={0} />
+        ) : failed && !games.length ? (
+          <EmptyState compact icon="cloud-off-outline" title="Couldn't load your games" subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: loadGames }} />
         ) : games.length === 0 ? (
           <EmptyState icon="cards-playing-outline" title="No games yet. Start one above." />
         ) : (
           games.map((g) => (
             <TouchableOpacity key={g.id} style={s.gameCard} activeOpacity={0.85}
-              onPress={() => navigation.navigate('RummyGame', { gameId: g.id })}>
+              onPress={() => navigation.navigate('RummyGame', { gameId: g.id })}
+              accessibilityRole="button"
+              accessibilityLabel={`${g.name}, ${g.players.length} players, ${g.roundsCompleted} rounds, pool ${g.totalScore}${g.winner ? `, won by ${g.winner.name}` : ', active'}`}>
               <View style={{ flex: 1 }}>
                 <Text style={s.gameName} numberOfLines={1}>{g.name}</Text>
                 <Text style={s.gameMeta}>
@@ -143,7 +168,7 @@ export default function RummyHomeScreen({ navigation }) {
 }
 
 const makeStyles = (A) => StyleSheet.create({
-  root: { flex: 1, backgroundColor: A.navy1, paddingTop: 44 },
+  root: { flex: 1, backgroundColor: A.navy1 },   // top inset applied in render (was a fixed 44)
   header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 10 },
   backBtn: { width: 38, height: 38, borderRadius: 12, backgroundColor: A.cell, alignItems: 'center', justifyContent: 'center', marginRight: 2 },
   title: { fontSize: 20, fontWeight: '900', color: A.ink, letterSpacing: 0.6 },
@@ -171,8 +196,8 @@ const makeStyles = (A) => StyleSheet.create({
   gameCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: A.cell, borderRadius: 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: A.line },
   gameName: { color: A.ink, fontSize: 15, fontWeight: '800' },
   gameMeta: { color: A.inkDim, fontSize: 12, marginTop: 2 },
-  livePill: { backgroundColor: 'rgba(196,248,42,0.15)', borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
-  liveTxt: { color: A.lime, fontSize: 10, fontWeight: '800', letterSpacing: 0.5 },
+  livePill: { backgroundColor: A.tintAccent, borderRadius: radius.sm, paddingHorizontal: space.sm, paddingVertical: space.xs },
+  liveTxt: { ...type.micro, color: A.lime },
   wonPill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: A.lime, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4 },
-  wonTxt: { color: A.navy0, fontSize: 10, fontWeight: '900' },
+  wonTxt: { ...type.micro, fontWeight: '900', color: A.navy0 },
 });

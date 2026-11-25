@@ -1354,6 +1354,33 @@ Video Analysis):
   - On the simulator, a cold start shows the dark launch screen, with no "allin1" and no "Powered by React
     Native", then the app, still signed in.
 - **Android's launch window was not rebuilt here.** The theme change is a one-line XML edit and passes `xmllint`.
+
+**25 Nov 2026 — Rummy** (`sports/rummy/screens/Rummy{Home,NewGame,Game}Screen.js`):
+- **The plan's "no keyboard handling" was out of date.** Home and New game already use `KeyboardAvoidingView` with
+  interactive dismiss, and the game's player header was already pinned outside the scroll view.
+- **Bug: the score grid was misaligned.** Every round row starts with a 40pt round-number column, and the player
+  header row had no cell over it, so each player's scores sat under the wrong part of the header. The header now
+  has an "RD" cell of the same width, and the columns line up.
+- **Bug: tapping a player chip on Home deleted them at once,** with no label and no way back. It's labelled "Remove
+  …", and a 5s Undo re-adds them.
+- **Bug: Add Player in a game was iOS-only** (`Alert.prompt`). On Android it said to use New Game, which can't add
+  to a game in progress. It's now a small sheet with a `TextField` on both platforms, and a failure is toasted.
+- **"WINS 🏆" drew "?"** because the bundled font has no trophy glyph. It's a trophy icon now.
+- **States:**
+  - a failed game load spun forever with no header. It now has `ScreenHeader` and Try again;
+  - Home's games list gets a skeleton and a failed state (it showed "No games yet").
+- **Screen readers:**
+  - each player column, round row and game card reads as one sentence;
+  - the W/OD/MD/F buttons read "Asha: Open drop, 25", and each score field is named;
+  - New game's options and player chips are checkboxes with checked states;
+  - the number fields are labelled.
+- **Layout and tokens:**
+  - Home's fixed 44pt top padding is now the safe-area inset;
+  - the footers clear the home indicator by the real inset (they were a fixed 28);
+  - the 9.5pt and 10pt labels are 11pt, and raw rgba colours are now `overlay`, `tintDanger` and `tintAccent`;
+  - Start game, Enter score and Save round are `Button`s.
+- **Not checked in the simulator:** Rummy opens only after choosing it in the Arena picker, which saves it as the
+  account's primary sport on production.
 ---
 
 ## 6. Screen by screen
