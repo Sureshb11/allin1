@@ -1,7 +1,7 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import React, { useState, useEffect, useLayoutEffect } from 'react';
 import {
   View, Text, StyleSheet, TouchableOpacity,
-  FlatList, Alert, RefreshControl } from
+  FlatList, Alert, RefreshControl, ScrollView } from
 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
@@ -24,8 +24,15 @@ import { payThroughLink, announceBookingPayment } from '../utils/payments';
 import { showToast } from '../components/Toast';
 import { HeaderAction } from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
-import { Skeleton } from '../components/ui';
-import { localISODate, fmtDate, fmtPrice, plural } from '../utils/format';
+import { Chip, Skeleton } from '../components/ui';
+import { space, type } from '../theme/tokens';
+import { localISODate, fmtDate, fmtPrice, fmtWeekday, plural } from '../utils/format';
+
+// The next seven days, as the strip shows them.
+const nextDays = () => Array.from({ length: 7 }, (_, i) => {
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i);
+  return { iso: localISODate(d), date: d, label: i === 0 ? 'Today' : i === 1 ? 'Tomorrow' : `${fmtWeekday(d)} ${d.getDate()}` };
+});
 const SLOT_ICONS = { Morning: 'weather-sunny', Afternoon: 'white-balance-sunny', Evening: 'weather-sunset' };
 
 function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
@@ -43,7 +50,7 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
             <Text style={styles.locationText} numberOfLines={1}>{item.location}</Text>
           </View>
         </View>
-        <View style={[styles.availPill, { backgroundColor: item.available ? DS.lime + '26' : 'rgba(239,68,68,0.15)' }]}>
+        <View style={[styles.availPill, { backgroundColor: item.available ? DS.tintAccentStrong : DS.tintDanger }]}>
           <View style={[styles.availDot, { backgroundColor: item.available ? DS.lime : DS.live }]} />
           <Text style={[styles.availText, { color: item.available ? DS.lime : DS.live }]}>
             {item.available ? 'Available' : 'Booked'}
@@ -55,7 +62,9 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
       {item.price > 0 && (
       <View style={styles.priceRow}>
         <Text style={styles.priceValue}>{fmtPrice(item.price)}</Text>
-        <Text style={styles.priceSub}> per session</Text>
+        {/* Per hour: the form stores pricePerHour, and the ground's own page
+            says "/ hr". This said "per session". */}
+        <Text style={styles.priceSub}> per hour</Text>
       </View>
       )}
 
@@ -77,7 +86,8 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
           <Text style={styles.slotsLabel}>Book a Slot</Text>
           <View style={styles.slotsRow}>
             {item.availability.map((slot, i) =>
-          <TouchableOpacity key={i} style={styles.slotBtn} onPress={() => onBook(item, slot)}>
+          <TouchableOpacity key={i} style={styles.slotBtn} onPress={() => onBook(item, slot)}
+            accessibilityRole="button" accessibilityLabel={`Book ${slot} at ${item.name}`}>
                 <Icon name={SLOT_ICONS[slot] || 'clock-outline'} size={14} color={DS.bg} />
                 <Text style={styles.slotText}>{slot}</Text>
               </TouchableOpacity>
@@ -92,21 +102,27 @@ function GroundCard({ item, onBook }) {const DS = useTheme().colors;const styles
 export default function GroundBookingScreen({ navigation }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [grounds, setGrounds] = useState([]);
   const [loading, setLoading] = useState(true);
-  const today = localISODate();   // local day — the UTC date is yesterday before 05:30 IST
+  const [loadError, setLoadError] = useState(false);
+  // Which day to book. It was always today, with no way to pick another; the
+  // API and the ground's own booking sheet both take any date.
+  const days = React.useMemo(nextDays, []);
+  const [day, setDay] = useState(days[0]);
+  const today = day.iso;   // local day — the UTC date is yesterday before 05:30 IST
 
   useLayoutEffect(() => {
     navigation.setOptions({
       headerShown: true,
       headerBackVisible: true,
       headerTitle: 'Ground Booking',
-      headerSubtitle: `${fmtDate(new Date(), { weekday: true })} · ${plural(grounds.length, 'ground')}`,
+      headerSubtitle: `${fmtDate(day.date, { weekday: true })} · ${plural(grounds.length, 'ground')}`,
       headerRight: () => <HeaderAction icon="calendar-clock" accessibilityLabel="My bookings" onPress={() => navigation.navigate('MyBookings')} />,
     });
-  }, [navigation, today, grounds.length]);
+  }, [navigation, day, grounds.length]);
 
   // One loader for first load and pull-to-refresh.
   const loadGrounds = () =>
     legendsApi.getAvailableGrounds().then((res) => {
+      setLoadError(!res.success);   // keep grounds already on screen
       if (res.success) {
         setGrounds((res.data || []).map((g) => ({
           id: g.id,
@@ -135,7 +151,7 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
   const bookGround = (ground, slot) => {
     Alert.alert(
       'Confirm Booking',
-      `Book ${ground.name}\n${slot} · ${fmtDate(new Date(), { weekday: true })}`,
+      `Book ${ground.name}\n${slot} · ${fmtDate(day.date, { weekday: true })}`,
       [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -169,9 +185,22 @@ export default function GroundBookingScreen({ navigation }) {const DS = useTheme
         contentContainerStyle={styles.list}
         renderItem={({ item }) => <GroundCard item={item} onBook={bookGround} />}
         showsVerticalScrollIndicator={false}
-        ListEmptyComponent={
-        <EmptyState icon="stadium" title="No grounds available" subtitle="Check back soon" />
-        } />
+        ListHeaderComponent={
+          // The day you're booking for. Booking always meant today.
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.days}
+            style={{ flexGrow: 0, marginBottom: space.md }}>
+            {days.map((d) => (
+              <Chip key={d.iso} label={d.label} selected={d.iso === day.iso} onPress={() => setDay(d)} />
+            ))}
+          </ScrollView>
+        }
+        ListEmptyComponent={loadError ? (
+          <EmptyState icon="cloud-off-outline" title="Couldn't load grounds" subtitle="Check your connection and try again."
+            action={{ label: 'Try again', onPress: () => { setLoading(true); loadGrounds(); } }} />
+        ) : (
+          <EmptyState icon="stadium" title="No grounds open for booking yet"
+            subtitle="Grounds appear here once their owner turns booking on." />
+        )} />
       
     </View>);
 
@@ -185,15 +214,16 @@ const makeStyles = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 10,
     backgroundColor: DS.surfaceLow, paddingTop: 52, paddingBottom: 16, paddingHorizontal: 16
   },
-  heroTitle: { fontSize: 20, fontWeight: '800', color: DS.textPrimary },
-  heroDate: { fontSize: 12, color: DS.textMuted, marginTop: 1 },
+  heroTitle: { fontSize: type.title3.fontSize, fontWeight: '800', color: DS.textPrimary },
+  heroDate: { fontSize: type.caption.fontSize, color: DS.textMuted, marginTop: 1 },
   groundCountPill: {
     backgroundColor: DS.surfaceHighest, borderRadius: 10,
     paddingHorizontal: 10, paddingVertical: 4
   },
-  groundCountText: { fontSize: 11, fontWeight: '700', color: DS.lime },
+  groundCountText: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.lime },
 
   list: { padding: 16, gap: 12 },
+  days: { gap: space.sm },
 
   card: { backgroundColor: DS.surfaceHigh, borderRadius: 16, padding: 16 },
   cardHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginBottom: 10 },
@@ -201,22 +231,22 @@ const makeStyles = (DS) => StyleSheet.create({
     width: 40, height: 40, borderRadius: 12,
     backgroundColor: DS.surfaceHighest, alignItems: 'center', justifyContent: 'center'
   },
-  groundName: { fontSize: 15, fontWeight: '800', color: DS.textPrimary },
+  groundName: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: 3, marginTop: 2 },
-  locationText: { fontSize: 12, color: DS.textMuted, flex: 1 },
+  locationText: { fontSize: type.caption.fontSize, color: DS.textMuted, flex: 1 },
   availPill: {
     flexDirection: 'row', alignItems: 'center', gap: 4,
     borderRadius: 20, paddingHorizontal: 8, paddingVertical: 3
   },
   availDot: { width: 5, height: 5, borderRadius: 3 },
-  availText: { fontSize: 10, fontWeight: '800' },
+  availText: { fontSize: type.micro.fontSize, fontWeight: '800' },
 
   priceRow: {
     flexDirection: 'row', alignItems: 'center', gap: 2,
     marginBottom: 10, paddingBottom: 10
   },
-  priceValue: { fontSize: 20, fontWeight: '900', color: DS.lime },
-  priceSub: { fontSize: 12, color: DS.textMuted, alignSelf: 'flex-end', marginBottom: 2 },
+  priceValue: { fontSize: type.title3.fontSize, fontWeight: '900', color: DS.lime },
+  priceSub: { fontSize: type.caption.fontSize, color: DS.textMuted, alignSelf: 'flex-end', marginBottom: 2 },
 
   facilitiesWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 10 },
   facilityChip: {
@@ -224,18 +254,18 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surfaceHighest, borderRadius: 20,
     paddingHorizontal: 8, paddingVertical: 3
   },
-  facilityText: { fontSize: 11, color: DS.lime, fontWeight: '600' },
+  facilityText: { fontSize: type.micro.fontSize, color: DS.lime, fontWeight: '600' },
 
   slotsBlock: { paddingTop: 10, backgroundColor: DS.surfaceHigh },
-  slotsLabel: { fontSize: 12, fontWeight: '700', color: DS.textVariant, marginBottom: 8 },
+  slotsLabel: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.textVariant, marginBottom: 8 },
   slotsRow: { flexDirection: 'row', gap: 8 },
   slotBtn: {
     flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5,
     backgroundColor: DS.lime, borderRadius: 12, paddingVertical: 10
   },
-  slotText: { fontSize: 12, fontWeight: '700', color: DS.bg },
+  slotText: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.bg },
 
   empty: { alignItems: 'center', paddingTop: 80, gap: 8 },
-  emptyTitle: { fontSize: 18, fontWeight: '700', color: DS.textVariant },
-  emptySub: { fontSize: 13, color: DS.textMuted }
+  emptyTitle: { fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textVariant },
+  emptySub: { fontSize: type.footnote.fontSize, color: DS.textMuted }
 });

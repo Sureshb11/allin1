@@ -912,6 +912,19 @@ tournament's Leaderboard tab):
 - **Tokens:** the category error was `#ff4444` and is now `DS.dangerTxt`. Every size is on type tokens, and nothing is
   under 11pt (the step labels were 9.5pt and still fit at 11pt).
 - **Checked in the simulator:** opened from Create, step 1 with the progress row, then closed with nothing entered.
+
+**25 Nov 2026 — Ground booking** (`screens/GroundBookingScreen.js`, Explore → Ground Booking):
+- **Bug: you could only ever book today.** The date was fixed to today's ISO date. A strip of seven day chips
+  (Today, Tomorrow, then weekday + date) now picks the day; slots, the header subtitle and the confirmation all follow
+  it.
+- **Price wording:** "per session" was wrong, since the price is per hour. It now reads "per hour", matching Grounds.
+- **A failed load is not an empty list:** `cloud-off-outline` + Try again. The empty copy is now "No grounds open for
+  booking yet", which is true when no owner has turned booking on.
+- **The confirmation alert stays.** Booking commits to a slot and may lead to a payment.
+- **Screen readers:** each slot reads "Book 18:00 at <ground>".
+- **Tokens:** the availability pill uses `DS.tintDanger` / `DS.tintAccentStrong`, and every size is on type tokens.
+- **Checked in the simulator:** the empty state and the day strip; picking Fri 27 changes the subtitle to that day.
+  There are no grounds in the database, so slots weren't seen.
 ---
 
 ## 6. Screen by screen
