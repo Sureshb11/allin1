@@ -1174,6 +1174,22 @@ Video Analysis):
 - **The "☀ Sunlight" chip drew "?"** because the bundled font has no sun glyph. It now reads "Sunlight".
 - **Checked in the simulator:** long-pressing the logo opens Ball Lab in the dev build. Both the dev and release
   bundles build.
+
+**25 Nov 2026 — Followers and following** (`screens/FollowListScreen.js`, Profile / Player / Team → counts):
+- **Bug: "Follows you" named the wrong person.** `followsBack` means the row and the *subject of the list* follow
+  each other, so on anyone else's list "Follows you" was false. It now reads "Mutual", which is true in both tabs
+  and on every list. It was also 9.5pt, and is now micro (11pt).
+- **The Follow button is reachable.** It sat inside the row's touchable, which a screen reader treats as one
+  element. The row and the button are now siblings.
+  - The button is a `Button` (primary "Follow" / secondary "Following") with a loading state.
+  - Screen readers hear "Follow Sandeep Kumar" or "Following …, double tap to unfollow".
+- **Primitives:**
+  - the segment is `Tabs variant="segmented"` with the count in the label;
+  - the hand-made initials avatar is now `Avatar`, rounded for teams;
+  - all text is `AppText`, with spacing on tokens;
+  - removed about 30 lines of dead header and empty-state styles.
+- **Checked in the simulator:** Profile → "5 Following" shows players and teams, each with the right avatar shape.
+  Followers shows one follower with Follow beside the row. Follow wasn't tapped.
 ---
 
 ## 6. Screen by screen

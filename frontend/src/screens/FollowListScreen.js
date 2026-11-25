@@ -12,10 +12,7 @@
 // this screen keeps them as two lists, sectioned; flattening them into one
 // stream would need a shape that fits neither.
 import { useState, useCallback, useEffect } from 'react';
-import {
-  View, Text, StyleSheet, FlatList, RefreshControl, TouchableOpacity,
-  Image, StatusBar, ActivityIndicator,
-} from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl, TouchableOpacity, StatusBar } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import legendsApi from '../services/LegendsApi';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
@@ -25,15 +22,18 @@ import { useCurrentUser } from '../utils/currentUser';
 
 import ScreenHeader from '../components/ScreenHeader';
 import EmptyState from '../components/EmptyState';
-import { Skeleton } from '../components/ui';
-const initialsOf = (name) =>
-  (name || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+import { AppText, Avatar, Button, Skeleton, Tabs } from '../components/ui';
+import { radius, space } from '../theme/tokens';
 
-function Avatar({ uri, name, styles, square }) {
-  if (uri) return <Image source={{ uri }} style={[styles.avatar, square && styles.avatarSquare]} />;
+// `followsBack` is about the SUBJECT of the list, not the viewer: the row and
+// the subject follow each other. It was labelled "Follows you", which was only
+// true on your own list — on anyone else's it named the wrong person.
+// "Mutual" is right in both tabs and on every list.
+function Mutual() {
+  const DS = useTheme().colors;
   return (
-    <View style={[styles.avatar, square && styles.avatarSquare, styles.avatarFallback]}>
-      <Text style={styles.avatarTxt}>{initialsOf(name)}</Text>
+    <View style={{ paddingHorizontal: space.xs + 2, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: DS.surfaceHighest }}>
+      <AppText variant="micro" tone="muted" upper>Mutual</AppText>
     </View>
   );
 }
@@ -125,39 +125,31 @@ export default function FollowListScreen({ route, navigation }) {
     // and an account with no player row behind it has nothing to follow yet.
     const isMe = !!meUser?.id && item.userId === meUser.id;
     return (
-      <TouchableOpacity
-        style={styles.row}
-        activeOpacity={item.playerId ? 0.8 : 1}
-        disabled={!item.playerId}
-        onPress={() => openPlayer(item.playerId, item.name)}>
-        <Avatar uri={item.avatarUrl} name={item.name} styles={styles} />
-        <View style={{ flex: 1 }}>
-          <View style={styles.nameRow}>
-            <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
-            {/* The label that makes a follower list worth reading: which of
-                these the subject follows back. */}
-            {item.followsBack && (
-              <View style={styles.mutual}><Text style={styles.mutualTxt}>Follows you</Text></View>
-            )}
+      <View style={styles.row}>
+        {/* The row opens the profile; the Follow button sits BESIDE it, not
+            inside it — a touchable inside a touchable is one element to a
+            screen reader, and the button inside it can't be reached. */}
+        <TouchableOpacity style={styles.rowMain} activeOpacity={item.playerId ? 0.8 : 1} disabled={!item.playerId}
+          onPress={() => openPlayer(item.playerId, item.name)}
+          accessibilityRole={item.playerId ? 'button' : undefined}
+          accessibilityLabel={`${item.name}${item.followsBack ? ', mutual' : ''}${item.playerId ? '' : ', no player profile yet'}`}>
+          <Avatar uri={item.avatarUrl} name={item.name} size={44} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <View style={styles.nameRow}>
+              <AppText variant="subhead" weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</AppText>
+              {item.followsBack && <Mutual />}
+            </View>
+            {!item.playerId && <AppText variant="caption" weight="400" tone="muted" numberOfLines={1}>No player profile yet</AppText>}
           </View>
-          {!item.playerId && <Text style={styles.rowSub} numberOfLines={1}>No player profile yet</Text>}
-        </View>
+        </TouchableOpacity>
         {!!item.playerId && !isMe && (
-          <TouchableOpacity
-            style={[styles.followBtn, item.following && styles.followBtnOn]}
-            onPress={() => toggleFollow(item)}
-            disabled={busyId === item.playerId}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityState={{ selected: item.following }}>
-            {busyId === item.playerId
-              ? <ActivityIndicator size="small" color={item.following ? DS.bg : DS.lime} />
-              : <Text style={[styles.followTxt, item.following && styles.followTxtOn]}>
-                  {item.following ? 'Following' : 'Follow'}
-                </Text>}
-          </TouchableOpacity>
+          <Button size="sm" variant={item.following ? 'secondary' : 'primary'}
+            label={item.following ? 'Following' : 'Follow'}
+            loading={busyId === item.playerId} onPress={() => toggleFollow(item)}
+            accessibilityLabel={item.following ? `Following ${item.name}. Double tap to unfollow` : `Follow ${item.name}`}
+            accessibilityState={{ selected: !!item.following, busy: busyId === item.playerId }} />
         )}
-      </TouchableOpacity>
+      </View>
     );
   };
 
@@ -165,16 +157,16 @@ export default function FollowListScreen({ route, navigation }) {
     <TouchableOpacity
       style={styles.row}
       activeOpacity={0.8}
-      onPress={() => (item.kind === 'team' ? openTeam(item.id) : openPlayer(item.id, item.name))}>
-      <Avatar uri={item.avatarUrl || item.logoUrl} name={item.name} styles={styles} square={item.kind === 'team'} />
-      <View style={{ flex: 1 }}>
+      onPress={() => (item.kind === 'team' ? openTeam(item.id) : openPlayer(item.id, item.name))}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.name}${item.sub ? `, ${item.sub}` : ''}${item.followsBack ? ', mutual' : ''}`}>
+      <Avatar uri={item.avatarUrl || item.logoUrl} name={item.name} size={44} shape={item.kind === 'team' ? 'rounded' : undefined} />
+      <View style={{ flex: 1, gap: 2 }}>
         <View style={styles.nameRow}>
-          <Text style={styles.rowName} numberOfLines={1}>{item.name}</Text>
-          {item.followsBack && (
-            <View style={styles.mutual}><Text style={styles.mutualTxt}>Follows you</Text></View>
-          )}
+          <AppText variant="subhead" weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>{item.name}</AppText>
+          {item.followsBack && <Mutual />}
         </View>
-        {!!item.sub && <Text style={styles.rowSub} numberOfLines={1}>{item.sub}</Text>}
+        {!!item.sub && <AppText variant="caption" weight="400" tone="muted" numberOfLines={1}>{item.sub}</AppText>}
       </View>
       <Icon name="chevron-right" size={20} color={DS.textMuted} />
     </TouchableOpacity>
@@ -204,36 +196,18 @@ export default function FollowListScreen({ route, navigation }) {
         title={subjectName || 'Player'}
         subtitle={isTeam ? 'Followers' : 'Followers and following'} />
 
-      {/* Local styles, not theme/controls' segment.
-          Pavilion's segment works because every button holds exactly ONE Text.
-          Used here — two buttons, each with a label and a count bubble — it
-          rendered as two flat bars on device: no labels, and the bubbles
-          stretched to the pill's width at four pixels tall. Rows on this same
-          screen draw their text correctly, so it is those styles in this
-          composition, not the screen. The count is folded into the label
-          instead, which removes the second child and the bubble with it. */}
+      {/* The count rides in the label. (theme/controls' segment drew two flat
+          bars here with a count bubble as a second child; the Tabs primitive
+          takes one label per item.) A team has followers only. */}
       <View style={styles.segRow}>
-        {(isTeam
-            ? [['followers', 'Followers', followers?.count]]
-            : [
-                ['followers', 'Followers', followers?.count],
-                ['following', 'Following', following?.count],
-              ]
-        ).map(([key, label, count]) => {
-            const on = tab === key;
-            return (
-              <TouchableOpacity key={key} style={[styles.segBtn, on && styles.segBtnOn]} onPress={() => setTab(key)}
-                activeOpacity={0.85} accessibilityRole="tab" accessibilityState={{ selected: on }}>
-                <Text style={[styles.segTxt, on && styles.segTxtOn]} numberOfLines={1}>
-                  {label}{count != null ? `  ${count}` : ''}
-                </Text>
-            </TouchableOpacity>
-          );
-        })}
+        <Tabs variant="segmented" value={tab} onChange={setTab}
+          items={(isTeam ? [['followers', 'Followers', followers?.count]]
+            : [['followers', 'Followers', followers?.count], ['following', 'Following', following?.count]])
+            .map(([key, label, count]) => ({ key, label: count != null ? `${label} · ${count}` : label }))} />
       </View>
 
       {loading ? (
-        <Skeleton.List rows={8} />
+        <Skeleton.List rows={8} avatar={44} />
       ) : (
         <FlatList
           data={isFollowers ? (followers?.followers || []) : followingRows}
@@ -245,7 +219,7 @@ export default function FollowListScreen({ route, navigation }) {
           // silently stops — the reader has no other way to tell the difference
           // between "that is everyone" and "that is the first 200".
           ListFooterComponent={(isFollowers ? (followers?.followers || []) : followingRows).length >= 200
-            ? <Text style={styles.truncated}>Showing the most recent 200.</Text>
+            ? <AppText variant="caption" tone="muted" align="center" style={{ paddingVertical: space.lg + 2 }}>Showing the most recent 200.</AppText>
             : null}
           ListEmptyComponent={loadError
             ? <EmptyState icon="cloud-off-outline" title="Couldn't load this list" subtitle="Check your connection and try again."
@@ -271,52 +245,12 @@ export default function FollowListScreen({ route, navigation }) {
 
 const makeStyles = (DS) => StyleSheet.create({
   root: { flex: 1, backgroundColor: DS.bg },
-  header: {
-    flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingTop: 52, paddingBottom: 14, paddingHorizontal: 16, backgroundColor: DS.surfaceLow,
-  },
-  back: { padding: 4 },
-  title: { fontSize: 19, fontWeight: '800', color: DS.textPrimary },
-  subtitle: { fontSize: 12, color: DS.textMuted, marginTop: 2 },
-
-  segRow: { flexDirection: 'row', gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 },
-  segBtn: {
-    flex: 1, height: 40, alignItems: 'center', justifyContent: 'center',
-    borderRadius: 999, backgroundColor: DS.surfaceHigh,
-  },
-  segBtnOn: { backgroundColor: DS.lime },
-  segTxt: { fontSize: 13.5, fontWeight: '700', color: DS.textVariant, letterSpacing: 0.2 },
-  segTxtOn: { color: DS.onLime, fontWeight: '800' },
-
-  listPad: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 32, flexGrow: 1 },
+  segRow: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, flexGrow: 0, flexShrink: 0 },
+  listPad: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space['3xl'], flexGrow: 1 },
   row: {
-    flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11,
+    flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm + 3,
     borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.surfaceHighest,
   },
-  avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: DS.surfaceHighest },
-  avatarSquare: { borderRadius: 10 },
-  avatarFallback: { alignItems: 'center', justifyContent: 'center' },
-  avatarTxt: { color: DS.lime, fontWeight: '800', fontSize: 15 },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  rowName: { fontSize: 15, fontWeight: '700', color: DS.textPrimary, flexShrink: 1 },
-  mutual: {
-    paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4,
-    backgroundColor: DS.surfaceHighest,
-  },
-  mutualTxt: { fontSize: 9.5, fontWeight: '800', color: DS.textMuted, letterSpacing: 0.3 },
-  truncated: { fontSize: 12, color: DS.textMuted, textAlign: 'center', paddingVertical: 18 },
-  rowSub: { fontSize: 12, color: DS.textMuted, marginTop: 2 },
-
-  followBtn: {
-    minWidth: 92, alignItems: 'center', justifyContent: 'center',
-    paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999,
-    borderWidth: 1, borderColor: DS.lime, backgroundColor: 'transparent',
-  },
-  followBtnOn: { backgroundColor: DS.lime },
-  followTxt: { fontSize: 12.5, fontWeight: '800', color: DS.lime },
-  followTxtOn: { color: DS.bg },
-
-  empty: { alignItems: 'center', justifyContent: 'center', paddingTop: 64, paddingHorizontal: 32, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: DS.textPrimary, marginTop: 6 },
-  emptySub: { fontSize: 13, color: DS.textMuted, textAlign: 'center', lineHeight: 19 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.md },
+  nameRow: { flexDirection: 'row', alignItems: 'center', gap: space.xs + 3 },
 });
