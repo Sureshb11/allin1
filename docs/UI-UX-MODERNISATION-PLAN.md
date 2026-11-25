@@ -1383,6 +1383,28 @@ Video Analysis):
   account's primary sport on production.
 ---
 
+**25 Nov 2026 — Scorecard** (`screens/ScorecardScreen.js`, signature screen, so its hero and celebrations stay):
+- **Bug: a failed load was a dead end.** It said "Scorecard not available" with no retry, whether the match was gone
+  or the network blinked. Now:
+  - "This match doesn't exist" only when the server says not found;
+  - otherwise "Couldn't load the scorecard" with Try again;
+  - a failed live poll keeps the card on screen.
+- **Summary tab:**
+  - "Awards not available" also covered a failed request. It's now "Couldn't load the awards" with Try again,
+    versus "No awards for this match" (they're worked out once a match completes);
+  - the bare spinner is now `Skeleton.List`.
+- **Empty tabs** ("Play hasn't started yet", "No notable moments yet") are `EmptyState` with a line on what will
+  appear there.
+- **Tokens:**
+  - the live badge's and the extra-ball chip's raw rgba are now `tintDanger`, and the WATCH button's `#E11D48` is
+    `DS.live`;
+  - WhatsApp's brand green on the share button is kept and marked;
+  - the off-scale sizes (11.5, 12.5, 13.5, 19) are on the type scale. Distinct sizes went from 13 to 9, and no
+    spinners remain.
+  - The celebration overlay's white-on-colour badge and the shadows are deliberate and stay.
+- **Not checked in the simulator:** see the expired-session bug below, which blocks every signed-in screen on the
+  test device.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

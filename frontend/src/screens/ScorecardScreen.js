@@ -41,7 +41,8 @@ import SegmentedControl from "../components/SegmentedControl";
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fmtDateTime } from '../utils/format';
-import { type } from '../theme/tokens';
+import { space, type } from '../theme/tokens';
+import EmptyState from '../components/EmptyState';
 // Latest COMPLETED over of the current (last) innings — used to pop an
 // auto-dismissing banner the moment a live watcher's poll picks up a newly
 // finished over.
@@ -89,7 +90,7 @@ const overEndBannerStyles = StyleSheet.create({
     width: '100%', borderRadius: 14, borderLeftWidth: 4, padding: 12, gap: 3,
     shadowColor: '#000', shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 10,
   },
-  title: { fontSize: 13.5, fontWeight: '900' },
+  title: { fontSize: type.callout.fontSize, fontWeight: '900' },
   sub: { fontSize: 12, fontWeight: '700' },
 });
 
@@ -1231,12 +1232,18 @@ function summaryStatLine(p) {
 function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme().colors;const styles = useThemedStyles(makeStyles);
   const [loading, setLoading] = useState(true);
   const [awards, setAwards] = useState(null);
+  const [awardsFailed, setAwardsFailed] = useState(false);
+  const [reload, setReload] = useState(0);
   const [intel, setIntel] = useState(null);
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
     legendsApi.getMatchAwards(matchId).then((res) => {
-      if (alive && res.success) setAwards(res.data?.awards || null);
+      if (!alive) return;
+      // "Awards not available" covered a failed request too; now it says so.
+      setAwardsFailed(!res.success);
+      if (res.success) setAwards(res.data?.awards || null);
     }).finally(() => { if (alive) setLoading(false); });
     // Where the runs went, for matches that recorded it. Its own request rather
     // than part of the awards call, and its own failure: a match with no shots
@@ -1246,7 +1253,7 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
       if (alive && res.success && res.shots?.length) setIntel(res);
     }).catch(() => {});
     return () => { alive = false; };
-  }, [matchId]);
+  }, [matchId, reload]);
 
   // Awards arrive from the MVP algorithm as NAMES — no ids — so everything this
   // tab wants to know about a player (their photo, and whether their profile can
@@ -1282,7 +1289,7 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
     ? { activeOpacity: 0.85, onPress: () => onTeam?.(team) }
     : { disabled: true, activeOpacity: 1 });
 
-  if (loading) return <ActivityIndicator color={DS.lime} style={{ marginTop: 40 }} />;
+  if (loading) return <Skeleton.List rows={3} card avatar={44} />;
 
   // Built once and threaded through EVERY return below, including the two
   // "no awards" ones. A match can be fully tracked and still have no award data
@@ -1309,7 +1316,11 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
     return (
       <View style={{ gap: 12 }}>
         {shotSection}
-        <Text style={styles.emptyTabText}>Awards not available for this match.</Text>
+        {awardsFailed
+          ? <EmptyState compact icon="cloud-off-outline" title="Couldn't load the awards"
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => setReload((n) => n + 1) }} />
+          : <EmptyState compact icon="trophy-outline" title="No awards for this match"
+              subtitle="Awards are worked out once a match is completed." />}
       </View>
     );
   }
@@ -1446,7 +1457,7 @@ function HighlightsTab({ match }) {const DS = useTheme().colors;const styles = u
   const groups = computeHighlights(match);
   // Which innings groups are collapsed (by label). Default: all expanded.
   const [collapsed, setCollapsed] = useState({});
-  if (!groups.length) return <Text style={styles.emptyTabText}>No notable moments yet.</Text>;
+  if (!groups.length) return <EmptyState compact icon="star-outline" title="No notable moments yet" subtitle="Boundaries, wickets and milestones show up here." />;
   const toggle = (label) => setCollapsed((c) => ({ ...c, [label]: !c[label] }));
   // Per-kind accent: wicket = red, six = boundary-green, four = blue, else lime.
   const iconColor = (kind) => kind === 'wicket' ? DS.live
@@ -1531,7 +1542,7 @@ function LiveTab({ innings, squads, totalOvers, status, onPlayer, checkedAtRef }
     return true;
   }), [commentary, filter]);
 
-  if (!innings) return <Text style={styles.emptyTabText}>Play hasn't started yet.</Text>;
+  if (!innings) return <EmptyState compact icon="clock-outline" title="Play hasn't started yet" subtitle="Ball-by-ball shows here from the first delivery." />;
 
   const battingXI = (squads || [])
     .filter((s) => s.teamId === innings.battingTeamId)
@@ -2016,6 +2027,7 @@ export default function ScorecardScreen({ route, navigation }) {
   const checkedAtRef = useRef(null);   // last successful check (full or cheap poll), for "updated Xs ago"
   const matchRef = useRef(null);   // latest match, so the live poll can read status without a state churn
   const liveSigRef = useRef('');   // last live-summary fingerprint; see the poll below
+  const [loadError, setLoadError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [inningsTab, setInningsTab] = useState(0);   // which innings' overs to show (OVERS tab)
@@ -2146,6 +2158,9 @@ export default function ScorecardScreen({ route, navigation }) {
     if (showSpinner) setLoading(true);
     return legendsApi.getScorecard(matchId)
       .then((res) => {
+        // A failed load used to leave `match` empty and land on "Scorecard not
+        // available" with no way to retry. A failed live poll keeps the card.
+        setLoadError(res.success ? null : (res.error || 'error'));
         // Skip the state update (and the whole re-render of every mounted tab)
         // when the polled data is unchanged. Most 6s polls return an identical
         // snapshot — swapping in a fresh object each time forced a heavy full
@@ -2434,10 +2449,12 @@ export default function ScorecardScreen({ route, navigation }) {
     return (
       <View style={{ flex: 1, backgroundColor: DS.bg }}>
         <ScreenHeader title="Scorecard" />
-        <View style={styles.centered}>
-          <Icon name="alert-circle-outline" size={48} color={DS.coral} />
-          <Text style={styles.errorText}>Scorecard not available</Text>
-        </View>
+        {/not found/i.test(loadError || '')
+          ? <EmptyState icon="cricket" title="This match doesn't exist"
+              subtitle="It may have been deleted, or the link is out of date." />
+          : <EmptyState icon="cloud-off-outline" title="Couldn't load the scorecard"
+              subtitle="Check your connection and try again."
+              action={{ label: 'Try again', icon: 'refresh', onPress: () => loadScorecard(true) }} />}
       </View>);
 
   }
@@ -2784,13 +2801,13 @@ const makeStyles = (DS) => StyleSheet.create({
   backBtn: { padding: 4 },
   liveBadge: {
     flexDirection: 'row', alignItems: 'center', gap: 5,
-    backgroundColor: 'rgba(239,68,68,0.15)', borderRadius: 10,
+    backgroundColor: DS.tintDanger, borderRadius: 10,
     paddingHorizontal: 9, paddingVertical: 4,
   },
   liveBadgeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: DS.live },
   liveBadgeText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.live, letterSpacing: 0.6 },
   watchBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#E11D48',
+    flexDirection: 'row', alignItems: 'center', gap: space.xs, backgroundColor: DS.live,
     borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5,
   },
   watchBtnText: { fontSize: type.micro.fontSize, fontWeight: '900', color: DS.white, letterSpacing: 0.6 },
@@ -2831,7 +2848,7 @@ const makeStyles = (DS) => StyleSheet.create({
   scoreVs: { paddingHorizontal: 8 },
   scoreVsText: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.textMuted, letterSpacing: 1 },
   chaseRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 12 },
-  tossSummaryLine: { fontSize: 11.5, fontWeight: '600', color: DS.textMuted, textAlign: 'center' },
+  tossSummaryLine: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.textMuted, textAlign: 'center' },
 
   // Result
 
@@ -2884,10 +2901,10 @@ const makeStyles = (DS) => StyleSheet.create({
   nameCell: { flexDirection: 'row', alignItems: 'center' },
   rowAvatar: { marginRight: 6 },
   numCol: { width: 32, textAlign: 'center' },
-  batterName: { fontSize: 12.5, fontWeight: '700', color: DS.textPrimary },
+  batterName: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textPrimary },
   batterNameRow: { flexDirection: 'row', alignItems: 'center' },
   strikerStar: { color: DS.lime, fontWeight: '900' },
-  bowlerName: { fontSize: 12.5, fontWeight: '700', color: DS.textPrimary },
+  bowlerName: { fontSize: type.footnote.fontSize, fontWeight: '700', color: DS.textPrimary },
   howOut: { fontSize: type.micro.fontSize, color: DS.coral, marginTop: 1 },
   notOut: { fontSize: type.micro.fontSize, color: DS.lime, marginTop: 1 },
   highlight: { color: DS.lime, fontWeight: '800' },
@@ -2917,8 +2934,8 @@ const makeStyles = (DS) => StyleSheet.create({
   ppColLabel: { fontSize: type.micro.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.4, minWidth: 44, textAlign: 'right' },
   ppRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 10 },
   ppLabel: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
-  ppOvers: { fontSize: 12.5, color: DS.textVariant, minWidth: 44, textAlign: 'right' },
-  ppRuns: { fontSize: 12.5, fontWeight: '800', color: DS.textPrimary, minWidth: 44, textAlign: 'right' },
+  ppOvers: { fontSize: type.footnote.fontSize, color: DS.textVariant, minWidth: 44, textAlign: 'right' },
+  ppRuns: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.textPrimary, minWidth: 44, textAlign: 'right' },
   pnrRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 8 },
   pnrSide: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
   pnrName: { fontSize: 12, fontWeight: '700', color: DS.textPrimary, flexShrink: 1 },
@@ -2933,13 +2950,13 @@ const makeStyles = (DS) => StyleSheet.create({
   overBlock: { paddingHorizontal: 12, paddingVertical: 9, borderTopWidth: 1, borderTopColor: DS.line, gap: 7 },
   overBlockHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   overBowlerSingle: { flex: 1, fontSize: 12, fontWeight: '600', color: DS.textVariant },
-  overBlockRuns: { marginLeft: 'auto', fontSize: 12.5, fontWeight: '800', color: DS.lime },
+  overBlockRuns: { marginLeft: 'auto', fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.lime },
   overShared: { gap: 2, paddingLeft: 2 },
   overSharedItem: { fontSize: 12, fontWeight: '600', color: DS.textVariant },
   ballChip: { minWidth: 22, paddingHorizontal: 5, paddingVertical: 3, borderRadius: 6, backgroundColor: DS.surfaceHigh, alignItems: 'center' },
   ballChipW: { backgroundColor: DS.live },
   ballChipBoundary: { backgroundColor: DS.lime },
-  ballChipExtra: { backgroundColor: 'rgba(255,181,158,0.18)' },
+  ballChipExtra: { backgroundColor: DS.tintDanger },
   ballChipText: { fontSize: 11, fontWeight: '800', color: DS.textPrimary },
 
   // LIVE tab: current-over box
@@ -2986,7 +3003,7 @@ const makeStyles = (DS) => StyleSheet.create({
   miniNameText: { fontSize: 13, fontWeight: '700', color: DS.textPrimary },
   miniCol: { width: 30, textAlign: 'right' },
   miniColWide: { width: 44, textAlign: 'right' },
-  miniNum: { fontSize: 12.5, color: DS.textVariant, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  miniNum: { fontSize: type.footnote.fontSize, color: DS.textVariant, fontWeight: '600', fontVariant: ['tabular-nums'] },
   miniStrong: { color: DS.textPrimary, fontWeight: '900' },
   liveFacts: { borderTopWidth: 1, borderTopColor: DS.line, paddingTop: 10, gap: 4 },
   liveFact: { fontSize: 12, color: DS.textMuted, fontWeight: '600', lineHeight: 17 },
@@ -3008,10 +3025,10 @@ const makeStyles = (DS) => StyleSheet.create({
   // spacer, the sequence) and space-between pushed the over number and the
   // score flush against each other — "Over 7173/2".
   overEndHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  overEndTitle: { fontSize: 12.5, fontWeight: '800', color: DS.textPrimary },
+  overEndTitle: { fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.textPrimary },
   overEndTotal: { fontSize: 13, fontWeight: '900', color: DS.lime },
   overEndLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  overEndSub: { flex: 1, fontSize: 11.5, color: DS.textVariant, fontWeight: '600' },
+  overEndSub: { flex: 1, fontSize: type.caption.fontSize, color: DS.textVariant, fontWeight: '600' },
 
   // LIVE tab: ball-by-ball commentary
   commentaryBox: { backgroundColor: DS.surface, borderRadius: 14, paddingVertical: 4 },
@@ -3030,7 +3047,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // The over as it was bowled, on the over card.
   overSeqRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   overSeqBall: { fontSize: 12, fontWeight: '700', color: DS.textVariant, fontVariant: ['tabular-nums'] },
-  overSeqRuns: { fontSize: 11.5, color: DS.textMuted, marginLeft: 2 },
+  overSeqRuns: { fontSize: type.caption.fontSize, color: DS.textMuted, marginLeft: 2 },
 
   // Moments that are not a ball: a milestone reached, a batter walking out.
   milestoneRow: {
@@ -3038,9 +3055,9 @@ const makeStyles = (DS) => StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 9,
     borderTopWidth: 1, borderTopColor: DS.line, backgroundColor: DS.surfaceHigh,
   },
-  milestoneText: { flex: 1, fontSize: 12.5, fontWeight: '800', color: DS.textPrimary },
+  milestoneText: { flex: 1, fontSize: type.footnote.fontSize, fontWeight: '800', color: DS.textPrimary },
   creaseText: {
-    paddingHorizontal: 14, paddingVertical: 9, fontSize: 12.5, fontWeight: '700',
+    paddingHorizontal: space.md, paddingVertical: space.sm, fontSize: type.footnote.fontSize, fontWeight: '700',
     color: DS.textVariant, borderTopWidth: 1, borderTopColor: DS.line,
   },
 
@@ -3080,11 +3097,11 @@ const makeStyles = (DS) => StyleSheet.create({
   summaryHeroBadgeTxt: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.onLime, letterSpacing: 0.6 },
   summaryHeroRow: { flexDirection: 'row', alignItems: 'center' },
   summaryHeroInit: { fontSize: type.headline.fontSize, fontWeight: '600', color: DS.white },
-  summaryHeroName: { fontSize: 19, fontWeight: '300', color: DS.textPrimary },
+  summaryHeroName: { fontSize: type.title3.fontSize, fontWeight: '300', color: DS.textPrimary },
   summaryHeroTeam: { fontSize: 12, fontWeight: '400', color: DS.textMuted, marginTop: 1 },
   summaryHeroStat: { fontSize: 12, fontWeight: '400', color: DS.textVariant, marginTop: 3 },
   summaryMvpPill: { alignItems: 'center', backgroundColor: DS.surface, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 },
-  summaryMvpVal: { fontSize: 19, fontWeight: '300', color: DS.lime },
+  summaryMvpVal: { fontSize: type.title3.fontSize, fontWeight: '300', color: DS.lime },
   summaryMvpLbl: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, letterSpacing: 0.5 },
 
   summaryAwardRow: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: DS.surface, borderRadius: 14, borderWidth: 1, borderColor: DS.line, padding: 12 },
@@ -3093,7 +3110,7 @@ const makeStyles = (DS) => StyleSheet.create({
   summaryAwardLabel: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, letterSpacing: 0.5 },
   summaryAwardName: { fontSize: 14, fontWeight: '400', color: DS.textPrimary, marginTop: 1 },
   summaryAwardTeam: { fontSize: 12, fontWeight: '400', color: DS.textMuted },
-  summaryAwardStat: { fontSize: 11.5, fontWeight: '400', color: DS.textVariant, marginTop: 2 },
+  summaryAwardStat: { fontSize: type.caption.fontSize, fontWeight: '400', color: DS.textVariant, marginTop: 2 },
   summaryAwardMvp: { fontSize: 16, fontWeight: '300', color: DS.lime },
 
   mvpRankRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 14, paddingVertical: 9, borderTopWidth: 1, borderTopColor: DS.line },
@@ -3124,7 +3141,7 @@ const makeStyles = (DS) => StyleSheet.create({
   // Share button
   shareBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    backgroundColor: '#25D366', borderRadius: 14,
+    backgroundColor: '#25D366', borderRadius: 14, // ui-guard: allow (WhatsApp's brand green — the button shares to WhatsApp)
     paddingVertical: 14, marginHorizontal: 16, marginTop: 16
   },
   shareBtnText: { fontSize: 15, fontWeight: '700', color: DS.white },
