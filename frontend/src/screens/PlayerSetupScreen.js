@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, SafeAreaView,
-  ImageBackground, Platform, StatusBar, Modal, Pressable
+  View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView,
+  Platform, StatusBar, Modal, Pressable
 } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../utils/haptics';
@@ -11,8 +11,12 @@ import { showToast } from '../components/Toast';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 import { BATTING_STYLES, BOWLING_STYLES } from '../sports/cricketProfile';
+import { Button, Steps } from '../components/ui';
+import { LoadingState } from '../components/EmptyState';
+import { space, type } from '../theme/tokens';
 
-const bgImageRole = "https://lh3.googleusercontent.com/aida-public/AB6AXuCVSML0CIC5ZV7B_wKNRxJ8xUasBrR0BX8i0VAa7Mw7KwFZDbiyoWmZ594YyIH9y7aYE7y_EnV3XINdMcqxC9P1DIjyqEzeKDAaIdz0ehPR6GDfErtUSyjQhD6PK3ALLkD7f1XRpNoPu9BzibABPAayD4hPxTBA5mtmKZf7TxGdH4tAxUF1slU-XzqEZy2jRS_sr717Vc1pLVktuDjVeXIHyD3C4zYkvv8BPxWwQmjUBYArZtryzR3zOh1WImJOZFGEV1KciaVAHXQ";
+const SETUP_STEPS = ['Role', 'Game', 'Style'];
+
 
 const ROLES = [
   { id: 'Batter', title: 'Batter', desc: 'Focus on scoring runs, building partnerships, and anchoring the innings.', icon: 'cricket' },
@@ -93,9 +97,7 @@ export default function PlayerSetupScreen({ navigation, route }) {
     return (
       <SafeAreaView style={s.root}>
         <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={DS.lime} size="large" />
-        </View>
+        <LoadingState label="One moment…" />
       </SafeAreaView>
     );
   }
@@ -104,31 +106,32 @@ export default function PlayerSetupScreen({ navigation, route }) {
     <View style={s.root}>
       <StatusBar barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
       
-      {/* Background Image */}
-      <ImageBackground source={{ uri: bgImageRole }} style={s.bgImage} imageStyle={{ opacity: DS.mode === 'dark' ? 0.3 : 0.05 }} />
+      {/* No background photo: it was a remote image from a third-party host,
+          downloaded on the first screen a new user sees, at 30% opacity. */}
       <View style={[s.ambientGlow, { backgroundColor: DS.lime }]} />
 
       <SafeAreaView style={{ flex: 1 }}>
-        <ThemeToggleButton style={{ position: 'absolute', top: Platform.OS === 'ios' ? 60 : 40, right: 16, zIndex: 100 }} />
         
         {/* Top Bar */}
         <View style={s.topBar}>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" style={s.backBtn} onPress={() => step === 'styles' ? setStep('form') : step === 'form' ? setStep('ask') : navigation.goBack()} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
             <Icon name="arrow-left" size={24} color={DS.textPrimary} />
           </TouchableOpacity>
-          <Text style={[s.stepText, { color: DS.lime }]}>{step === 'ask' ? 'STEP 1 OF 3' : step === 'form' ? 'STEP 2 OF 3' : 'STEP 3 OF 3'}</Text>
-          <TouchableOpacity style={s.skipBtn} onPress={() => enter('skipped')} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-            <Text style={s.skipTxt}>Skip</Text>
-          </TouchableOpacity>
+          <View style={{ flex: 1 }} />
+          {/* Skip and the theme toggle share the row. The toggle used to float
+              over it, so "Skip" was squeezed into 40pt and wrapped to "Ski/p". */}
+          <View style={s.topRight}>
+            <TouchableOpacity style={s.skipBtn} onPress={() => enter('skipped')} hitSlop={8}
+              accessibilityRole="button" accessibilityLabel="Skip setup for now">
+              <Text style={s.skipTxt}>Skip</Text>
+            </TouchableOpacity>
+            <ThemeToggleButton />
+          </View>
         </View>
 
         <ScrollView contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false}>
-          {/* Progress Bar */}
-          <View style={s.stepper}>
-            <View style={[s.stepDot, { backgroundColor: DS.lime }]} />
-            <View style={[s.stepDot, (step === 'form' || step === 'styles') ? { backgroundColor: DS.lime } : {}]} />
-            <View style={[s.stepDot, step === 'styles' ? { backgroundColor: DS.lime } : {}]} />
-          </View>
+          {/* The shared step strip (Start match uses it too): "Step 2 of 3, Game". */}
+          <Steps steps={SETUP_STEPS} current={step === 'ask' ? 0 : step === 'form' ? 1 : 2} style={{ marginBottom: space.xxl }} />
 
           {/* Header */}
           <View style={s.header}>
@@ -138,7 +141,8 @@ export default function PlayerSetupScreen({ navigation, route }) {
 
           {step === 'ask' && (
             <View style={s.askGrid}>
-              <TouchableOpacity style={s.roleCard} activeOpacity={0.8} onPress={() => { haptic.impact(); setStep('form'); }}>
+              <TouchableOpacity style={s.roleCard} activeOpacity={0.8} onPress={() => { haptic.impact(); setStep('form'); }}
+                accessibilityRole="button" accessibilityLabel="I'm a player. I play, compete and build my stats">
                 <View style={s.iconContainer}>
                   <Icon name="cricket" size={40} color={DS.lime} />
                 </View>
@@ -146,7 +150,8 @@ export default function PlayerSetupScreen({ navigation, route }) {
                 <Text style={s.cardDesc}>I play, compete and build my stats</Text>
               </TouchableOpacity>
 
-              <TouchableOpacity style={s.roleCard} activeOpacity={0.8} onPress={() => { haptic.impact(); enter('watching'); }}>
+              <TouchableOpacity style={s.roleCard} activeOpacity={0.8} onPress={() => { haptic.impact(); enter('watching'); }}
+                accessibilityRole="button" accessibilityLabel="I'm a spectator. I follow matches, teams and local legends">
                 <View style={s.iconContainer}>
                   <Icon name="stadium" size={40} color={DS.lime} />
                 </View>
@@ -166,13 +171,16 @@ export default function PlayerSetupScreen({ navigation, route }) {
                     style={[s.bentoCard, isSelected && { borderColor: DS.lime, backgroundColor: DS.lime + '0F' }]} 
                     activeOpacity={0.8} 
                     onPress={() => toggleRole(role.id)}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: isSelected }}
+                    accessibilityLabel={`${role.title}. ${role.desc}`}
                   >
                     <View style={s.bentoHeader}>
                       <View style={[s.bentoIcon, isSelected && { backgroundColor: DS.lime + '33' }]}>
                         <Icon name={role.icon} size={28} color={DS.lime} />
                       </View>
                       <View style={[s.checkCircle, isSelected && { backgroundColor: DS.lime, borderColor: DS.lime }]}>
-                        {isSelected && <Icon name="check" size={14} color={DS.onLime || '#fff'} />}
+                        {isSelected && <Icon name="check" size={14} color={DS.onLime} />}
                       </View>
                     </View>
                     <Text numberOfLines={1} style={[s.bentoTitle, isSelected && { color: DS.lime }]}>{role.title}</Text>
@@ -193,7 +201,8 @@ export default function PlayerSetupScreen({ navigation, route }) {
                   const on = battingStyle === b;
                   return (
                     <TouchableOpacity key={b} style={[s.segBtn, on && s.segBtnOn]}
-                      onPress={() => setBattingStyle(b)} activeOpacity={0.85}>
+                      onPress={() => setBattingStyle(b)} activeOpacity={0.85}
+                      accessibilityRole="radio" accessibilityState={{ checked: on }}>
                       <Text style={[s.segText, on && s.segTextOn]}>{b.replace(' Bat', '')}</Text>
                     </TouchableOpacity>
                   );
@@ -204,7 +213,8 @@ export default function PlayerSetupScreen({ navigation, route }) {
                 <Text style={s.label}>Bowling style</Text>
                 <Text style={s.opt}>Optional</Text>
               </View>
-              <TouchableOpacity style={s.select} onPress={() => setBowlingOpen(true)} activeOpacity={0.8}>
+              <TouchableOpacity style={s.select} onPress={() => setBowlingOpen(true)} activeOpacity={0.8}
+                accessibilityRole="button" accessibilityLabel={`Bowling style: ${bowlingStyle || 'none'}. Change`}>
                 <Icon name="bowling" size={20} color={DS.textMuted} />
                 <Text style={[s.selectText, !bowlingStyle && { color: DS.textMuted }]}>
                   {bowlingStyle || 'Add a bowling style'}
@@ -218,25 +228,17 @@ export default function PlayerSetupScreen({ navigation, route }) {
 
         {(step === 'form' || step === 'styles') && (
           <View style={s.footer}>
-            <TouchableOpacity 
-              style={[s.cta, (step === 'form' ? selectedRoleIds.length === 0 : !battingStyle) ? s.ctaDisabled : { backgroundColor: DS.lime }]} 
-              activeOpacity={0.8} 
-              onPress={() => step === 'form' ? setStep('styles') : saveRoles()}
-              disabled={(step === 'form' ? selectedRoleIds.length === 0 : !battingStyle) || saving}
-            >
-              {saving ? <ActivityIndicator color={DS.onLime || '#fff'} /> : (
-                <>
-                  <Text style={[s.ctaText, (step === 'form' ? selectedRoleIds.length === 0 : !battingStyle) ? s.ctaTextDisabled : { color: DS.onLime || '#fff' }]}>{step === 'form' ? 'Continue' : 'Save & Continue'}</Text>
-                  <Icon name="arrow-right" size={24} color={(step === 'form' ? selectedRoleIds.length === 0 : !battingStyle) ? DS.textMuted : (DS.onLime || '#fff')} style={{ opacity: (step === 'form' ? selectedRoleIds.length === 0 : !battingStyle) ? 0.5 : 1 }} />
-                </>
-              )}
-            </TouchableOpacity>
+            <Button fullWidth size="lg" iconRight icon="arrow-right"
+              label={step === 'form' ? 'Continue' : 'Save & continue'}
+              loading={saving}
+              disabled={step === 'form' ? selectedRoleIds.length === 0 : !battingStyle}
+              onPress={() => step === 'form' ? setStep('styles') : saveRoles()} />
           </View>
         )}
       </SafeAreaView>
 
       <Modal visible={bowlingOpen} transparent animationType="slide" onRequestClose={() => setBowlingOpen(false)}>
-        <Pressable style={s.backdrop} onPress={() => setBowlingOpen(false)} />
+        <Pressable style={s.backdrop} onPress={() => setBowlingOpen(false)} accessibilityRole="button" accessibilityLabel="Close" />
         <View style={s.sheet}>
           <View style={s.grab} />
           <Text style={s.sheetTitle}>Bowling style</Text>
@@ -248,6 +250,7 @@ export default function PlayerSetupScreen({ navigation, route }) {
                   const on = bowlingStyle === o;
                   return (
                     <TouchableOpacity key={o} style={s.optionRow}
+                      accessibilityRole="radio" accessibilityState={{ checked: on }}
                       onPress={() => { setBowlingStyle(o); setBowlingOpen(false); }}>
                       <Text style={[s.optionText, on && { color: DS.lime, fontWeight: '800' }]}>{o}</Text>
                       {on && <Icon name="check" size={17} color={DS.lime} />}
@@ -270,9 +273,10 @@ const makeStyles = (DS) => StyleSheet.create({
   
   topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, height: 64, backgroundColor: DS.bg + 'CC' },
   backBtn: { padding: 8, marginLeft: -8, width: 40, alignItems: 'center' },
-  stepText: { fontSize: 14, fontWeight: '700', letterSpacing: 2 },
-  skipBtn: { padding: 8, marginRight: 24, width: 40, alignItems: 'center' }, // adjusted marginRight to make room for theme toggle
-  skipTxt: { color: DS.textMuted, fontSize: 14, fontWeight: '600' },
+  stepText: { fontSize: type.callout.fontSize, fontWeight: '700', letterSpacing: 2 },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  skipBtn: { minHeight: 44, paddingHorizontal: space.sm, justifyContent: 'center' },
+  skipTxt: { color: DS.textMuted, fontSize: type.callout.fontSize, fontWeight: '600' },
   
   scroll: { paddingHorizontal: 16, paddingTop: 24, paddingBottom: 120 },
   
@@ -280,8 +284,8 @@ const makeStyles = (DS) => StyleSheet.create({
   stepDot: { height: 6, flex: 1, backgroundColor: DS.surfaceHighest, borderRadius: 3 },
   
   header: { alignItems: 'center', marginBottom: 40 },
-  h1: { fontSize: 36, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.5, textAlign: 'center' },
-  sub: { fontSize: 16, color: DS.textVariant, marginTop: 8, textAlign: 'center', maxWidth: '80%', lineHeight: 22 },
+  h1: { fontSize: type.largeTitle.fontSize, fontWeight: '900', color: DS.textPrimary, letterSpacing: -1.5, textAlign: 'center' },
+  sub: { fontSize: type.body.fontSize, color: DS.textVariant, marginTop: 8, textAlign: 'center', maxWidth: '80%', lineHeight: 22 },
   
   askGrid: { gap: 16, alignItems: 'center' },
   roleCard: { 
@@ -289,8 +293,8 @@ const makeStyles = (DS) => StyleSheet.create({
     borderWidth: 1, borderColor: DS.border, padding: 32, alignItems: 'center' 
   },
   iconContainer: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', marginBottom: 24, backgroundColor: DS.surfaceHigh },
-  cardTitle: { fontSize: 24, fontWeight: '700', color: DS.textPrimary, marginBottom: 8 },
-  cardDesc: { fontSize: 15, color: DS.textVariant, textAlign: 'center' },
+  cardTitle: { fontSize: type.title2.fontSize, fontWeight: '700', color: DS.textPrimary, marginBottom: 8 },
+  cardDesc: { fontSize: type.subhead.fontSize, color: DS.textVariant, textAlign: 'center' },
 
   formGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 16, justifyContent: 'center' },
   bentoCard: { 
@@ -300,8 +304,8 @@ const makeStyles = (DS) => StyleSheet.create({
   bentoHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 },
   bentoIcon: { width: 56, height: 56, borderRadius: 28, backgroundColor: DS.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
   checkCircle: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: DS.textMuted, alignItems: 'center', justifyContent: 'center' },
-  bentoTitle: { fontSize: 18, fontWeight: '700', color: DS.textPrimary, marginBottom: 8 },
-  bentoDesc: { fontSize: 13, color: DS.textVariant, lineHeight: 18 },
+  bentoTitle: { fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textPrimary, marginBottom: 8 },
+  bentoDesc: { fontSize: type.footnote.fontSize, color: DS.textVariant, lineHeight: 18 },
   
   footer: { 
     position: 'absolute', bottom: 0, left: 0, right: 0, 
@@ -314,15 +318,15 @@ const makeStyles = (DS) => StyleSheet.create({
     shadowColor: DS.lime, shadowOffset: { width: 0, height: 4 }, shadowOpacity: DS.mode === 'dark' ? 0.3 : 0.1, shadowRadius: 10, elevation: 5
   },
   ctaDisabled: { backgroundColor: DS.surfaceHigh, shadowOpacity: 0, elevation: 0 },
-  ctaText: { fontSize: 18, fontWeight: '700' },
+  ctaText: { fontSize: type.headline.fontSize, fontWeight: '700' },
   ctaTextDisabled: { color: DS.textMuted },
 
   // Step 3 Styles
   stylesGrid: { gap: 8 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-  label: { fontSize: 14, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.5 },
-  req: { fontSize: 12, fontWeight: '800', color: DS.lime, letterSpacing: 0.5 },
-  opt: { fontSize: 12, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.5 },
+  label: { fontSize: type.callout.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 0.5 },
+  req: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 0.5 },
+  opt: { fontSize: type.caption.fontSize, fontWeight: '700', color: DS.textMuted, letterSpacing: 0.5 },
 
   segment: { flexDirection: 'row', gap: 12 },
   segBtn: {
@@ -330,20 +334,20 @@ const makeStyles = (DS) => StyleSheet.create({
     backgroundColor: DS.surface, borderWidth: 2, borderColor: DS.border,
   },
   segBtnOn: { borderColor: DS.lime, backgroundColor: DS.lime + '1A' },
-  segText: { fontSize: 15, fontWeight: '800', color: DS.textVariant },
+  segText: { fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textVariant },
   segTextOn: { color: DS.lime },
 
   select: {
     flexDirection: 'row', alignItems: 'center', backgroundColor: DS.surface,
     borderWidth: 2, borderColor: DS.border, borderRadius: 16, padding: 18, gap: 12
   },
-  selectText: { flex: 1, fontSize: 15, fontWeight: '800', color: DS.textPrimary },
+  selectText: { flex: 1, fontSize: type.subhead.fontSize, fontWeight: '800', color: DS.textPrimary },
 
-  backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: DS.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: Platform.OS === 'ios' ? 40 : 24, shadowColor: '#000', shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 20 },
+  backdrop: { flex: 1, backgroundColor: DS.overlay },
+  sheet: { position: 'absolute', bottom: 0, left: 0, right: 0, backgroundColor: DS.bg, borderTopLeftRadius: 28, borderTopRightRadius: 28, padding: 24, paddingBottom: Platform.OS === 'ios' ? 40 : 24, shadowColor: DS.onLime, shadowOffset: { width: 0, height: -4 }, shadowOpacity: 0.1, shadowRadius: 12, elevation: 20 },
   grab: { width: 40, height: 6, backgroundColor: DS.border, borderRadius: 3, alignSelf: 'center', marginBottom: 24 },
-  sheetTitle: { fontSize: 22, fontWeight: '900', color: DS.textPrimary, marginBottom: 16, textAlign: 'center' },
-  groupLabel: { fontSize: 14, fontWeight: '800', color: DS.textMuted, marginTop: 16, marginBottom: 12, letterSpacing: 1 },
+  sheetTitle: { fontSize: type.title2.fontSize, fontWeight: '900', color: DS.textPrimary, marginBottom: 16, textAlign: 'center' },
+  groupLabel: { fontSize: type.callout.fontSize, fontWeight: '800', color: DS.textMuted, marginTop: 16, marginBottom: 12, letterSpacing: 1 },
   optionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: DS.faint },
-  optionText: { fontSize: 17, fontWeight: '700', color: DS.textPrimary },
+  optionText: { fontSize: type.headline.fontSize, fontWeight: '700', color: DS.textPrimary },
 });

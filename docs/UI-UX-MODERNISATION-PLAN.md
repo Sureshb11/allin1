@@ -837,6 +837,24 @@ tournament's Leaderboard tab):
 - **Not done:** the shared Leaderboard primitive with Rankings that the plan suggests.
 - **Checked in the simulator:** D-Vigo-S XI → Leaderboard → Highest Scores, with the podium, the table and a visible
   HS column.
+
+**25 Nov 2026 — Player setup** (`screens/PlayerSetupScreen.js`, the new player's Role · Game · Style steps):
+- **"Skip" fits.** The theme toggle floated over the top bar, so Skip was squeezed into 40pt and wrapped to "Ski / p".
+  Skip and the toggle now share the row.
+- **No remote background image.** The background was a photo from a third-party "aida-public" URL, downloaded on the
+  first screen a new user sees and shown at 30% opacity. It's gone, and the ambient tint stays.
+- **The shared `Steps` strip** (Role · Game · Style) replaces the hand-made dots and the "STEP 2 OF 3" caption. It
+  reads "Step 2 of 3, Game".
+- **Primitives:** Continue / Save & continue is a `Button` (loading, disabled), and the profile check is a
+  `LoadingState`, not a bare spinner.
+- **Screen readers:**
+  - role cards are checkboxes (you can pick more than one);
+  - batting styles and bowling options are radios;
+  - the bowling picker says what's set;
+  - Player / Spectator read their description.
+- **Tokens:** 0 hex (was 5, all `DS.onLime || '#fff'` fallbacks and an rgba backdrop), and 0 raw sizes (was 10).
+- **Not checked in the simulator:** the screen appears only for a brand-new account, and I didn't create one in
+  production to see it.
 ---
 
 ## 6. Screen by screen
