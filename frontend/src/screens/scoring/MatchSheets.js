@@ -268,7 +268,7 @@ export function SettingsSheets({ sc }) {
             {(isInnings2 ? END_REASONS.match : END_REASONS.innings).map((reason) => {
               const picked = pendingEndReason === reason;
               return (
-              <TouchableOpacity accessibilityRole="button" key={reason} style={[styles.settingRow, picked && styles.settingRowPickedDanger]}
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(picked) }} key={reason} style={[styles.settingRow, picked && styles.settingRowPickedDanger]}
                 onPress={() => setPendingEndReason(reason)}>
                 <Icon name="flag-outline" size={18} color={DS.coral} />
                 <Text style={[styles.settingText, { flex: 1 }, picked && { color: DS.coral }]}>{reason}</Text>
@@ -280,7 +280,8 @@ export function SettingsSheets({ sc }) {
             })}
             {/* Nothing happens until this is pressed — finishInnings() creates the
                 second innings (or completes the match) and there's no way back. */}
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !pendingEndReason }}
+              accessibilityHint={pendingEndReason ? undefined : 'Pick a reason above first'}
               style={[styles.confirmBtn, pendingEndReason ? styles.confirmBtnDanger : styles.confirmBtnOff]}
               disabled={!pendingEndReason}
               onPress={() => {

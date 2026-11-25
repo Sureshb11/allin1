@@ -66,7 +66,7 @@ export function BatterPicker({ sc }) {
                 const resuming = retiredBatters.some((r) => r.id === p.id);   // retired hurt, coming back
                 const picked = pendingBatter?.id === p.id;
                 return (
-                <TouchableOpacity accessibilityRole="button" key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
+                <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(picked) }} key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
                 onPress={() => setPendingBatter(p)}>
                   <View style={[styles.playerAvatar, (resuming || picked) && { backgroundColor: DS.tintAccentStrong }]}>
                     <Text style={[styles.playerInitial, (resuming || picked) && { color: DS.lime }]}>{p.name.charAt(0).toUpperCase()}</Text>
@@ -147,7 +147,7 @@ export function BowlerPicker({ sc }) {
                 return eligible.map((p, i) => {
                   const picked = pendingBowler?.id === p.id;
                   return (
-                  <TouchableOpacity accessibilityRole="button" key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(picked) }} key={i} style={[styles.playerOption, picked && styles.playerOptionPicked]}
                     onPress={() => setPendingBowler(p)}>
                     <View style={[styles.playerAvatar, { backgroundColor: DS.tintAccentStrong }]}>
                       <Text style={[styles.playerInitial, { color: DS.lime }]}>{p.name.charAt(0).toUpperCase()}</Text>

@@ -34,7 +34,7 @@ export function RunOutSheets({ sc }) {
             <Text style={styles.fieldLabel}>DELIVERY</Text>
             <View style={styles.segRow}>
               {[[DELIVERY.LEGAL, 'Legal ball'], [DELIVERY.WIDE, 'Wide'], [DELIVERY.NOBALL, 'No ball']].map(([d, label]) => (
-                <TouchableOpacity accessibilityRole="button" key={d}
+                <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(runOutDraft?.delivery === d) }} key={d}
                   style={[styles.segBtn, runOutDraft?.delivery === d && styles.segBtnOn]}
                   onPress={() => {
                     haptic.tick();
@@ -55,7 +55,7 @@ export function RunOutSheets({ sc }) {
             {/* Law 38.3 — the bowler takes the bails off with the non-striker backing
                 up. No ball has been bowled, so nothing is scored and the over is
                 untouched; the batter out can only be the non-striker. */}
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(runOutDraft?.delivery === DELIVERY.NONE) }}
               style={[styles.segWide, runOutDraft?.delivery === DELIVERY.NONE && styles.segBtnOn]}
               onPress={() => { haptic.tick(); patchRunOut({ delivery: DELIVERY.NONE, runs: 0, runsType: RUNS.BAT, outSlot: END.NONSTRIKER, end: END.NONSTRIKER }); }}>
               <Text style={[styles.segText, runOutDraft?.delivery === DELIVERY.NONE && styles.segTextOn]}>
@@ -67,7 +67,7 @@ export function RunOutSheets({ sc }) {
               <Text style={styles.fieldLabel}>RUNS COMPLETED</Text>
               <View style={styles.segRow}>
                 {[0, 1, 2, 3, 4].map((n) => (
-                  <TouchableOpacity accessibilityRole="button" key={n}
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(runOutDraft?.runs === n) }} key={n}
                     style={[styles.segBtn, runOutDraft?.runs === n && styles.segBtnOn]}
                     onPress={() => { haptic.tick(); patchRunOut({ runs: n }); }}>
                     <Text style={[styles.segText, runOutDraft?.runs === n && styles.segTextOn]}>{n}</Text>
@@ -90,7 +90,7 @@ export function RunOutSheets({ sc }) {
                   ? [[RUNS.BAT, 'Off the bat'], [RUNS.BYE, 'Not off the bat']]
                   : [[RUNS.BAT, 'Off the bat'], [RUNS.BYE, 'Byes'], [RUNS.LEGBYE, 'Leg byes']]
                 ).map(([t, label]) => (
-                  <TouchableOpacity accessibilityRole="button" key={t}
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(runOutDraft?.runsType === t) }} key={t}
                     style={[styles.segBtn, runOutDraft?.runsType === t && styles.segBtnOn]}
                     onPress={() => { haptic.tick(); patchRunOut({ runsType: t }); }}>
                     <Text style={[styles.segText, runOutDraft?.runsType === t && styles.segTextOn]}>{label}</Text>
@@ -208,7 +208,7 @@ export function RunOutSheets({ sc }) {
             <Text style={styles.modalSub}>Who effected the run out</Text>
             {/* Answered before the fielder is picked, because picking one
                 commits the ball. */}
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: !!runOutDirectHit }}
               style={[styles.directHitRow, runOutDirectHit && styles.directHitRowOn]}
               onPress={() => setRunOutDirectHit((v) => !v)}
               activeOpacity={0.85}>

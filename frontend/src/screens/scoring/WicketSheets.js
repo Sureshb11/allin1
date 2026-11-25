@@ -170,7 +170,7 @@ export function RetiredSheets({ sc }) {
             <Text style={styles.modalSub}>
               Tap one, then confirm — {(retiredSlot === 'nonstriker' ? nonStriker : striker)?.name || 'the batter'} leaves the crease either way.
             </Text>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(pendingRetireKind === 'hurt') }}
               style={[styles.settingRow, pendingRetireKind === 'hurt' && styles.settingRowPicked]}
               onPress={() => setPendingRetireKind('hurt')}>
               <View style={[styles.playerAvatar, { backgroundColor: DS.tintAccentStrong }]}>
@@ -182,7 +182,7 @@ export function RetiredSheets({ sc }) {
                 size={18}
                 color={pendingRetireKind === 'hurt' ? DS.lime : DS.textMuted} />
             </TouchableOpacity>
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(pendingRetireKind === 'out') }}
               style={[styles.settingRow, pendingRetireKind === 'out' && styles.settingRowPickedDanger]}
               onPress={() => setPendingRetireKind('out')}>
               <View style={[styles.playerAvatar, { backgroundColor: DS.wicketBg }]}>
@@ -243,7 +243,7 @@ export function CatchSheets({ sc }) {
             <Text style={styles.modalTitle}>Who took the catch?</Text>
             <Text style={styles.modalSub}>Caught &amp; bowled, keeper, or a fielder</Text>
             {/* Caught & bowled — the bowler catches their own delivery */}
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(pendingCatcher?.kind === 'cb') }}
               style={[styles.settingRow, pendingCatcher?.kind === 'cb' && styles.settingRowPicked]}
               onPress={() => armCatcher({ kind: 'cb', name: currentBowler?.name, id: currentBowler?.id })}>
               <View style={[styles.playerAvatar, { backgroundColor: DS.wicketBg }]}>
@@ -257,7 +257,7 @@ export function CatchSheets({ sc }) {
             {/* Caught behind — the commonest catch of all, so it gets its own row
                 instead of a scroll through the XI. The keeper is filled in for the
                 scorer; only an XI that doesn't name one asks who's keeping. */}
-            <TouchableOpacity accessibilityRole="button"
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(pendingCatcher?.kind === 'keeper') }}
               style={[styles.settingRow, pendingCatcher?.kind === 'keeper' && styles.settingRowPicked]}
               onPress={() => {
                 if (keeper) armCatcher({ kind: 'keeper', name: keeper.name, id: keeper.id });
@@ -278,7 +278,7 @@ export function CatchSheets({ sc }) {
               {bowlingXI.filter((p) => p.id !== currentBowler?.id).map((p, i) => {
                 const picked = pendingCatcher?.kind === 'fielder' && pendingCatcher.id === p.id;
                 return (
-                  <TouchableOpacity accessibilityRole="button" key={i}
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(picked) }} key={i}
                     style={[styles.playerOption, picked && styles.playerOptionPicked]}
                     onPress={() => armCatcher({ kind: 'fielder', name: p.name, id: p.id })}>
                     <View style={styles.playerAvatar}>

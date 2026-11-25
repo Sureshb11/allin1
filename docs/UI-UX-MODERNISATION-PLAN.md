@@ -1554,6 +1554,19 @@ unchanged):
 - **Checked:** lint shows 0 errors, the guard is clean, and both bundles build. **Not checked by eye:** these are
   signed-in screens.
 
+**25 Nov 2026 — Scoring sheets: selected states** (`screens/scoring/*`):
+- **Choices now announce which option is chosen.** 13 choice buttons get `accessibilityState={{ selected }}`, taken from
+  the same condition that applies their highlight style, so what's announced always matches what's drawn:
+  - the fielder and player pickers (catch, run-out, retired, new batter or bowler);
+  - caught-and-bowled and keeper;
+  - retired hurt or out;
+  - the run-out delivery, runs completed and run type;
+  - the dismissal or end reason.
+- **"Direct hit" is a checkbox** (a toggle, not a choice). Sunlight mode was already a switch with its state.
+- **"End the innings" confirm** now reports itself disabled until a reason is picked, with a hint ("Pick a reason
+  above first").
+- **Not checked by eye or with VoiceOver:** scoring needs a live match and a signed-in device.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.
