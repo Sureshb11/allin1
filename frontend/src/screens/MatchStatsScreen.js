@@ -3,10 +3,12 @@ import { useTheme, useThemedStyles, useArenaColors } from "../theme/ThemeContext
 // (football: cards & corners) from GET /matches/:id/sport-stats.
 import { useState, useCallback, useLayoutEffect, useRef, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, StatusBar, ActivityIndicator } from 'react-native';
-import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { View, StyleSheet, ScrollView, StatusBar } from 'react-native';
 import legendsApi from '../services/LegendsApi';
-import { teamNamePairStyle } from '../utils/teamNameSize';
+import EmptyState, { LoadingState } from '../components/EmptyState';
+import { AppText, Avatar, StatusPill } from '../components/ui';
+import { radius, space } from '../theme/tokens';
+import { teamCode } from '../utils/names';
 
 
 
@@ -18,15 +20,18 @@ import ScreenHeader from '../components/ScreenHeader';
 const teamName = (t) => (typeof t === 'string' ? t : t?.name) || 'Team';
 
 // team1 vs team2 comparison row
-const StatRow = ({ label, a, b, aColor, bColor }) => {
+// One screen-reader element per row ("Corners, Chennai 3, Mumbai 5"); it read
+// as three loose numbers. The team names come from context.
+const StatRow = ({ label, a, b, aColor, bColor, names }) => {
   const A = useArenaColors();
   const s = useThemedStyles(makeS);
   return (
-    <View style={s.statRow}>
-    <Text style={[s.statVal, { color: aColor || A.ink, textAlign: 'left' }]}>{a}</Text>
-    <Text style={s.statLabel}>{label}</Text>
-    <Text style={[s.statVal, { color: bColor || A.ink, textAlign: 'right' }]}>{b}</Text>
-  </View>);
+    <View style={s.statRow} accessible accessibilityLabel={`${label}, ${names?.[0] || 'home'} ${a ?? 0}, ${names?.[1] || 'away'} ${b ?? 0}`}>
+      <AppText variant="headline" tabular color={aColor || A.ink} style={{ flex: 1 }}>{a}</AppText>
+      <AppText variant="footnote" tone="muted" align="center" style={{ flex: 2 }}>{label}</AppText>
+      <AppText variant="headline" tabular color={bColor || A.ink} align="right" style={{ flex: 1 }}>{b}</AppText>
+    </View>
+  );
 };
 
 
@@ -57,6 +62,8 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
   const statusRef = useRef(null);   // latest match status, so the poll can stop once done
   useEffect(() => { statusRef.current = stats?.status || null; }, [stats]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [reload, setReload] = useState(0);
 
   useLayoutEffect(() => {
     // The route already sets headerShown:false, and this screen draws its own
@@ -77,8 +84,10 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
       if (spin) setLoading(true);
       return legendsApi.getSportStats(matchId).then((res) => {
         if (!alive) return;
-        if (res?.success) setStats(res.data);
-        else if (spin) setStats(null);
+        // A failed poll keeps the score already on screen; only a failed first
+        // load shows the failed state (it was a bare line with no retry).
+        if (res?.success) { setStats(res.data); setFailed(false); }
+        else if (spin) setFailed(true);
         setLoading(false);
       });
     };
@@ -88,7 +97,7 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
       load(false);
     }, 6000);
     return () => { alive = false; clearInterval(poll); };
-  }, [matchId]));
+  }, [matchId, reload]));
 
   const t1 = teamName(stats?.team1);
   const t2 = teamName(stats?.team2);
@@ -129,40 +138,51 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
   knockdowns || punches || roundsWon || takedowns || pins || ippons || wazaAri ||
   runsLanded || crashes;
 
+  const names = [t1, t2];
+  const nothingYet = stats && !periods.length && !hasStats && !playerStats.length;
+
   return (
     <View style={s.root}>
       <StatusBar barStyle={A.mode === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={A.bg} />
-      <ScreenHeader title={`${sportName} · Match Stats`} />
+      <ScreenHeader title={`${sportName} · Match stats`} />
 
-      {loading ?
-      <ActivityIndicator style={{ marginTop: 40 }} color={A.lime} /> :
-      !stats ?
-      <Text style={s.empty}>Couldn’t load match stats.</Text> :
+      {loading && !stats ? <LoadingState label="Loading the match…" /> :
+      failed && !stats ?
+      <EmptyState icon="cloud-off-outline" title="Couldn't load this match" subtitle="Check your connection and try again."
+        action={{ label: 'Try again', icon: 'refresh', onPress: () => setReload((n) => n + 1) }} /> :
 
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space['3xl'] }}>
           {/* Scoreboard */}
-          <View style={s.scoreCard}>
-            <View style={s.teamCol}>
-              <View style={s.badge}><Text style={s.badgeTxt}>{t1.slice(0, 2).toUpperCase()}</Text></View>
-              <Text style={[s.teamName, teamNamePairStyle(t1, t2)]} numberOfLines={1}
-                adjustsFontSizeToFit minimumFontScale={0.8}>{t1}</Text>
-            </View>
-            <View style={s.scoreMid}>
-              <Text style={s.score}>{sc1} <Text style={s.scoreDash}>–</Text> {sc2}</Text>
-            </View>
-            <View style={s.teamCol}>
-              <View style={s.badge}><Text style={s.badgeTxt}>{t2.slice(0, 2).toUpperCase()}</Text></View>
-              <Text style={[s.teamName, teamNamePairStyle(t1, t2)]} numberOfLines={1}
-                adjustsFontSizeToFit minimumFontScale={0.8}>{t2}</Text>
+          <View style={s.scoreCard} accessible
+            accessibilityLabel={`${t1} ${sc1}, ${t2} ${sc2}${stats?.status ? `, ${stats.status === 'live' ? 'live' : stats.status === 'completed' ? 'full time' : stats.status}` : ''}`}>
+            {!!stats?.status && <StatusPill status={stats.status} size="sm" style={{ alignSelf: 'center', marginBottom: space.md }} />}
+            <View style={s.scoreRow}>
+              <View style={s.teamCol}>
+                <Avatar name={teamCode({ name: t1 })} size={48} />
+                {/* Two lines rather than shrinking or cutting a long name. */}
+                <AppText variant="footnote" weight="700" align="center" numberOfLines={2}>{t1}</AppText>
+              </View>
+              <AppText variant="largeTitle" weight="900" tone="accent" tabular style={{ paddingHorizontal: space.sm }}>
+                {sc1} <AppText variant="largeTitle" tone="muted">–</AppText> {sc2}
+              </AppText>
+              <View style={s.teamCol}>
+                <Avatar name={teamCode({ name: t2 })} size={48} />
+                <AppText variant="footnote" weight="700" align="center" numberOfLines={2}>{t2}</AppText>
+              </View>
             </View>
           </View>
+
+          {nothingYet && (
+            <EmptyState compact icon="chart-box-outline" title="No stats yet"
+              subtitle={stats?.status === 'scheduled' ? 'They appear here once the match starts.' : 'Nothing has been recorded for this match.'} />
+          )}
 
           {/* Period breakdown */}
           {periods.length > 0 &&
         <View style={s.section}>
-              <Text style={s.sectionTitle}>By Period</Text>
+              <AppText variant="subhead" weight="800" accessibilityRole="header" style={{ marginBottom: space.sm }}>By period</AppText>
               {periods.map((p) =>
-          <StatRow key={p.period} label={`Period ${p.period}`} a={p.score1} b={p.score2} />
+          <StatRow key={p.period} names={names} label={`Period ${p.period}`} a={p.score1} b={p.score2} />
           )}
             </View>
         }
@@ -170,62 +190,62 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
           {/* Sport aggregates */}
           {hasStats &&
         <View style={s.section}>
-              <Text style={s.sectionTitle}>Match Stats</Text>
+              <AppText variant="subhead" weight="800" accessibilityRole="header" style={{ marginBottom: space.sm }}>Match stats</AppText>
               {/* football / hockey */}
-              {corners && <StatRow label="Corners" a={corners.team1} b={corners.team2} />}
-              {penaltyCorners && <StatRow label="Penalty corners" a={penaltyCorners.team1} b={penaltyCorners.team2} />}
+              {corners && <StatRow names={names} label="Corners" a={corners.team1} b={corners.team2} />}
+              {penaltyCorners && <StatRow names={names} label="Penalty corners" a={penaltyCorners.team1} b={penaltyCorners.team2} />}
               {cards &&
           <>
-                  <StatRow label="Yellow cards" a={cards.team1.yellow} b={cards.team2.yellow} aColor={A.yellow} bColor={A.yellow} />
-                  <StatRow label="Red cards" a={cards.team1.red} b={cards.team2.red} aColor={A.red} bColor={A.red} />
+                  <StatRow names={names} label="Yellow cards" a={cards.team1.yellow} b={cards.team2.yellow} aColor={A.yellow} bColor={A.yellow} />
+                  <StatRow names={names} label="Red cards" a={cards.team1.red} b={cards.team2.red} aColor={A.red} bColor={A.red} />
                 </>
           }
               {/* badminton / table tennis */}
-              {games && <StatRow label="Games won" a={games.team1} b={games.team2} aColor={A.lime} bColor={A.lime} />}
-              {points && <StatRow label="Points" a={points.team1} b={points.team2} />}
-              {aces && <StatRow label="Aces" a={aces.team1} b={aces.team2} />}
-              {blocks && <StatRow label="Blocks" a={blocks.team1} b={blocks.team2} />}
-              {doubleFaults && <StatRow label="Double faults" a={doubleFaults.team1} b={doubleFaults.team2} aColor={A.red} bColor={A.red} />}
-              {strokes && <StatRow label="Strokes" a={strokes.team1} b={strokes.team2} />}
+              {games && <StatRow names={names} label="Games won" a={games.team1} b={games.team2} aColor={A.lime} bColor={A.lime} />}
+              {points && <StatRow names={names} label="Points" a={points.team1} b={points.team2} />}
+              {aces && <StatRow names={names} label="Aces" a={aces.team1} b={aces.team2} />}
+              {blocks && <StatRow names={names} label="Blocks" a={blocks.team1} b={blocks.team2} />}
+              {doubleFaults && <StatRow names={names} label="Double faults" a={doubleFaults.team1} b={doubleFaults.team2} aColor={A.red} bColor={A.red} />}
+              {strokes && <StatRow names={names} label="Strokes" a={strokes.team1} b={strokes.team2} />}
               {/* team sports */}
-              {fouls && <StatRow label="Fouls" a={fouls.team1} b={fouls.team2} />}
-              {timeouts && <StatRow label="Timeouts" a={timeouts.team1} b={timeouts.team2} />}
-              {touchPoints && <StatRow label="Touch points" a={touchPoints.team1} b={touchPoints.team2} />}
-              {tacklePoints && <StatRow label="Tackle points" a={tacklePoints.team1} b={tacklePoints.team2} />}
-              {bonusPoints && <StatRow label="Bonus points" a={bonusPoints.team1} b={bonusPoints.team2} aColor={A.lime} bColor={A.lime} />}
-              {allOuts && <StatRow label="All-outs" a={allOuts.team1} b={allOuts.team2} aColor={A.lime} bColor={A.lime} />}
-              {sevenMeters && <StatRow label="7m goals" a={sevenMeters.team1} b={sevenMeters.team2} />}
+              {fouls && <StatRow names={names} label="Fouls" a={fouls.team1} b={fouls.team2} />}
+              {timeouts && <StatRow names={names} label="Timeouts" a={timeouts.team1} b={timeouts.team2} />}
+              {touchPoints && <StatRow names={names} label="Touch points" a={touchPoints.team1} b={touchPoints.team2} />}
+              {tacklePoints && <StatRow names={names} label="Tackle points" a={tacklePoints.team1} b={tacklePoints.team2} />}
+              {bonusPoints && <StatRow names={names} label="Bonus points" a={bonusPoints.team1} b={bonusPoints.team2} aColor={A.lime} bColor={A.lime} />}
+              {allOuts && <StatRow names={names} label="All-outs" a={allOuts.team1} b={allOuts.team2} aColor={A.lime} bColor={A.lime} />}
+              {sevenMeters && <StatRow names={names} label="7m goals" a={sevenMeters.team1} b={sevenMeters.team2} />}
               {/* kho-kho */}
-              {outs && <StatRow label="Outs" a={outs.team1} b={outs.team2} />}
-              {bonuses && <StatRow label="Bonus points" a={bonuses.team1} b={bonuses.team2} aColor={A.lime} bColor={A.lime} />}
+              {outs && <StatRow names={names} label="Outs" a={outs.team1} b={outs.team2} />}
+              {bonuses && <StatRow names={names} label="Bonus points" a={bonuses.team1} b={bonuses.team2} aColor={A.lime} bColor={A.lime} />}
               {/* combat — special moves */}
-              {roundsWon && <StatRow label="Rounds won" a={roundsWon.team1} b={roundsWon.team2} />}
-              {knockdowns && <StatRow label="Knockdowns" a={knockdowns.team1} b={knockdowns.team2} aColor={A.red} bColor={A.red} />}
-              {punches && <StatRow label="Punches landed" a={punches.team1} b={punches.team2} />}
-              {takedowns && <StatRow label="Takedowns" a={takedowns.team1} b={takedowns.team2} />}
-              {pins && <StatRow label="Pins" a={pins.team1} b={pins.team2} aColor={A.lime} bColor={A.lime} />}
-              {ippons && <StatRow label="Ippon" a={ippons.team1} b={ippons.team2} aColor={A.lime} bColor={A.lime} />}
-              {wazaAri && <StatRow label="Waza-ari" a={wazaAri.team1} b={wazaAri.team2} />}
+              {roundsWon && <StatRow names={names} label="Rounds won" a={roundsWon.team1} b={roundsWon.team2} />}
+              {knockdowns && <StatRow names={names} label="Knockdowns" a={knockdowns.team1} b={knockdowns.team2} aColor={A.red} bColor={A.red} />}
+              {punches && <StatRow names={names} label="Punches landed" a={punches.team1} b={punches.team2} />}
+              {takedowns && <StatRow names={names} label="Takedowns" a={takedowns.team1} b={takedowns.team2} />}
+              {pins && <StatRow names={names} label="Pins" a={pins.team1} b={pins.team2} aColor={A.lime} bColor={A.lime} />}
+              {ippons && <StatRow names={names} label="Ippon" a={ippons.team1} b={ippons.team2} aColor={A.lime} bColor={A.lime} />}
+              {wazaAri && <StatRow names={names} label="Waza-ari" a={wazaAri.team1} b={wazaAri.team2} />}
               {/* skateboard */}
-              {runsLanded && <StatRow label="Runs landed" a={runsLanded.team1} b={runsLanded.team2} />}
-              {crashes && <StatRow label="Crashes" a={crashes.team1} b={crashes.team2} aColor={A.red} bColor={A.red} />}
+              {runsLanded && <StatRow names={names} label="Runs landed" a={runsLanded.team1} b={runsLanded.team2} />}
+              {crashes && <StatRow names={names} label="Crashes" a={crashes.team1} b={crashes.team2} aColor={A.red} bColor={A.red} />}
             </View>
         }
 
           {/* Per-player scorecard — grouped by team */}
           {playerStats.length > 0 &&
         <View style={s.section}>
-              <Text style={s.sectionTitle}>Player Scorecard</Text>
+              <AppText variant="subhead" weight="800" accessibilityRole="header" style={{ marginBottom: space.sm }}>Player scorecard</AppText>
               {[['team1', t1], ['team2', t2]].map(([side, tname]) => {
                 const ps = playerStats.filter((p) => p.side === side);
                 if (!ps.length) return null;
                 return (
                   <View key={side} style={s.playerGroup}>
-                    <Text style={s.playerGroupTitle}>{tname}</Text>
+                    <AppText variant="micro" tone="accent" upper style={{ marginTop: space.sm, marginBottom: 2 }}>{tname}</AppText>
                     {ps.map((p) => (
-                      <View key={p.playerId} style={s.playerRow}>
-                        <Text style={s.playerName} numberOfLines={1}>{p.name}</Text>
-                        <Text style={s.playerLine} numberOfLines={1}>{summarizePlayer(p)}</Text>
+                      <View key={p.playerId} style={s.playerRow} accessible accessibilityLabel={`${p.name}, ${summarizePlayer(p)}`}>
+                        <AppText variant="callout" weight="700" numberOfLines={1} style={{ flex: 1 }}>{p.name}</AppText>
+                        <AppText variant="caption" tone="muted" numberOfLines={1}>{summarizePlayer(p)}</AppText>
                       </View>
                     ))}
                   </View>);
@@ -241,29 +261,11 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
 
 const makeS = (A) => StyleSheet.create({
   root: { flex: 1, backgroundColor: A.bg },  // ScreenHeader clears the status bar
-  header: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 10 },
-  backBtn: { padding: 2 },
-  headerTitle: { color: A.ink, fontSize: 17, fontWeight: '800' },
-  empty: { color: A.inkDim, textAlign: 'center', marginTop: 40 },
-
-  scoreCard: { flexDirection: 'row', alignItems: 'center', backgroundColor: A.surfaceLow, borderRadius: 18, padding: 18, borderWidth: 1, borderColor: A.line },
-  teamCol: { flex: 1, alignItems: 'center', gap: 8 },
-  badge: { width: 48, height: 48, borderRadius: 24, backgroundColor: A.surfaceHigh, alignItems: 'center', justifyContent: 'center' },
-  badgeTxt: { color: A.ink, fontWeight: '900', fontSize: 16 },
-  teamName: { color: A.ink, fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  scoreMid: { paddingHorizontal: 8 },
-  score: { color: A.lime, fontSize: 30, fontWeight: '900' },
-  scoreDash: { color: A.inkDim },
-
-  section: { backgroundColor: A.surfaceLow, borderRadius: 16, padding: 14, marginTop: 14, borderWidth: 1, borderColor: A.line },
-  sectionTitle: { color: A.ink, fontSize: 14, fontWeight: '800', marginBottom: 8 },
-  statRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, borderTopWidth: 1, borderTopColor: A.line },
-  statVal: { flex: 1, color: A.ink, fontSize: 16, fontWeight: '800' },
-  statLabel: { flex: 2, color: A.inkDim, fontSize: 12.5, textAlign: 'center', fontWeight: '600' },
-
-  playerGroup: { marginTop: 6 },
-  playerGroupTitle: { color: A.lime, fontSize: 11, fontWeight: '800', letterSpacing: 0.5, marginTop: 8, marginBottom: 2 },
-  playerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, paddingVertical: 7, borderTopWidth: 1, borderTopColor: A.line },
-  playerName: { flex: 1, color: A.ink, fontSize: 13.5, fontWeight: '700' },
-  playerLine: { flexShrink: 0, color: A.inkDim, fontSize: 12, fontWeight: '600' }
+  scoreCard: { backgroundColor: A.surfaceLow, borderRadius: radius.lg, padding: space.lg + 2, borderWidth: 1, borderColor: A.line },
+  scoreRow: { flexDirection: 'row', alignItems: 'center' },
+  teamCol: { flex: 1, alignItems: 'center', gap: space.sm },
+  section: { backgroundColor: A.surfaceLow, borderRadius: radius.lg, padding: space.md + 2, marginTop: space.md + 2, borderWidth: 1, borderColor: A.line },
+  statRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: A.line },
+  playerGroup: { marginTop: space.xs + 2 },
+  playerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm + 2, paddingVertical: space.xs + 3, borderTopWidth: 1, borderTopColor: A.line },
 });

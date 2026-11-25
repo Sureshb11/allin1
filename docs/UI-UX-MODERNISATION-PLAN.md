@@ -1277,6 +1277,24 @@ Video Analysis):
 - **Kept:** `LegendsApi.getMatchInsights` and the backend's `/matches/:id/insights`, which are harmless if Scorecard
   ever wants them.
 - **The plan's "charts on the token palette" is moot.** Both the dev and release bundles build.
+
+**25 Nov 2026 — Match stats** (`screens/MatchStatsScreen.js`, every sport except cricket):
+- **States:**
+  - a failed load was a bare "Couldn't load match stats." with no retry. It's now `EmptyState` with Try again;
+  - a failed live poll keeps the score already on screen;
+  - loading is `LoadingState`;
+  - a match with nothing recorded says "No stats yet", and for a scheduled match "They appear here once the match
+    starts". It used to be a scoreboard over empty space.
+- **Scoreboard:**
+  - a `StatusPill` shows live, final or scheduled (nothing said which before);
+  - the team badges were the name's first two letters and are now `Avatar` from `teamCode`;
+  - team names wrap to two lines instead of shrinking on one;
+  - the card reads as one element: "Chennai 2, Mumbai 1, live".
+- **Screen readers:** each stat row reads as one element ("Corners, Chennai 3, Mumbai 5"), as does each player row.
+  Section titles are headers.
+- **Type:** all text is `AppText` (the 12.5pt and 13.5pt sizes are gone), with spacing on tokens.
+- **Not checked in the simulator:** it opens only for non-cricket matches, and reaching one means switching the
+  account's active sport, which writes to the profile.
 ---
 
 ## 6. Screen by screen
