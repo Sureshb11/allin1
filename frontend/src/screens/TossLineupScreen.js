@@ -260,10 +260,18 @@ function PlayerList({ teamId, teamName, xi, setXI, lead, setLead, refresh, onAdd
    'flats' = the flat blade face (willow + team sticker); 'hills' = the
    rounded back with the central spine ridge. These are the two outcomes a
    bat-flip toss lands on ("hills or flats", à la the Big Bash League). */
+// The bat's real-world colours: it's an illustration of willow and a rubber
+// grip, the same in every theme (like the ball art), so these are named here
+// once rather than mapped to theme tokens.
+const BAT = { // ui-guard: allow (illustration colours, theme-independent)
+  willowFace: '#e7d2a6', willowBack: '#d7bc8b', grain: '#d9be89', toe: '#c7a86f',
+  spine: '#c3a56d', spineShine: '#efdcb2', grip: '#2c2723', gripRing: '#4c443c', label: '#ffffff',
+};
+
 function BatSvg({ face, accent }) {
   const flats = face === 'flats';
-  const willow = flats ? '#e7d2a6' : '#d7bc8b';
-  const grip = '#2c2723';
+  const willow = flats ? BAT.willowFace : BAT.willowBack;
+  const grip = BAT.grip;
   // Drawn horizontally: grip handle on the left, blade + toe to the right.
   return (
     <Svg width="204" height="74" viewBox="0 0 220 80">
@@ -272,28 +280,28 @@ function BatSvg({ face, accent }) {
       {flats ? (
         <>
           {/* grain + team sticker + FLATS label on the flat face */}
-          <Line x1="78" y1="31" x2="198" y2="31" stroke="#d9be89" strokeWidth="1.5" />
-          <Line x1="78" y1="49" x2="198" y2="49" stroke="#d9be89" strokeWidth="1.5" />
+          <Line x1="78" y1="31" x2="198" y2="31" stroke={BAT.grain} strokeWidth="1.5" />
+          <Line x1="78" y1="49" x2="198" y2="49" stroke={BAT.grain} strokeWidth="1.5" />
           <Rect x="98" y="27" width="64" height="26" rx="6" fill={accent} />
-          <SvgText x="130" y="45" fontSize="14" fontWeight="bold" fill="#ffffff" textAnchor="middle">FLATS</SvgText>
-          <Rect x="196" y="26" width="8" height="28" rx="4" fill="#c7a86f" />
+          <SvgText x="130" y="45" fontSize="14" fontWeight="bold" fill={BAT.label} textAnchor="middle">FLATS</SvgText>
+          <Rect x="196" y="26" width="8" height="28" rx="4" fill={BAT.toe} />
         </>
       ) : (
         <>
           {/* raised central spine + accent label ("HILLS") on the back */}
-          <Rect x="62" y="34" width="146" height="12" rx="6" fill="#c3a56d" />
-          <Line x1="66" y1="40" x2="92" y2="40" stroke="#efdcb2" strokeWidth="1.5" opacity="0.7" />
-          <Line x1="168" y1="40" x2="204" y2="40" stroke="#efdcb2" strokeWidth="1.5" opacity="0.7" />
+          <Rect x="62" y="34" width="146" height="12" rx="6" fill={BAT.spine} />
+          <Line x1="66" y1="40" x2="92" y2="40" stroke={BAT.spineShine} strokeWidth="1.5" opacity="0.7" />
+          <Line x1="168" y1="40" x2="204" y2="40" stroke={BAT.spineShine} strokeWidth="1.5" opacity="0.7" />
           <Rect x="98" y="27" width="64" height="26" rx="6" fill={accent} />
-          <SvgText x="130" y="45" fontSize="14" fontWeight="bold" fill="#ffffff" textAnchor="middle">HILLS</SvgText>
+          <SvgText x="130" y="45" fontSize="14" fontWeight="bold" fill={BAT.label} textAnchor="middle">HILLS</SvgText>
         </>
       )}
       {/* handle + grip rings (same on both faces) */}
       <Rect x="6" y="34" width="60" height="12" rx="6" fill={grip} />
-      <Line x1="20" y1="34" x2="20" y2="46" stroke="#4c443c" strokeWidth="2" />
-      <Line x1="30" y1="34" x2="30" y2="46" stroke="#4c443c" strokeWidth="2" />
-      <Line x1="40" y1="34" x2="40" y2="46" stroke="#4c443c" strokeWidth="2" />
-      <Line x1="50" y1="34" x2="50" y2="46" stroke="#4c443c" strokeWidth="2" />
+      <Line x1="20" y1="34" x2="20" y2="46" stroke={BAT.gripRing} strokeWidth="2" />
+      <Line x1="30" y1="34" x2="30" y2="46" stroke={BAT.gripRing} strokeWidth="2" />
+      <Line x1="40" y1="34" x2="40" y2="46" stroke={BAT.gripRing} strokeWidth="2" />
+      <Line x1="50" y1="34" x2="50" y2="46" stroke={BAT.gripRing} strokeWidth="2" />
     </Svg>
   );
 }

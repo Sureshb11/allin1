@@ -1428,6 +1428,14 @@ Video Analysis):
     token, a deleted user and no token all return 401. `npm test` is 123/123.
   - **Needs the backend deploy.** Until then the app's refresh gets a 404 and quietly keeps the current token.
 
+**25 Nov 2026 — Toss & lineup** (`screens/TossLineupScreen.js`):
+- **The audit's "15 raw colours" were all the bat-flip illustration** (willow, grain, grip). They're real-world
+  art colours, the same in every theme like the ball art, so they're now one named `BAT` palette, documented and
+  marked for the guard, rather than theme tokens. The app's count went from 83 to 76.
+- **Nothing else needed fixing.** The screen already had a squad skeleton, a failed state with retry, radio and
+  checkbox roles, labelled captain and keeper toggles, and a flip that respects Reduce Motion.
+- **Not checked in the simulator:** it's reached by creating a match, which writes to production.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.
