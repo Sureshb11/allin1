@@ -17,6 +17,7 @@ import BrandLogo from '../components/BrandLogo';
 import GradientButton from '../components/GradientButton';
 import ThemeToggleButton from '../components/ThemeToggleButton';
 import OtpInput from '../components/OtpInput';
+import { type } from '../theme/tokens';
 
 // ISO badge instead of a flag emoji: the RN font patch forces Selawik on every
 // Text, and on iOS the regional-indicator flags rendered as two missing-glyph
@@ -204,7 +205,7 @@ export default function LoginScreen({ navigation }) {
   return (
     <KeyboardAvoidingView style={s.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
-      <TopGlow color={DS.blueSoft || '#3b82f6'} dim={!isDark} />
+      <TopGlow color={DS.blueSoft} dim={!isDark} />
 
       <ScrollView contentContainerStyle={s.scroll} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
         {/* Brand Header */}
@@ -287,12 +288,15 @@ export default function LoginScreen({ navigation }) {
                   onChangeText={setFullName}
                   autoCapitalize="words"
                   autoFocus
+                  textContentType="name"
+                  autoComplete="name"
+                  accessibilityLabel="Your full name"
                   editable={!loading}
                   returnKeyType="done"
                   onSubmitEditing={handleSaveName}
                 />
                 {fullName.length > 0 && (
-                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={() => setFullName('')} style={s.clearInputBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Clear name" onPress={() => setFullName('')} style={s.clearInputBtn} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <Icon name="close-circle" size={20} color={DS.textMuted} />
                   </TouchableOpacity>
                 )}
@@ -307,7 +311,7 @@ export default function LoginScreen({ navigation }) {
                 disabled={fullName.trim().length < 2}
                 height={56}
                 style={s.primary}
-                textStyle={{ fontSize: 16 }}
+                textStyle={{ fontSize: type.body.fontSize }}
               />
             </>
           ) : showOtpStep ? (
@@ -341,7 +345,7 @@ export default function LoginScreen({ navigation }) {
                 disabled={otp.length < 4}
                 height={56}
                 style={s.primary}
-                textStyle={{ fontSize: 16 }}
+                textStyle={{ fontSize: type.body.fontSize }}
               />
 
               <View style={s.altRow}>
@@ -370,6 +374,8 @@ export default function LoginScreen({ navigation }) {
                   style={s.country}
                   onPress={handlePresentModalPress}
                   activeOpacity={0.8}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Country code ${selectedCountry.name || ''} ${countryCode}. Change`}
                 >
                   <View style={s.isoBadge}><Text style={s.isoText}>{selectedCountry.iso}</Text></View>
                   <Text style={s.code}>{countryCode}</Text>
@@ -377,7 +383,7 @@ export default function LoginScreen({ navigation }) {
                 </TouchableOpacity>
 
                 <Animated.View style={[s.phoneInputWrap, { 
-                  borderColor: focusPhoneAnim.interpolate({ inputRange: [0, 1], outputRange: [DS.surfaceHighest || '#2a2f42', DS.blueSoft || '#3b82f6'] })
+                  borderColor: focusPhoneAnim.interpolate({ inputRange: [0, 1], outputRange: [DS.surfaceHighest, DS.blueSoft] })
                 }]}>
                   <TextInput
                     style={s.phoneInputInner}
@@ -391,11 +397,21 @@ export default function LoginScreen({ navigation }) {
                     onFocus={() => Animated.timing(focusPhoneAnim, { toValue: 1, duration: 200, useNativeDriver: false }).start()}
                     onBlur={() => { if (!phoneNumber) Animated.timing(focusPhoneAnim, { toValue: 0, duration: 200, useNativeDriver: false }).start(); }}
                     keyboardType="phone-pad"
+                    textContentType="telephoneNumber"
+                    autoComplete="tel"
+                    accessibilityLabel="Phone number, 10 digits"
                     maxLength={10}
                     editable={!loading}
                   />
                 </Animated.View>
               </View>
+              {/* Why Send OTP is still grey: it stays disabled until all ten
+                  digits are in, and said nothing about it. */}
+              <Text style={s.phoneHint} accessibilityLiveRegion="polite">
+                {phoneNumber.length > 0 && phoneNumber.length < 10
+                  ? `${10 - phoneNumber.length} more digit${10 - phoneNumber.length === 1 ? '' : 's'}`
+                  : ' '}
+              </Text>
 
               {/* Bottom Sheet for Country Code Selection */}
               <BottomSheetModal
@@ -414,6 +430,9 @@ export default function LoginScreen({ navigation }) {
                   {COUNTRIES.map((c) => (
                     <TouchableOpacity
                       key={c.code}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: c.code === countryCode }}
+                      accessibilityLabel={`${c.name} ${c.code}`}
                       style={[s.dropRow, c.code === countryCode && s.dropRowActive]}
                       onPress={() => {
                         setCountryCode(c.code);
@@ -438,7 +457,7 @@ export default function LoginScreen({ navigation }) {
                 disabled={phoneNumber.length < 10}
                 height={56}
                 style={s.primary}
-                textStyle={{ fontSize: 16 }}
+                textStyle={{ fontSize: type.body.fontSize }}
               />
             </>
           )}
@@ -462,73 +481,73 @@ const makeS = (DS) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', gap: 7, alignSelf: 'flex-start',
     backgroundColor: DS.lime + '1f', borderRadius: 20, paddingHorizontal: 12, paddingVertical: 6, marginBottom: 16
   },
-  pillBlue: { backgroundColor: (DS.blueSoft || '#3b82f6') + '2b' },
+  pillBlue: { backgroundColor: DS.blueSoft + '2b' },
   pillDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: DS.lime },
-  pillTxt: { fontSize: 11, fontWeight: '800', color: DS.lime, letterSpacing: 1.5 },
-  h1: { fontSize: 44, fontWeight: '900', color: DS.textPrimary, lineHeight: 48, letterSpacing: -0.5 },
-  h1Accent: { color: DS.blueSoft || '#3b82f6' },
-  sub: { fontSize: 15, fontWeight: '600', color: DS.textVariant, lineHeight: 22, marginTop: 12 },
+  pillTxt: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.lime, letterSpacing: 1.5 },
+  h1: { fontSize: type.display.fontSize, fontWeight: '900', color: DS.textPrimary, lineHeight: 48, letterSpacing: -0.5 },
+  h1Accent: { color: DS.blueSoft },
+  sub: { fontSize: type.subhead.fontSize, fontWeight: '600', color: DS.textVariant, lineHeight: 22, marginTop: 12 },
 
   form: {
     marginHorizontal: 16, backgroundColor: DS.surfaceLow, borderRadius: 28, padding: 20,
     ...(DS.mode === 'dark' ? {
-      shadowColor: DS.blueSoft || '#3b82f6', shadowOpacity: 0.15, shadowRadius: 20,
+      shadowColor: DS.blueSoft, shadowOpacity: 0.15, shadowRadius: 20,
       shadowOffset: { width: 0, height: 0 }, elevation: 6,
     } : {}),
   },
   labelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: '800', color: DS.textSecondary, letterSpacing: 1.8 },
+  label: { fontSize: type.caption.fontSize, fontWeight: '800', color: DS.textSecondary, letterSpacing: 1.8 },
 
   phoneRow: { flexDirection: 'row', gap: 10, marginTop: 10 },
   country: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     backgroundColor: DS.surfaceHigh, borderRadius: 20, paddingHorizontal: 14, height: 58,
-    borderWidth: 1.5, borderColor: DS.surfaceHighest || '#2a2f42'
+    borderWidth: 1.5, borderColor: DS.surfaceHighest
   },
   isoBadge: {
     minWidth: 30, height: 22, paddingHorizontal: 5, borderRadius: 6,
     alignItems: 'center', justifyContent: 'center',
     backgroundColor: DS.tintAccentStrong, borderWidth: 1, borderColor: DS.borderAccent,
   },
-  isoText: { fontSize: 11, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
-  code: { fontSize: 16, fontWeight: '800', color: DS.textPrimary },
+  isoText: { fontSize: type.micro.fontSize, fontWeight: '900', letterSpacing: 0.8, color: DS.lime },
+  code: { fontSize: type.body.fontSize, fontWeight: '800', color: DS.textPrimary },
   phoneInputWrap: {
     flex: 1, backgroundColor: DS.surfaceHigh, borderRadius: 20, height: 58,
     borderWidth: 1.5, overflow: 'hidden'
   },
   phoneInputInner: {
     flex: 1, paddingHorizontal: 16,
-    fontSize: 19, fontWeight: '800', color: DS.textPrimary, letterSpacing: 1.2
+    fontSize: type.headline.fontSize, fontWeight: '800', color: DS.textPrimary, letterSpacing: 1.2
   },
   namePreviewBox: {
     flexDirection: 'row', alignItems: 'center', gap: 14,
     backgroundColor: DS.surfaceHigh, borderRadius: 20, padding: 14, marginBottom: 18,
-    borderWidth: 1.5, borderColor: (DS.blueSoft || '#3b82f6') + '40'
+    borderWidth: 1.5, borderColor: DS.blueSoft + '40'
   },
   avatarCircle: {
     width: 52, height: 52, borderRadius: 26,
     backgroundColor: DS.lime, alignItems: 'center', justifyContent: 'center',
     shadowColor: DS.lime, shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 6, elevation: 4
   },
-  avatarInitials: { fontSize: 20, fontWeight: '900', color: DS.bg },
+  avatarInitials: { fontSize: type.title3.fontSize, fontWeight: '900', color: DS.bg },
   namePreviewTextWrap: { flex: 1 },
-  previewTitle: { fontSize: 10, fontWeight: '800', color: DS.blueSoft || '#3b82f6', letterSpacing: 1.5 },
-  previewName: { fontSize: 18, fontWeight: '900', color: DS.textPrimary, marginTop: 2 },
-  previewTag: { fontSize: 11, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
+  previewTitle: { fontSize: type.micro.fontSize, fontWeight: '800', color: DS.blueSoft, letterSpacing: 1.5 },
+  previewName: { fontSize: type.headline.fontSize, fontWeight: '900', color: DS.textPrimary, marginTop: 2 },
+  previewTag: { fontSize: type.micro.fontSize, fontWeight: '600', color: DS.textMuted, marginTop: 2 },
 
   nameInputContainer: { position: 'relative', justifyContent: 'center', marginTop: 10, marginBottom: 16 },
   nameInput: {
     backgroundColor: DS.surfaceHigh, borderRadius: 16, paddingLeft: 16, paddingRight: 44, height: 58,
-    fontSize: 19, fontWeight: '800', color: DS.textPrimary,
-    borderWidth: 1.5, borderColor: DS.surfaceHighest || '#2a2f42'
+    fontSize: type.headline.fontSize, fontWeight: '800', color: DS.textPrimary,
+    borderWidth: 1.5, borderColor: DS.surfaceHighest
   },
   clearInputBtn: { position: 'absolute', right: 14 },
 
   dropdown: { backgroundColor: DS.surfaceHigh, borderRadius: 16, marginTop: 12, overflow: 'hidden' },
   dropRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 14 },
-  dropRowActive: { backgroundColor: (DS.blueDeep || '#1e3a8a') + '22' },
-  dropName: { flex: 1, fontSize: 15, color: DS.textPrimary, fontWeight: '600' },
-  dropCode: { fontSize: 14, color: DS.textMuted, fontWeight: '600' },
+  dropRowActive: { backgroundColor: DS.blueDeep + '22' },
+  dropName: { flex: 1, fontSize: type.subhead.fontSize, color: DS.textPrimary, fontWeight: '600' },
+  dropCode: { fontSize: type.callout.fontSize, color: DS.textMuted, fontWeight: '600' },
 
 
   testCodeChip: {
@@ -536,15 +555,16 @@ const makeS = (DS) => StyleSheet.create({
     backgroundColor: DS.lime + '14', borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14,
     marginTop: 12, alignSelf: 'center'
   },
-  testCodeTxt: { fontSize: 12, fontWeight: '600', color: DS.textSecondary },
+  testCodeTxt: { fontSize: type.caption.fontSize, fontWeight: '600', color: DS.textSecondary },
   testCodeBold: { color: DS.lime, fontWeight: '800' },
 
   primary: { borderRadius: 20, marginTop: 18 },
 
   altRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 16 },
-  linkMuted: { fontSize: 14, color: DS.textVariant, fontWeight: '700', paddingVertical: 6 },
-  linkAccent: { fontSize: 14, color: DS.blueSoft || '#3b82f6', fontWeight: '800', paddingVertical: 6 },
+  linkMuted: { fontSize: type.callout.fontSize, color: DS.textVariant, fontWeight: '700', paddingVertical: 6 },
+  linkAccent: { fontSize: type.callout.fontSize, color: DS.blueSoft, fontWeight: '800', paddingVertical: 6 },
 
-  footer: { fontSize: 12, color: DS.textSecondary, textAlign: 'center', marginTop: 24, paddingHorizontal: 24, lineHeight: 18 },
+  phoneHint: { fontSize: type.caption.fontSize, color: DS.textMuted, marginTop: 6, minHeight: 16 },
+  footer: { fontSize: type.caption.fontSize, color: DS.textSecondary, textAlign: 'center', marginTop: 24, paddingHorizontal: 24, lineHeight: 18 },
   footerLink: { color: DS.textVariant, fontWeight: '800' }
 });
