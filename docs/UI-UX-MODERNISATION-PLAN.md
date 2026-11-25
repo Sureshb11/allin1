@@ -1489,6 +1489,12 @@ unchanged):
   - spacing and corners are on tokens;
   - the section titles are headers, and each planned row reads as one element.
 
+**25 Nov 2026 — Pavilion** (`screens/PavilionScreen.js`, signature screen, so the layout is unchanged):
+- **Screen readers couldn't tell which tab was on.** The section pills, the segment tabs and the underline tabs now
+  have `tab` roles with a `selected` state, inside `tablist` containers.
+- The underline tabs' raw 12pt is now `type.caption`, and the touched padding is on tokens.
+- This closes the audit's list of large screens not yet reached.
+
 ## App-wide audit — 25 Nov 2026 (after the P1–P3 pass)
 
 `npm run ux:audit`, `npm run ui:contrast`, eslint, and a sweep for routes nothing navigates to.

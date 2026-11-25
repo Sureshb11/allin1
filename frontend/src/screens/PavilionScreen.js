@@ -1,5 +1,6 @@
 import React, { useLayoutEffect, useState, useRef, useEffect, useCallback } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, StatusBar, useWindowDimensions, ScrollView, Animated as RNAnimated } from 'react-native';
+import { space, type } from '../theme/tokens';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Animated, { useSharedValue, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -253,7 +254,8 @@ export default function PavilionScreen({ navigation, route }) {
         <View style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: DS.bg + 'E6' }}> 
           <AppHeader transparent />
           <View style={{ borderBottomWidth: 1, borderBottomColor: DS.border }}>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[C.navRow, { paddingHorizontal: 16, borderBottomWidth: 0, paddingBottom: 10 }]}>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[C.navRow, { paddingHorizontal: space.lg, borderBottomWidth: 0, paddingBottom: space.sm + 2 }]}
+              accessibilityRole="tablist">
               {L1_TABS.map((tab) => {
                 const isActive = activeL1 === tab.label;
                 return (
@@ -262,6 +264,7 @@ export default function PavilionScreen({ navigation, route }) {
                     style={[C.navPillTight, isActive ? C.navPillActive : C.navPillInactive]}
                     onPress={() => goToL1(tab.label)}
                     activeOpacity={0.85}
+                    accessibilityRole="tab" accessibilityState={{ selected: isActive }} accessibilityLabel={tab.label}
                   >
                     <Icon name={tab.icon} size={14} color={isActive ? CONTROL.onGreen : CONTROL.slate} />
                     <Text
@@ -278,7 +281,7 @@ export default function PavilionScreen({ navigation, route }) {
             {/* Level 2 Tabs */}
             {PAGES.filter(p => p.label === activeL1 && p.l2).length > 0 && (
               activePage.l2Style === 'segment' ? (
-              <View style={[C.segment, { paddingHorizontal: 16, paddingBottom: 10 }]}>
+              <View style={[C.segment, { paddingHorizontal: space.lg, paddingBottom: space.sm + 2 }]} accessibilityRole="tablist">
                 {PAGES.filter(p => p.label === activeL1 && p.l2).map((p) => {
                   const isActive = activePage.l2 === p.l2;
                   return (
@@ -287,6 +290,7 @@ export default function PavilionScreen({ navigation, route }) {
                       style={[C.segBtn, isActive && C.segBtnOn]}
                       onPress={() => goToL2(p.l2)}
                       activeOpacity={0.85}
+                      accessibilityRole="tab" accessibilityState={{ selected: isActive }}
                     >
                       <Text style={[C.segText, isActive && C.segTextOn]}>{p.l2Label}</Text>
                     </TouchableOpacity>
@@ -294,7 +298,8 @@ export default function PavilionScreen({ navigation, route }) {
                 })}
               </View>
               ) : (
-              <ScrollView ref={l2ScrollRef} horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ flexDirection: 'row', gap: 24, paddingHorizontal: 16, paddingBottom: 0 }}>
+              <ScrollView ref={l2ScrollRef} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist"
+                contentContainerStyle={{ flexDirection: 'row', gap: 24, paddingHorizontal: 16, paddingBottom: 0 }}>
                 {PAGES.filter(p => p.label === activeL1 && p.l2).map((p) => {
                   const isActive = activePage.l2 === p.l2;
                   return (
@@ -310,8 +315,9 @@ export default function PavilionScreen({ navigation, route }) {
                       style={{ paddingVertical: 12, borderBottomWidth: 2, borderBottomColor: isActive ? CONTROL.green : 'transparent' }}
                       onPress={() => goToL2(p.l2)}
                       activeOpacity={0.85}
+                      accessibilityRole="tab" accessibilityState={{ selected: isActive }}
                     >
-                      <Text style={{ fontSize: 12, letterSpacing: 0.5, color: isActive ? CONTROL.green : DS.textMuted, fontWeight: isActive ? '800' : '600' }}>
+                      <Text style={{ fontSize: type.caption.fontSize, letterSpacing: 0.5, color: isActive ? CONTROL.green : DS.textMuted, fontWeight: isActive ? '800' : '600' }}>
                         {p.l2Label}
                       </Text>
                     </TouchableOpacity>
