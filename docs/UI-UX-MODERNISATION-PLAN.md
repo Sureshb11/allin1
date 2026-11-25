@@ -925,6 +925,24 @@ tournament's Leaderboard tab):
 - **Tokens:** the availability pill uses `DS.tintDanger` / `DS.tintAccentStrong`, and every size is on type tokens.
 - **Checked in the simulator:** the empty state and the day strip; picking Fri 27 changes the subtitle to that day.
   There are no grounds in the database, so slots weren't seen.
+
+**25 Nov 2026 — My bookings and Bookings received** (`screens/MyBookingsScreen.js`, `screens/OwnerBookingsScreen.js`):
+- **Owner side brought up to My bookings:**
+  - its hand-made pills (one a raw `#F59E0B` amber) are now `StatusPill`s, with the same kinds as My bookings and the
+    owner's own wording;
+  - the pill sits above the slot, as on My bookings, instead of beside it, where long labels wrapped and squeezed the
+    slot;
+  - Call / Decline / Confirm are `Button`s with loading states. Decline and Confirm name the booker and the slot for
+    screen readers ("Confirm Ravi, 6pm, Fri 27 Nov").
+  - Every size and gap is on tokens.
+- **Both screens:**
+  - the filter is `Tabs variant="segmented"`;
+  - money goes through `fmtPrice`, so a paid ₹99.50 no longer rounds to ₹100;
+  - a failed load says "Check your connection and try again", not the server's raw "Not Found";
+  - Pay names the ground for screen readers.
+- **The Cancel and Decline alerts stay:** both are destructive and the other person is told.
+- **Checked in the simulator:** My bookings opens on the failed-load state. The live API answers 404 for
+  `/grounds/bookings/mine` and `/owner` even signed out, so those routes aren't deployed yet. Rows weren't seen.
 ---
 
 ## 6. Screen by screen

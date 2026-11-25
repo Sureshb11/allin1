@@ -10,22 +10,21 @@ import { View, StyleSheet, FlatList, TouchableOpacity, RefreshControl, Linking, 
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import EmptyState from '../components/EmptyState';
-import SegmentedControl from '../components/SegmentedControl';
 import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
 import { payThroughLink, announceBookingPayment } from '../utils/payments';
-import { fmtDate, fmtNumber, localISODate } from '../utils/format';
+import { fmtDate, fmtPrice, localISODate } from '../utils/format';
 import { useTabBarClearance } from '../components/AutoHideTabBar';
-import { AppText, Button, StatusPill, Skeleton } from '../components/ui';
+import { AppText, Button, StatusPill, Skeleton, Tabs } from '../components/ui';
 import { radius, space } from '../theme/tokens';
 
-const FILTERS = [{ id: 'upcoming', label: 'Upcoming' }, { id: 'past', label: 'Past' }];
+const FILTERS = [{ key: 'upcoming', label: 'Upcoming' }, { key: 'past', label: 'Past' }];
 const slotLabel = (s) => String(s || '').replace(/^\w/, (c) => c.toUpperCase());
 const dayKey = (d) => localISODate(new Date(d));
 
 function statusOf(b, today) {
   // `pill` is the StatusPill kind that colours it; `label` is this screen's wording.
-  if (b.payment) return { key: 'paid', label: `PAID ₹${fmtNumber(Math.round(b.payment.amount / 100))}`, pill: 'confirmed' };
+  if (b.payment) return { key: 'paid', label: `PAID ${fmtPrice(b.payment.amount / 100)}`, pill: 'confirmed' };
   if (b.status === 'confirmed') return { key: 'confirmed', label: 'CONFIRMED', pill: 'confirmed' };
   if (b.status === 'declined') return { key: 'declined', label: 'DECLINED', pill: 'declined' };
   if (b.status === 'cancelled') return { key: 'cancelled', label: 'CANCELLED', pill: 'cancelled' };
@@ -100,7 +99,7 @@ export default function MyBookingsScreen({ navigation }) {
   if (loading) return <View style={{ flex: 1, backgroundColor: DS.bg }}><Skeleton.List card rows={4} avatar={48} /></View>;
 
   if (error && !rows.length) {
-    return <EmptyState icon="cloud-off-outline" title="Couldn’t load your bookings" subtitle={error}
+    return <EmptyState icon="cloud-off-outline" title="Couldn’t load your bookings" subtitle="Check your connection and try again."
                        action={{ label: 'Try again', onPress: () => { setLoading(true); load().finally(() => setLoading(false)); } }} />;
   }
 
@@ -113,7 +112,7 @@ export default function MyBookingsScreen({ navigation }) {
   return (
     <View style={s.container}>
       <View style={s.top}>
-        <SegmentedControl options={FILTERS} value={filter} onChange={setFilter} />
+        <Tabs variant="segmented" items={FILTERS} value={filter} onChange={setFilter} />
       </View>
       <FlatList
         data={list}
@@ -164,12 +163,13 @@ export default function MyBookingsScreen({ navigation }) {
                   )}
                   <View style={{ flex: 1 }} />
                   {canCancel && (
-                    <Button label={isBusy && busy.what === 'cancel' ? 'Cancelling…' : 'Cancel'} variant="secondary" tone="danger" size="sm"
+                    <Button label="Cancel" loading={isBusy && busy.what === 'cancel'} variant="secondary" tone="danger" size="sm"
                       onPress={() => cancel(b)} disabled={isBusy} accessibilityLabel={`Cancel booking at ${b.ground?.name}`} />
                   )}
                   {b.st.key === 'unpaid' && (
-                    <Button label={`Pay ₹${fmtNumber(b.amount || 0)}`} icon="credit-card-outline" size="sm"
-                      loading={isBusy && busy.what === 'pay'} onPress={() => pay(b)} disabled={isBusy} />
+                    <Button label={`Pay ${fmtPrice(b.amount || 0)}`} icon="credit-card-outline" size="sm"
+                      loading={isBusy && busy.what === 'pay'} onPress={() => pay(b)} disabled={isBusy}
+                      accessibilityLabel={`Pay ${fmtPrice(b.amount || 0)} for ${b.ground?.name || 'this booking'}`} />
                   )}
                 </View>
               )}
@@ -183,7 +183,7 @@ export default function MyBookingsScreen({ navigation }) {
 
 // The explanation under a booking — one style, so every state reads the same.
 const Hint = ({ children }) => (
-  <AppText variant="caption" weight="400" tone="secondary" style={{ marginTop: space.sm + 2, lineHeight: 17 }}>{children}</AppText>
+  <AppText variant="caption" weight="400" tone="secondary" style={{ marginTop: space.sm + 2 }}>{children}</AppText>
 );
 
 const makeStyles = (DS) => StyleSheet.create({
