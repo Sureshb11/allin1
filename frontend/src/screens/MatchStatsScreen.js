@@ -3,7 +3,8 @@ import { useTheme, useThemedStyles, useArenaColors } from "../theme/ThemeContext
 // (football: cards & corners) from GET /matches/:id/sport-stats.
 import { useState, useCallback, useLayoutEffect, useRef, useEffect } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
-import { View, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import { View, StyleSheet, ScrollView, StatusBar, RefreshControl } from 'react-native';
+import { showToast } from '../components/Toast';
 import legendsApi from '../services/LegendsApi';
 import EmptyState, { LoadingState } from '../components/EmptyState';
 import { AppText, Avatar, StatusPill } from '../components/ui';
@@ -64,6 +65,16 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
+  const [refreshing, setRefreshing] = useState(false);
+  // Pull to refresh: a finished match stops polling, so this is the way to check
+  // for a late correction. A failed pull keeps the score on screen.
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    const res = await legendsApi.getSportStats(matchId);
+    if (res?.success) setStats(res.data);
+    else showToast(res?.error || "Couldn't refresh the match.", 'error');
+    setRefreshing(false);
+  }, [matchId]);
 
   useLayoutEffect(() => {
     // The route already sets headerShown:false, and this screen draws its own
@@ -151,7 +162,8 @@ const A = useArenaColors();const s = useThemedStyles(makeS);
       <EmptyState icon="cloud-off-outline" title="Couldn't load this match" subtitle="Check your connection and try again."
         action={{ label: 'Try again', icon: 'refresh', onPress: () => setReload((n) => n + 1) }} /> :
 
-      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space['3xl'] }}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space['3xl'] }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={A.lime} colors={[A.lime]} />}>
           {/* Scoreboard */}
           <View style={s.scoreCard} accessible
             accessibilityLabel={`${t1} ${sc1}, ${t2} ${sc2}${stats?.status ? `, ${stats.status === 'live' ? 'live' : stats.status === 'completed' ? 'full time' : stats.status}` : ''}`}>

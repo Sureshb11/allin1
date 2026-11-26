@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useLayoutEffect, useCallback } from 'react';
 import { AppImage, AppText, Button, IconButton } from '../components/ui';
-import { View, StyleSheet, ScrollView, Share, Dimensions } from 'react-native';
+import { View, StyleSheet, ScrollView, Share, Dimensions, RefreshControl } from 'react-native';
+import { showToast } from '../components/Toast';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { radius, space } from '../theme/tokens';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -33,6 +34,7 @@ const ProductDetailScreen = ({ route, navigation }) => {
     navigation.setOptions({ headerShown: true, headerBackVisible: true, headerTitle: 'Listing' });
   }, [navigation]);
 
+  const [refreshing, setRefreshing] = useState(false);
   const loadProduct = useCallback(async () => {
     setLoading(true);
     setFailed(null);
@@ -44,6 +46,15 @@ const ProductDetailScreen = ({ route, navigation }) => {
   }, [productId]);
 
   useEffect(() => { loadProduct(); }, [loadProduct]);
+
+  // Pull to refresh keeps the listing on screen; a failed pull is a toast.
+  const onRefresh = useCallback(async () => {
+    setRefreshing(true);
+    const res = await legendsApi.getMarketplaceProduct(productId);
+    if (res.success && res.data) setProduct(res.data);
+    else showToast(res.error || "Couldn't refresh this listing.", 'error');
+    setRefreshing(false);
+  }, [productId]);
 
   if (loading) return <LoadingState label="Loading listing…" />;
 
@@ -82,7 +93,8 @@ const ProductDetailScreen = ({ route, navigation }) => {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: space['5xl'] * 2 + insets.bottom }} showsVerticalScrollIndicator={false}>
+      <ScrollView contentContainerStyle={{ paddingBottom: space['5xl'] * 2 + insets.bottom }} showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={DS.lime} colors={[DS.lime]} />}>
         {images.length ? (
           <View>
             <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}

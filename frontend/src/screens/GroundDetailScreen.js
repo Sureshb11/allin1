@@ -58,6 +58,7 @@ export default function GroundDetailScreen({ route, navigation }) {
   const { id } = route.params;
   const [ground, setGround] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(null); // 'missing' | 'error'
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [isLightboxVisible, setLightboxVisible] = useState(false);
   const [activeLightboxIndex, setActiveLightboxIndex] = useState(0);
@@ -90,9 +91,14 @@ export default function GroundDetailScreen({ route, navigation }) {
   }, [id]);
 
   const loadGround = async () => {
+    setLoading(true);
+    setLoadError(null);
     const res = await LegendsApi.getGroundDetail(id);
     if (res.success) {
       setGround(res.data.ground);
+    } else {
+      // A dropped connection used to read as "Ground not found" with no retry.
+      setLoadError(/not found/i.test(res.error || '') ? 'missing' : 'error');
     }
     const revRes = await LegendsApi.getGroundReviews(id);
     if (revRes.success) {
@@ -203,9 +209,15 @@ export default function GroundDetailScreen({ route, navigation }) {
         <TouchableOpacity accessibilityRole="button" accessibilityLabel="Go back" hitSlop={8} style={styles.backButton} onPress={() => navigation.goBack()}>
           <Icon name="arrow-back" size={24} color={DS.white} />
         </TouchableOpacity>
-        <EmptyState icon="map-marker-off-outline" title="Ground not found"
-          subtitle="It may have been removed, or the link is out of date."
-          action={{ label: 'Go back', onPress: () => navigation.goBack() }} />
+        {loadError === 'error' ? (
+          <EmptyState icon="cloud-off-outline" title="Couldn't load this ground"
+            subtitle="Check your connection and try again."
+            action={{ label: 'Try again', icon: 'refresh', onPress: loadGround }} />
+        ) : (
+          <EmptyState icon="map-marker-off-outline" title="Ground not found"
+            subtitle="It may have been removed, or the link is out of date."
+            action={{ label: 'Go back', onPress: () => navigation.goBack() }} />
+        )}
       </View>
     );
   }

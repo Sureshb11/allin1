@@ -1601,6 +1601,18 @@ unchanged):
 **Blocked outside the app:** the backend deploy. Bookings, payments, badges (`/badges/mine`), the scorer board, team
 profiles (D-Vigo-S XI fails on production) and the duplicate "Match finished" fix all wait on it.
 
+### Last polish — 26 Nov 2026
+- **Spinners:** all 11 left are inline: upload overlays, a connecting badge, button busy states. None loads a list,
+  so none needs a skeleton.
+- **Pull to refresh:** added to Match stats and Product detail. A finished match stops polling, so a pull is how you
+  see a late correction. A failed pull keeps what's on screen and shows a toast.
+- **Ground detail:** a dropped connection used to say "Ground not found" with no way to retry. It now shows
+  "Couldn't load this ground" with Try again. A real 404 still says not found.
+- Ground detail has no pull to refresh, on purpose: its parallax hero needs `bounces={false}`.
+- Chat and the Quiz answer list are the only FlatLists without pull to refresh, and neither needs it.
+- The audit's 44/77 (EmptyState) and 32/77 (refresh) count forms and sheets too. Every screen that loads a list from
+  the API now has both.
+
 ## 6. Screen by screen
 
 Effort: **S** a day or less · **M** 2–3 days · **L** a week. Priority: **P1** most-used or most broken · **P2** next ·
