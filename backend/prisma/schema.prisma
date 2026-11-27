@@ -629,6 +629,10 @@ model UserBadge {
   earnedAt DateTime @default(now())
   badge    Badge    @relation(fields: [badgeId], references: [id])
   user     User     @relation(fields: [userId], references: [id])
+
+  // A badge is held once. lib/badges.js already skips badges a user has; this
+  // also stops two matches finishing at the same moment from both filing it.
+  @@unique([userId, badgeId])
 }
 
 // A tournament's identity and the handful of fields that lists, cards and

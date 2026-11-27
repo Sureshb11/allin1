@@ -11,6 +11,7 @@ import { computeAwards } from '../lib/mvp.js';
 import { persistMatchAwards, hasMatchAwards } from '../lib/awards.js';
 import { safeNotify, notifyUsers, notifyMatchLive, notifyMatchResult, pingMatchWatchers } from '../lib/notify.js';
 import { claimCompletion } from '../lib/matchCompletion.js';
+import { awardMatchBadges } from '../lib/badges.js';
 import { liveSummary } from '../lib/liveSummary.js';
 import { cleanStreamUrl, streamKind } from '../lib/streamLinks.js';
 import { canonicalVenue } from '../lib/venue.js';
@@ -1525,6 +1526,10 @@ router.put('/:id', authMiddleware, async (req, res) => {
       const full = await loadMatchForAwards(match.id);
       const awards = full ? computeAwards(full) : null;
       if (full) await persistMatchAwards(full, awards).catch((e) => console.error('[awards]', e.message));
+      // Badges (lib/badgeRules.js) — here, inside the claimCompletion gate, so a
+      // re-sent completion can't award twice. Needs the winner the awards read.
+      if (full) await awardMatchBadges(full, { db: prisma, notify: notifyUsers, winnerTeamId: awards?.winnerTeamId || null })
+        .catch((e) => console.error('[badges]', e.message));
       // If this match is a tournament fixture, auto-finalize it (score → standings
       // → bracket → honours → notifications). Guarded so it can't fail the completion.
       await reportMatchToTournament(match).catch((e) => console.error('[tournament report]', e.message));
