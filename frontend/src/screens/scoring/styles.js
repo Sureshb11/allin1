@@ -8,6 +8,11 @@ export const makeStyles = (DS) => {
   const CK = cricketColors(DS);
   return StyleSheet.create({
   root: { flex: 1, backgroundColor: DS.bg },
+  // Landscape (phone on a tripod): scoreboard + crease on the left, run pad on the right.
+  landRoot: { flexDirection: 'row' },
+  landLeft: { flex: 1.1, borderRightWidth: 1, borderRightColor: DS.line },
+  landRight: { flex: 1 },
+  landScroll: { flexGrow: 1 },
   // No-scroll: the content column fills the space between the scoreboard header
   // and tab bar; the scoring grid flexes to take whatever's left.
   body: { flex: 1, paddingTop: 8 },
@@ -392,6 +397,30 @@ export const makeStyles = (DS) => {
   modalClose: { backgroundColor: DS.surfaceHigh, borderRadius: radiusScale.md, paddingVertical: 13, marginTop: 12, alignItems: 'center' },
   modalCloseText: { fontSize: typeScale.callout.fontSize, fontWeight: '700', color: DS.textMuted }
 });
+};
+
+// Landscape adjustments, layered over the portrait styles so portrait never changes.
+// The status bar is hidden sideways, so the headers' fixed top padding (room for it)
+// becomes the safe-area top; the notch / Dynamic Island side gets its inset; the
+// sheets centre at a readable width and drop their height cap — SheetModal scrolls
+// them instead.
+export const landscapeStyles = (styles, setup, insets) => {
+  const side = { paddingLeft: 16 + insets.left, paddingRight: 16 + insets.right };
+  return {
+    styles: {
+      ...styles,
+      scoreboard: [styles.scoreboard, { paddingTop: 8 + insets.top, paddingLeft: 16 + insets.left, borderBottomWidth: 0 }],
+      creasePanel: [styles.creasePanel, { marginLeft: 16 + insets.left, marginTop: 8 }],
+      modalOverlay: [styles.modalOverlay, { alignItems: 'center', paddingLeft: insets.left, paddingRight: insets.right }],
+      modalSheet: [styles.modalSheet, { width: '100%', maxWidth: 640, maxHeight: 100000 }],
+      ocSheet: [styles.ocSheet, { maxHeight: 100000 }],
+    },
+    setup: {
+      ...setup,
+      header: [setup.header, { paddingTop: 12 + insets.top }, side],
+      body: [setup.body, side],
+    },
+  };
 };
 
 export const makeSetup = (DS) => StyleSheet.create({

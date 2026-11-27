@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import PlayerAvatar from '../../components/PlayerAvatar';
 
 export function OverCompleteSheet({ sc }) {
@@ -23,7 +24,7 @@ export function OverCompleteSheet({ sc }) {
           the sixth ball of every over was only asked about after the scorer had
           already picked the next bowler — and the last ball of an innings was
           never asked about at all, because the innings break got there first. */}
-      <Modal visible={!!overComplete && !showPlayerModal && !pendingShot} transparent animationType="slide"
+      <SheetModal visible={!!overComplete && !showPlayerModal && !pendingShot} transparent animationType="slide"
         onRequestClose={startNextOver}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalSheet, styles.ocSheet]}>
@@ -110,7 +111,7 @@ export function OverCompleteSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

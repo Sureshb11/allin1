@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Dimensions, Modal, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import { Dimensions, ScrollView, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { roleLabel } from '../../utils/squadOrder';
 import { Steps } from '../../components/ui';
@@ -133,7 +134,7 @@ export function SetupScreen({ sc }) {
           }
         </View>
 
-      <Modal visible={!!setupSelecting} transparent animationType="slide" onRequestClose={() => setSetupSelecting(null)}>
+      <SheetModal visible={!!setupSelecting} transparent animationType="slide" onRequestClose={() => setSetupSelecting(null)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -174,7 +175,7 @@ export function SetupScreen({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
       </View>
     </>
   );

@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { type as typeScale } from '../../theme/tokens';
 
@@ -17,7 +18,7 @@ export function MoreOptionsSheet({ sc }) {
   return (
     <>
       {/* ── MORE OPTIONS sheet — in-play secondary actions ── */}
-      <Modal visible={morePrompt} transparent animationType="slide" onRequestClose={() => setMorePrompt(false)}>
+      <SheetModal visible={morePrompt} transparent animationType="slide" onRequestClose={() => setMorePrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -127,7 +128,7 @@ export function MoreOptionsSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -142,7 +143,7 @@ export function SettingsSheets({ sc }) {
   return (
     <>
       {/* ── MATCH SETTINGS sheet (⚙) — End Innings/Match lives here ── */}
-      <Modal visible={showSettings} transparent animationType="slide" onRequestClose={() => setShowSettings(false)}>
+      <SheetModal visible={showSettings} transparent animationType="slide" onRequestClose={() => setShowSettings(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -227,10 +228,10 @@ export function SettingsSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── TRANSFER SCORER — hand scoring to another registered squad member ── */}
-      <Modal visible={transferPrompt} transparent animationType="slide" onRequestClose={() => setTransferPrompt(false)}>
+      <SheetModal visible={transferPrompt} transparent animationType="slide" onRequestClose={() => setTransferPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -252,10 +253,10 @@ export function SettingsSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── END REASON picker — confirm why the innings/match is ending ── */}
-      <Modal visible={endPrompt} transparent animationType="slide" onRequestClose={() => setEndPrompt(false)}>
+      <SheetModal visible={endPrompt} transparent animationType="slide" onRequestClose={() => setEndPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -300,7 +301,7 @@ export function SettingsSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -312,7 +313,7 @@ export function LevelSheet({ sc }) {
   } = sc;
   return (
     <>
-      <Modal visible={!!levelPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={!!levelPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -338,7 +339,7 @@ export function LevelSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

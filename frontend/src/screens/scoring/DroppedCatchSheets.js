@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 export function DroppedCatchSheets({ sc }) {
@@ -14,7 +15,7 @@ export function DroppedCatchSheets({ sc }) {
   return (
     <>
       {/* ── DROPPED CATCH · 1 of 3 — who put it down? ── */}
-      <Modal visible={dropFielderPrompt} transparent animationType="slide" onRequestClose={() => setDropFielderPrompt(false)}>
+      <SheetModal visible={dropFielderPrompt} transparent animationType="slide" onRequestClose={() => setDropFielderPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -38,10 +39,10 @@ export function DroppedCatchSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── DROPPED CATCH · 2 of 3 — a sitter or a screamer? ── */}
-      <Modal visible={dropDifficultyPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={dropDifficultyPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -70,11 +71,11 @@ export function DroppedCatchSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── DROPPED CATCH · 3 of 3 — runs off the ball. This commits it, so there
           is no Cancel: 0 is a real answer and the way out. ── */}
-      <Modal visible={dropRunsPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={dropRunsPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -94,7 +95,7 @@ export function DroppedCatchSheets({ sc }) {
             </Text>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

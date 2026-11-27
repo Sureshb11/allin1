@@ -6,6 +6,7 @@
 #import <React-RCTAppDelegate/RCTDefaultReactNativeFactoryDelegate.h>
 #import <React-RCTAppDelegate/RCTReactNativeFactory.h>
 #import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
+#import <OrientationDirector/OrientationDirector-Swift.h>
 
 @implementation AppDelegate
 
@@ -13,7 +14,19 @@
 {
   // iOS 27 refuses to launch an app built with its SDK that doesn't use scenes, so React Native
   // starts in SceneDelegate below, once there's a scene to put its window in.
+
+  // Info.plist allows landscape so the scoring screen can turn sideways (tripod at the boundary);
+  // every other screen is portrait. Start portrait before JS runs, so a phone held sideways at
+  // launch doesn't open the app landscape. ScoringScreen unlocks it (react-native-orientation-director).
+  SharedOrientationDirectorImpl.shared.supportedInterfaceOrientations = UIInterfaceOrientationMaskPortrait;
   return YES;
+}
+
+// What the window may turn to right now: portrait, unless the scoring screen has unlocked it.
+- (UIInterfaceOrientationMask)application:(UIApplication *)application
+    supportedInterfaceOrientationsForWindow:(UIWindow *)window
+{
+  return SharedOrientationDirectorImpl.shared.supportedInterfaceOrientations;
 }
 
 @end
@@ -70,6 +83,13 @@
 {
   [[NSNotificationCenter defaultCenter] postNotificationName:RCTWindowFrameDidChangeNotification
                                                       object:[UIApplication sharedApplication].delegate];
+}
+
+// iOS 27 asks the scene, not the app delegate (whose method above serves iOS 26 and earlier).
+- (UIInterfaceOrientationMask)supportedInterfaceOrientationsForWindowScene:(UIWindowScene *)windowScene
+    API_AVAILABLE(ios(27.0))
+{
+  return SharedOrientationDirectorImpl.shared.supportedInterfaceOrientations;
 }
 
 - (NSURL *)bundleURL

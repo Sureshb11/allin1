@@ -6,15 +6,16 @@
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../../utils/haptics';
+import { IconButton } from '../../components/ui';
 import { CAP } from './helpers';
 
 export function Scoreboard({ sc }) {
   const {
     DS, ballsLeft, battingTeamName, betweenOvers, biEnabled, biPaused, bowlingTeamName, crr, currentScore,
-    displayOver, filledOver, freeHit, inningsLabel, isInnings2, lastShot, matchComplete, matchData,
+    displayOver, filledOver, freeHit, inningsLabel, isInnings2, landscape, lastShot, matchComplete, matchData,
     matchResult, navigation, need, overRunsSoFar, overScrollRef, overStr, pendingShot, projected,
     renderBallDot, retryLastBall, rrr, setBiPaused, setPendingShot, setShowExitModal, setShowSettings,
-    shareScore, styles, superOver, syncState, teamCodes, totalOvers,
+    shareScore, styles, superOver, syncState, teamCodes, toggleOrientation, totalOvers,
   } = sc;
   return (
     <>
@@ -32,6 +33,14 @@ export function Scoreboard({ sc }) {
           {!matchComplete &&
             <View style={styles.liveTag}><View style={styles.liveDot} /><Text maxFontSizeMultiplier={CAP.fixed} style={styles.liveTagText}>LIVE</Text></View>}
           <View style={{ flex: 1 }} />
+          {/* Sideways for a tripod at the boundary, or back upright. Works with
+              auto-rotate off; the choice is remembered (useScoringOrientation). */}
+          <IconButton
+            icon={landscape ? 'phone-rotate-portrait' : 'phone-rotate-landscape'}
+            label={landscape ? 'Turn to portrait' : 'Turn to landscape'}
+            size={32} iconSize={16} color={DS.textVariant}
+            style={{ borderRadius: styles.topBarBtn.borderRadius }}
+            onPress={toggleOrientation} />
           <TouchableOpacity accessibilityRole="button" accessibilityLabel="Share" hitSlop={8} style={styles.topBarBtn} onPress={shareScore}>
             <Icon name="share-variant" size={16} color={DS.textVariant} />
           </TouchableOpacity>

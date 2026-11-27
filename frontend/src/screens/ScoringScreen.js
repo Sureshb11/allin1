@@ -1,7 +1,9 @@
 import { useTheme, useThemedStyles } from "../theme/ThemeContext";import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import {
-  View, Text, Alert, Share, StatusBar, BackHandler, Animated, PanResponder,
+  View, Text, Alert, Share, StatusBar, BackHandler, Animated, PanResponder, ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useScoringOrientation } from '../utils/useScoringOrientation';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { sortSquad } from '../utils/squadOrder';
 import legendsApi from '../services/LegendsApi';
@@ -19,7 +21,7 @@ import { BRAND_NAME, BRAND_TAGLINE } from "../components/BrandLogo";
 import { matchLink } from '../utils/shareLinks';
 import StreamSheet from '../components/StreamSheet';
 import { Scoreboard } from './scoring/Scoreboard';
-import { ScoringBody } from './scoring/ScoringBody';
+import { ScoringBody, CreasePanel, ScoringControls } from './scoring/ScoringBody';
 import { BatterPicker, BowlerPicker, ExitSheet, SquadAddSheet } from './scoring/PlayerSheets';
 import { OverCompleteSheet } from './scoring/OverCompleteSheet';
 import { ExtraRunsSheet, OtherRunsSheet, PenaltySheets, ShortRunSheet } from './scoring/RunsSheets';
@@ -29,7 +31,7 @@ import { DroppedCatchSheets } from './scoring/DroppedCatchSheets';
 import { LevelSheet, MoreOptionsSheet, SettingsSheets } from './scoring/MatchSheets';
 import { SetupScreen } from './scoring/SetupScreen';
 import { RainSheet } from './scoring/RainSheet';
-import { makeStyles, makeSetup } from './scoring/styles';
+import { makeStyles, makeSetup, landscapeStyles } from './scoring/styles';
 import { runsInOver, isKeeperRole, SUN_KEY, CAP } from './scoring/helpers';
 import {
   resolveRunOut, resolveEnds, isWicketChip, ballChip,
@@ -40,6 +42,11 @@ import {
 export default function ScoringScreen({ route, navigation }) {const { colors: DS, isDark, mode: themeMode, setMode } = useTheme();const styles = useThemedStyles(makeStyles);const setup = useThemedStyles(makeSetup);
   const { match, resume, matchId: resumeId } = route.params || {};
   const [matchData, setMatchData] = useState(match || {});
+
+  // The one screen that may turn sideways (phone on a tripod at the boundary).
+  // Unlocked while focused, portrait again on leaving; see useScoringOrientation.
+  const { landscape, toggle: toggleOrientation } = useScoringOrientation();
+  const insets = useSafeAreaInsets();
 
   useLayoutEffect(() => {
     // Full-screen console — hide the stack "Scoring" header; the scoreboard's own
@@ -2054,6 +2061,7 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
   // Everything the render pieces in ./scoring read: state, setters, handlers,
   // styles. Built after the last of them is declared and before the first
   // early return, so each piece sees exactly what its JSX saw when it lived here.
+  const view = landscape ? landscapeStyles(styles, setup, insets) : { styles, setup };
   const sc = {
     DS, END_REASONS, addFromSquad, applyShortRun, armCatcher, ballsBowled, ballsLeft, batStats,
     battingTeamName, battingXI, betweenOvers, biEnabled, biPaused, bowlerLastOver, bowlerOvers, bowlerStats,
@@ -2080,11 +2088,14 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     setRunOutDirectHit, setRunOutDraft, setRunOutEndPrompt, setRunOutFielderPrompt, setRunOutPrompt,
     setRunsPrompt, setScoringReady, setSetupSelecting, setShortRunPrompt, setShowBowlerModal,
     setShowExitModal, setShowSettings, setSquadAddFor, setStreamOpen, setStriker, setStumpDeliveryPrompt,
-    setTransferPrompt, setWicketPrompt, setup, setupSelecting, shareScore, shortRunAttempt, shortRunEligible,
+    setTransferPrompt, setWicketPrompt, setupSelecting, shareScore, shortRunAttempt, shortRunEligible,
     shortRunPrompt, showBowlerModal, showExitModal, showPlayerModal, showSettings, squadAddFor, srOf,
-    startNextOver, startSuperOver, strikeAfterRunOut, striker, stumpDeliveryPrompt, stumpExtra, styles,
+    startNextOver, startSuperOver, strikeAfterRunOut, striker, stumpDeliveryPrompt, stumpExtra,
     sunOn, superOver, swapStrike, syncState, target, teamCodes, toggleSunlight, totalOvers,
     transferCandidates, transferPrompt, undoLastBall, undoing, wicketPrompt,
+    landscape, toggleOrientation,
+    // Portrait styles, or landscape's adjustments layered over them.
+    styles: view.styles, setup: view.setup,
   };
 
   // ── INNINGS BREAK ─────────────────────────────────────────────
@@ -2132,9 +2143,29 @@ export default function ScoringScreen({ route, navigation }) {const { colors: DS
     <View style={styles.root}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={DS.bg} />
 
-      <Scoreboard sc={sc} />
+      {landscape ? (
+        // Two columns: what the scorer reads on the left, what they tap on the right.
+        // Each scrolls only if it must (the largest text sizes); the run pad
+        // still flexes to fill the right column.
+        <View style={[styles.root, styles.landRoot]}>
+          <ScrollView style={styles.landLeft} contentContainerStyle={[styles.landScroll, { paddingBottom: insets.bottom + 8 }]}
+            showsVerticalScrollIndicator={false}>
+            <Scoreboard sc={sc} />
+            <CreasePanel sc={sc} />
+          </ScrollView>
+          <ScrollView style={styles.landRight}
+            contentContainerStyle={[styles.landScroll, { paddingTop: 8 + insets.top, paddingRight: insets.right, paddingBottom: insets.bottom }]}
+            showsVerticalScrollIndicator={false}>
+            <ScoringControls sc={sc} />
+          </ScrollView>
+        </View>
+      ) : (
+        <>
+          <Scoreboard sc={sc} />
 
-      <ScoringBody sc={sc} />
+          <ScoringBody sc={sc} />
+        </>
+      )}
 
       <ExitSheet sc={sc} />
 

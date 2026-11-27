@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { KeyboardAvoidingView, Modal, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import { type as typeScale } from '../../theme/tokens';
 
 export function RainSheet({ sc }) {
@@ -14,7 +15,7 @@ export function RainSheet({ sc }) {
   } = sc;
   return (
     <>
-    <Modal visible={rainOpen} transparent animationType="slide" onRequestClose={() => setRainOpen(false)}>
+    <SheetModal visible={rainOpen} transparent animationType="slide" onRequestClose={() => setRainOpen(false)}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
@@ -66,7 +67,7 @@ export function RainSheet({ sc }) {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </SheetModal>
     </>
   );
 }

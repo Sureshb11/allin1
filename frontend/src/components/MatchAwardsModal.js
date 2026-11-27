@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, Modal, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SheetModal } from './SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import HexAvatar from './HexAvatar';
@@ -91,7 +92,7 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
   ].filter((x) => x.p && !noResult);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <SheetModal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={s.overlay}>
         <View style={s.sheet}>
           {/* Trophy header */}
@@ -193,7 +194,7 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
           </TouchableOpacity>
         </View>
       </View>
-    </Modal>
+    </SheetModal>
   );
 }
 

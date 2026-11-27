@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { haptic } from '../../utils/haptics';
 import { DELIVERY, END, RUNS } from '../../utils/runOutEngine';
@@ -21,11 +22,11 @@ export function RunOutSheets({ sc }) {
           Asked FIRST because it decides the rest: a wide or no ball isn't one of the
           over's six balls and keeps the free hit alive, and the runs completed before
           the wicket fell are scored (the one they were going for is not — Law 18.11). ── */}
-      <Modal visible={runOutDeliveryPrompt} transparent animationType="slide" onRequestClose={() => setRunOutDeliveryPrompt(false)}>
+      <SheetModal visible={runOutDeliveryPrompt} transparent animationType="slide" onRequestClose={() => setRunOutDeliveryPrompt(false)}>
         <View style={styles.modalOverlay}>
-          {/* Taller than the standard sheet: three pickers plus their explanations,
-              and the scorer must be able to reach Next without a scroll gamble. */}
-          <View style={[styles.modalSheet, { maxHeight: '88%' }]}>
+          {/* Three pickers plus their explanations; the sheet's own 88% cap (the
+              standard sheet's) keeps Next reachable without a scroll gamble. */}
+          <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
             <Text style={styles.modalTitle}>Run out — what happened?</Text>
             <Text style={styles.modalSub}>The delivery, then the runs they completed</Text>
@@ -118,12 +119,12 @@ export function RunOutSheets({ sc }) {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── RUN OUT · 2 of 4 — which batter is out? Named by where they STARTED the
           delivery; after an odd number of completed runs they've swapped ends, which
           the row says out loud so the scorer picks the right man. ── */}
-      <Modal visible={runOutPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={runOutPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -158,7 +159,7 @@ export function RunOutSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── RUN OUT · 3 of 4 — which end was the wicket put down at? This is the
           question that decides the crease. Whichever end the bails came off, the
@@ -166,7 +167,7 @@ export function RunOutSheets({ sc }) {
           there and the not-out batter is at the other end (Law 18.12) — which is
           also why the completed runs don't come into it. Each row spells out who
           ends up on strike, so nobody has to reason it through mid-over. ── */}
-      <Modal visible={runOutEndPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={runOutEndPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -196,11 +197,11 @@ export function RunOutSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── RUN OUT · 4 of 4 — which fielder effected it? Commits the ball, so
           "Not sure / no fielder" is the completion path and there's no Cancel. ── */}
-      <Modal visible={runOutFielderPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={runOutFielderPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -243,7 +244,7 @@ export function RunOutSheets({ sc }) {
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

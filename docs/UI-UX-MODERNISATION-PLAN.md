@@ -1601,6 +1601,32 @@ unchanged):
 **Blocked outside the app:** the backend deploy. Bookings, payments, badges (`/badges/mine`), the scorer board, team
 profiles (D-Vigo-S XI fails on production) and the duplicate "Match finished" fix all wait on it.
 
+### Landscape scoring — 27 Nov 2026
+Decision 4 (§10) settled: the live scoring screen turns sideways for a phone on a tripod at the boundary. Every other
+screen stays portrait.
+- **Orientation:** `react-native-orientation-director` 3.1.0 (a New Architecture TurboModule). Info.plist now allows
+  landscape. `AppDelegate.mm` starts the window portrait-only and asks the library what's allowed
+  (`supportedInterfaceOrientationsForWindow`). Android's manifest stays `portrait`; the library's
+  `requestedOrientation` overrides it at runtime, and `MainActivity.onConfigurationChanged` forwards rotations to it.
+- **Which screen:** `utils/useScoringOrientation.js` unlocks only while Scoring is focused and locks portrait again on
+  blur (Scorecard, Go Live, back). With no choice made, the screen turns with the phone. The rotate button on the
+  scoreboard (`IconButton`, "Turn to landscape" / "Turn to portrait") locks it either way and remembers the choice on
+  the phone (`scoring.orientation`), so it works with auto-rotate off. Go Live is unchanged: its UI is portrait, and
+  the stream follows the device sensor as before.
+- **Layout:** two columns (`useWindowDimensions`). On the left, the scoreboard and the crease panel; on the right,
+  extras, the run pad, WICKET and More options. `ScoringBody` now splits into `CreasePanel` and `ScoringControls`, and
+  portrait stacks them exactly as before. `landscapeStyles()` in `scoring/styles.js` layers the safe-area insets over
+  the portrait styles: the notch side, the top in place of the 42pt status-bar padding, and the home indicator. The
+  only change in portrait is the rotate button in the top bar.
+- **Sheets:** `components/SheetModal.js` replaces `Modal` in the scoring sheets and in Stream, Awards,
+  Ball Intelligence and Innings break. Without it, iOS would turn a landscape screen back upright whenever a sheet
+  opened. In landscape the sheet is centred (at most 640pt wide) and scrolls when it's taller than the ~400pt screen.
+  In portrait it renders what `Modal` did. A sheet that already scrolls inside a % height passes `scroll={false}`.
+- **Not checked:** the landscape scoring layout on a live match. The simulator is signed in to a real account and had
+  no QA match in progress, so the layout was checked by reasoning only. Android hasn't been run on a device either,
+  only compiled. A phone with system rotation lock on still turns with the rotate button. That's the intent, but
+  check it on a real iPhone.
+
 ### Screen-reader roles — 27 Nov 2026
 - **Before:** 159 of 540 tappables had no `accessibilityRole`. VoiceOver and TalkBack read their text but never said
   "button".
@@ -1819,7 +1845,7 @@ Taken from the brief.
 3. **Brand fonts:** Archivo and Anton (both under the free Open Font License) aren't bundled, so heavy system fonts
    stand in for them. Bundling them is the biggest single "premium" step, and costs a few hundred KB.
 4. **Landscape scoring:** support the phone held sideways on the scoring screen (a tripod at the boundary), or stay
-   portrait-only?
+   portrait-only? **Settled 27 Nov 2026: landscape on the scoring screen only** (see "Landscape scoring" above).
 5. **Order:** start with Phase 0 foundations (recommended), or go straight to the Phase 1 visible fixes (dock gap,
    one create action, live first, placeholders) and fold the foundations in as screens are touched?
 

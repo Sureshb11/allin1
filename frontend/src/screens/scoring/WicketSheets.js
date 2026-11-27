@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 export function WicketTypeSheet({ sc }) {
@@ -14,7 +15,7 @@ export function WicketTypeSheet({ sc }) {
   return (
     <>
       {/* ── WICKET TYPE sheet — chip grid, same style as the extras +runs popup ── */}
-      <Modal visible={wicketPrompt} transparent animationType="slide" onRequestClose={() => setWicketPrompt(false)}>
+      <SheetModal visible={wicketPrompt} transparent animationType="slide" onRequestClose={() => setWicketPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -70,7 +71,7 @@ export function WicketTypeSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -90,7 +91,7 @@ export function StumpedSheet({ sc }) {
 
           The keeper is not asked about — a stumping is by definition theirs, so
           it uses whoever is keeping and only asks when nobody has said. ── */}
-      <Modal visible={stumpDeliveryPrompt} transparent animationType="slide" onRequestClose={() => setStumpDeliveryPrompt(false)}>
+      <SheetModal visible={stumpDeliveryPrompt} transparent animationType="slide" onRequestClose={() => setStumpDeliveryPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -122,7 +123,7 @@ export function StumpedSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -136,7 +137,7 @@ export function RetiredSheets({ sc }) {
   return (
     <>
       {/* ── RETIRED — which batter? then hurt (return) or out (wicket) ── */}
-      <Modal visible={retiredPrompt} transparent animationType="slide" onRequestClose={() => setRetiredPrompt(false)}>
+      <SheetModal visible={retiredPrompt} transparent animationType="slide" onRequestClose={() => setRetiredPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -159,10 +160,10 @@ export function RetiredSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── RETIRED — hurt (not out, can return) or out (counts as a wicket) ── */}
-      <Modal visible={retiredKindPrompt} transparent animationType="slide" onRequestClose={() => setRetiredKindPrompt(false)}>
+      <SheetModal visible={retiredKindPrompt} transparent animationType="slide" onRequestClose={() => setRetiredKindPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -218,7 +219,7 @@ export function RetiredSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -236,7 +237,7 @@ export function CatchSheets({ sc }) {
           down when the button below is pressed. A stray tap in a scrolling XI used
           to record the wicket against the wrong fielder outright, and the only way
           back was to undo the delivery. ── */}
-      <Modal visible={catchPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={catchPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -309,14 +310,14 @@ export function CatchSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── CAUGHT BEHIND — only when the XI doesn't name a keeper (or names more
           than one). Asked once: the pick is remembered for the rest of the innings,
           so every later caught behind arms straight away. This sheet only answers
           "who has the gloves on" — it hands back to the catch sheet, where the
           wicket is confirmed like any other catch. ── */}
-      <Modal visible={keeperPrompt} transparent animationType="slide" onRequestClose={() => {}}>
+      <SheetModal visible={keeperPrompt} transparent animationType="slide" onRequestClose={() => {}}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -358,7 +359,7 @@ export function CatchSheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

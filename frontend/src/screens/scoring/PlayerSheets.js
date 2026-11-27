@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Animated, Modal, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Animated, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { roleLabel } from '../../utils/squadOrder';
 
@@ -13,7 +14,7 @@ export function ExitSheet({ sc }) {
   } = sc;
   return (
     <>
-      <Modal visible={showExitModal} transparent animationType="slide" onRequestClose={() => setShowExitModal(false)}>
+      <SheetModal visible={showExitModal} transparent animationType="slide" onRequestClose={() => setShowExitModal(false)}>
         <View style={styles.modalOverlay}>
           <Animated.View style={[styles.modalSheet, { transform: [{ translateY: exitDragY }] }]}>
             <View {...exitPan.panHandlers}>
@@ -36,7 +37,7 @@ export function ExitSheet({ sc }) {
             </ScrollView>
           </Animated.View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -53,7 +54,7 @@ export function BatterPicker({ sc }) {
           score on — but the picker is dismissable (Cancel / back) so the scorer can
           reach UNDO without first choosing a throwaway batter. Trying to score with
           the slot still empty simply reopens it (see handleScore). */}
-      <Modal visible={showPlayerModal} transparent animationType="slide" onRequestClose={closeBatterPicker}>
+      <SheetModal visible={showPlayerModal} transparent animationType="slide" onRequestClose={closeBatterPicker}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -101,7 +102,7 @@ export function BatterPicker({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -115,7 +116,7 @@ export function BowlerPicker({ sc }) {
   return (
     <>
       {/* ── BOWLER MODAL ── */}
-      <Modal visible={showBowlerModal} transparent animationType="slide"
+      <SheetModal visible={showBowlerModal} transparent animationType="slide"
         onRequestClose={closeBowlerPicker}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
@@ -192,7 +193,7 @@ export function BowlerPicker({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -205,7 +206,7 @@ export function SquadAddSheet({ sc }) {
   return (
     <>
       {/* ── ADD FROM SQUAD — pull a roster player into the live match ── */}
-      <Modal visible={!!squadAddFor} transparent animationType="slide" onRequestClose={() => setSquadAddFor(null)}>
+      <SheetModal visible={!!squadAddFor} transparent animationType="slide" onRequestClose={() => setSquadAddFor(null)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -235,7 +236,7 @@ export function SquadAddSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { showToast } from './Toast';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { SheetModal } from './SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
 import { makeControls, controlColors } from '../theme/controls';
@@ -222,7 +223,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
           onPress={() => { haptic.impact(); onContinue?.(); }} style={s.action} />
       </View>
 
-      <Modal visible={picking} transparent animationType="slide" onRequestClose={() => setPicking(false)}>
+      <SheetModal visible={picking} transparent animationType="slide" onRequestClose={() => setPicking(false)}>
         <View style={s.overlay}>
           <View style={s.sheet}>
             <View style={s.handle} />
@@ -259,7 +260,7 @@ export default function InningsBreakScreen({ data, matchId, venue, onContinue, o
             <Button label="Cancel" variant="ghost" fullWidth onPress={() => setPicking(false)} style={{ marginTop: space.sm }} />
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </View>
   );
 }

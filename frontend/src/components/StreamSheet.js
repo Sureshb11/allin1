@@ -7,9 +7,10 @@
 // into the video itself.
 import React, { useEffect, useState } from 'react';
 import {
-  View, Text, TextInput, TouchableOpacity, Modal, StyleSheet, Share,
+  View, Text, TextInput, TouchableOpacity, StyleSheet, Share,
   KeyboardAvoidingView, Platform, ScrollView, ActivityIndicator,
 } from 'react-native';
+import { SheetModal } from './SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useNavigation } from '@react-navigation/native';
 import { useTheme, useThemedStyles } from '../theme/ThemeContext';
@@ -58,7 +59,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
   const dirty = url.trim() !== (saved || '');
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <SheetModal scroll={false} visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <View style={s.overlay}>
           <View style={s.sheet}>
@@ -130,7 +131,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
           </View>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </SheetModal>
   );
 }
 

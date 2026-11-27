@@ -1510,6 +1510,29 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
+  - react-native-orientation-director (3.1.0):
+    - hermes-engine
+    - RCTRequired
+    - RCTTypeSafety
+    - React-bridging
+    - React-Core
+    - React-Core-prebuilt
+    - React-cxxstableapi
+    - React-debug
+    - React-Fabric
+    - React-featureflags
+    - React-graphics
+    - React-ImageManager
+    - React-jsi
+    - React-NativeModulesApple
+    - React-RCTFabric
+    - React-renderercss
+    - React-rendererdebug
+    - React-utils
+    - ReactCodegen
+    - ReactCommon/turbomodule/core
+    - ReactNativeDependencies
+    - Yoga
   - react-native-safe-area-context (5.11.1):
     - hermes-engine
     - RCTRequired
@@ -2546,6 +2569,7 @@ DEPENDENCIES:
   - "react-native-blur (from `../node_modules/@react-native-community/blur`)"
   - react-native-image-picker (from `../node_modules/react-native-image-picker`)
   - react-native-maps (from `../node_modules/react-native-maps`)
+  - react-native-orientation-director (from `../node_modules/react-native-orientation-director`)
   - react-native-safe-area-context (from `../node_modules/react-native-safe-area-context`)
   - react-native-video (from `../node_modules/react-native-video`)
   - react-native-view-shot (from `../node_modules/react-native-view-shot`)
@@ -2720,6 +2744,8 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native-image-picker"
   react-native-maps:
     :path: "../node_modules/react-native-maps"
+  react-native-orientation-director:
+    :path: "../node_modules/react-native-orientation-director"
   react-native-safe-area-context:
     :path: "../node_modules/react-native-safe-area-context"
   react-native-video:
@@ -2893,6 +2919,7 @@ SPEC CHECKSUMS:
   react-native-blur: 0bf2d7d4c18896fb1fd0e4077d6d8e177cb32be2
   react-native-image-picker: af5fffbef76753c01fbbf5e21e0c8851576ffcd5
   react-native-maps: 47371725bae3d7025f60f387ac4ef37b93629946
+  react-native-orientation-director: 40d91f021376230f9431434f8988d91773f65aac
   react-native-safe-area-context: d4e9fb2522aba3dc1025c8ac030e0d1ae4c8c446
   react-native-video: 74eb42fce133bb505442823d2b186d4eaf0231b4
   react-native-view-shot: 9bef8b1e059150685fdb778f3524b3a0aaaaacdf

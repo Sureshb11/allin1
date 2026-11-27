@@ -17,7 +17,8 @@
 // waits for a second confirmation that a busy scorer will never give.
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { View, Text, Modal, Pressable, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { View, Text, Pressable, TouchableOpacity, ScrollView, StyleSheet } from 'react-native';
+import { SheetModal } from './SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 import { useTheme } from '../theme/ThemeContext';
 import WagonWheel, { HandBadge } from './WagonWheel';
@@ -219,7 +220,7 @@ export default function BallIntelligenceSheet({
           Just the wheel. Tapping it stores the zone and dismisses this popup
           entirely, which is what makes the next one feel like a step forward
           rather than a list unfolding underneath. */}
-      <Modal
+      <SheetModal
         visible={!!visible && step === 'zone'}
         transparent animationType="fade" onRequestClose={onClose}
       >
@@ -272,13 +273,14 @@ export default function BallIntelligenceSheet({
             </View>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── STEP 2 · WHICH SHOT ─────────────────────────────────────────────
           Batsmen, not words. The zone is ALREADY SAVED by the time this opens,
           so dismissing it costs nothing — this question is genuinely optional
           and the header says so. */}
-      <Modal
+      <SheetModal
+        scroll={false}
         visible={!!visible && step === 'shot'}
         transparent animationType="fade" onRequestClose={onClose}
       >
@@ -374,7 +376,7 @@ export default function BallIntelligenceSheet({
             </ScrollView>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

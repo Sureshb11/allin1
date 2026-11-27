@@ -290,6 +290,11 @@ still applies only the new ones.
   PlayerSheets, OverCompleteSheet, RunsSheets, WicketSheets, RunOutSheets, DroppedCatchSheets, MatchSheets; plus
   `styles.js` and `helpers.js`). Each piece destructures what it needs from the screen's `sc` object. A new value a
   piece reads goes into `sc` (declared before the first early return); a piece never holds scoring state itself.
+- **Only the scoring screen turns landscape.** The app starts portrait (`AppDelegate.mm`, the Android manifest);
+  `utils/useScoringOrientation.js` unlocks while Scoring is focused (rotate button, choice remembered) and locks
+  portrait on blur. Landscape is two columns (`CreasePanel` left, `ScoringControls` right; insets from
+  `landscapeStyles()` in `scoring/styles.js`). A sheet that can open on Scoring uses `components/SheetModal.js`, not
+  `Modal`: iOS turns a portrait-only Modal's screen back upright. Notes in `docs/UI-UX-MODERNISATION-PLAN.md`.
 - Rain: `Inning.oversLimit` (overs it was cut to), `Inning.rain.events` (stoppage log) and
   `Inning.revisedBy` ("D/L" computed, "DLS" typed in). The chase target is computed SERVER-side by
   `backend/src/lib/dlStandard.js` (D/L Standard Edition, G50 = 200) in `PATCH /matches/:id/innings/:id/revision`

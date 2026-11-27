@@ -3,7 +3,8 @@
 // Split out of ScoringScreen.js with no change in behaviour: the JSX is as it
 // was, and every value it reads comes from the screen's `sc` object (state,
 // setters, handlers, styles). The screen still owns all of it.
-import { Modal, Text, TouchableOpacity, View } from 'react-native';
+import { Text, TouchableOpacity, View } from 'react-native';
+import { SheetModal } from '../../components/SheetModal';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
 
 export function OtherRunsSheet({ sc }) {
@@ -13,7 +14,7 @@ export function OtherRunsSheet({ sc }) {
   return (
     <>
       {/* ── OTHER RUNS — anything the 0/1/2/3/4/6 pad can't express ── */}
-      <Modal visible={runsPrompt} transparent animationType="slide" onRequestClose={() => setRunsPrompt(false)}>
+      <SheetModal visible={runsPrompt} transparent animationType="slide" onRequestClose={() => setRunsPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -34,7 +35,7 @@ export function OtherRunsSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -46,7 +47,7 @@ export function ExtraRunsSheet({ sc }) {
   return (
     <>
       {/* ── EXTRA + RUNS sheet (wide/no-ball/bye/leg-bye + runs run) ── */}
-      <Modal visible={!!extraPrompt} transparent animationType="slide" onRequestClose={() => setExtraPrompt(null)}>
+      <SheetModal visible={!!extraPrompt} transparent animationType="slide" onRequestClose={() => setExtraPrompt(null)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -72,7 +73,7 @@ export function ExtraRunsSheet({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -86,7 +87,7 @@ export function PenaltySheets({ sc }) {
     <>
       {/* ── 5 PENALTY RUNS sheet — reason picker (awarded to the batting side).
           Just Helmet Hit for now; the reason is recorded on the ball. ── */}
-      <Modal visible={penaltyPrompt} transparent animationType="slide" onRequestClose={() => setPenaltyPrompt(false)}>
+      <SheetModal visible={penaltyPrompt} transparent animationType="slide" onRequestClose={() => setPenaltyPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -106,11 +107,11 @@ export function PenaltySheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
 
       {/* ── HELMET HIT — off which delivery? The 5 penalty runs are added on top of
           the delivery's own book-keeping (legal/bye/lb count as a ball; wd/nb don't). ── */}
-      <Modal visible={penaltyDeliveryPrompt} transparent animationType="slide" onRequestClose={() => setPenaltyDeliveryPrompt(false)}>
+      <SheetModal visible={penaltyDeliveryPrompt} transparent animationType="slide" onRequestClose={() => setPenaltyDeliveryPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -142,7 +143,7 @@ export function PenaltySheets({ sc }) {
             </TouchableOpacity>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }
@@ -154,7 +155,7 @@ export function ShortRunSheet({ sc }) {
   return (
     <>
       {/* ── SHORT RUN — confirm the accidental short run on the last ball ── */}
-      <Modal visible={shortRunPrompt} transparent animationType="fade" onRequestClose={() => setShortRunPrompt(false)}>
+      <SheetModal visible={shortRunPrompt} transparent animationType="fade" onRequestClose={() => setShortRunPrompt(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHandle} />
@@ -178,7 +179,7 @@ export function ShortRunSheet({ sc }) {
             </View>
           </View>
         </View>
-      </Modal>
+      </SheetModal>
     </>
   );
 }

@@ -32,6 +32,8 @@
             android:resource="@color/notification_color"
             tools:replace="android:resource" />
       
+      <!-- Starts portrait. The live scoring screen turns landscape at runtime
+           (react-native-orientation-director sets requestedOrientation, which overrides this). -->
       <activity
         android:name=".MainActivity"
         android:exported="true"
