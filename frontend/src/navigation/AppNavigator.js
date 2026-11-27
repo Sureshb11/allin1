@@ -40,6 +40,8 @@ import MyMatchesScreen from '../screens/MyMatchesScreen';
 import ScorecardScreen from '../screens/ScorecardScreen';
 import BallLabScreen from '../screens/BallLabScreen';
 import ClubProfileScreen from '../screens/ClubProfileScreen';
+import ClubsScreen from '../screens/ClubsScreen';
+import ClubDetailScreen from '../screens/ClubDetailScreen';
 import EditPlayerProfileScreen from '../screens/EditPlayerProfileScreen';
 import EditTeamProfileScreen from '../screens/EditTeamProfileScreen';
 import TeamProfileScreen from '../screens/TeamProfileScreen';
@@ -297,6 +299,9 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
         dev builds. Registered in dev only, like UiKit, so release builds don't
         carry an unreachable debug screen. */}
     {__DEV__ && <Stack.Screen name="BallLab" component={BallLabScreen} options={{ headerShown: false }} />}
+    {/* Clubs (docs/CLUBS.md): the list (Explore → Clubs), a club's page, and the create/edit form */}
+    <Stack.Screen name="Clubs" component={ClubsScreen} options={{ headerShown: true }} />
+    <Stack.Screen name="ClubDetail" component={ClubDetailScreen} options={{ headerShown: true }} />
     <Stack.Screen 
       name="ClubProfile" 
       component={ClubProfileScreen}

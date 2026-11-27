@@ -1520,41 +1520,73 @@ class LegendsApi {
     }
   }
 
-  // Club Management
-  async getClubs(sport) {
-    try {
-      const json = await this.request('/clubs' + this._sportQs(sport));
-      return { success: true, data: json.clubs || [] };
-    } catch (error) {
-      return { success: false, error: error.message, data: [] };
-    }
+  // Clubs (docs/CLUBS.md). Every method answers { success, error, data }.
+  _clubCall(path, opts, pick) {
+    return this.request(path, opts)
+      .then((json) => ({ success: true, data: pick ? pick(json) : json }))
+      .catch((error) => ({ success: false, error: error.message }));
   }
 
+  // The sport's clubs, optionally narrowed by a name/city search.
+  async getClubs(sport, q = '') {
+    const qs = new URLSearchParams();
+    if (sport) qs.set('sport', sport);
+    if (q && q.trim()) qs.set('q', q.trim());
+    const str = qs.toString();
+    const res = await this._clubCall('/clubs' + (str ? `?${str}` : ''), undefined, (j) => j.clubs || []);
+    return res.success ? res : { ...res, data: [] };
+  }
+
+  async getMyClubs(sport) {
+    const res = await this._clubCall('/clubs/mine' + this._sportQs(sport), undefined, (j) => j.clubs || []);
+    return res.success ? res : { ...res, data: [] };
+  }
+
+  // data: the club with members[] and teams[], plus data.viewer (what you may do).
   async getClub(clubId) {
-    try {
-      const json = await this.request(`/clubs/${clubId}`);
-      return { success: true, data: json.club };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    return this._clubCall(`/clubs/${clubId}`, undefined, (j) => ({ ...j.club, viewer: j.viewer || {} }));
   }
 
   async createClub(clubData) {
-    try {
-      const json = await this.request('/clubs', { method: 'POST', body: clubData });
-      return { success: true, data: json.club };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    return this._clubCall('/clubs', { method: 'POST', body: clubData }, (j) => j.club);
   }
 
   async updateClub(clubId, data) {
-    try {
-      const json = await this.request(`/clubs/${clubId}`, { method: 'PUT', body: data });
-      return { success: true, data: json.club };
-    } catch (error) {
-      return { success: false, error: error.message };
-    }
+    return this._clubCall(`/clubs/${clubId}`, { method: 'PUT', body: data }, (j) => j.club);
+  }
+
+  async deleteClub(clubId) {
+    return this._clubCall(`/clubs/${clubId}`, { method: 'DELETE' });
+  }
+
+  async joinClub(clubId) {
+    return this._clubCall(`/clubs/${clubId}/join`, { method: 'POST' });
+  }
+
+  async leaveClub(clubId) {
+    return this._clubCall(`/clubs/${clubId}/leave`, { method: 'POST' });
+  }
+
+  async setClubMemberRole(clubId, userId, role) {
+    return this._clubCall(`/clubs/${clubId}/members/${userId}`, { method: 'PATCH', body: { role } });
+  }
+
+  async removeClubMember(clubId, userId) {
+    return this._clubCall(`/clubs/${clubId}/members/${userId}`, { method: 'DELETE' });
+  }
+
+  // Teams you run, in the club's sport, not already in it.
+  async getAttachableClubTeams(clubId) {
+    const res = await this._clubCall(`/clubs/${clubId}/attachable-teams`, undefined, (j) => j.teams || []);
+    return res.success ? res : { ...res, data: [] };
+  }
+
+  async attachClubTeam(clubId, teamId) {
+    return this._clubCall(`/clubs/${clubId}/teams`, { method: 'POST', body: { teamId } });
+  }
+
+  async detachClubTeam(clubId, teamId) {
+    return this._clubCall(`/clubs/${clubId}/teams/${teamId}`, { method: 'DELETE' });
   }
 
   // Chat/Social Features (polling-based)

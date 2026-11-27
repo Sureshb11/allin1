@@ -346,6 +346,9 @@ still applies only the new ones.
   our API. Pods here are static frameworks: `USE_FRAMEWORKS=static pod install`. On the simulator a moving colour
   test pattern stands in for the camera so the whole pipeline (mixer → overlay → RTMP) runs. HaishinKit's CPU
   compositor needs overlay bitmaps at exactly the object's pixel size (`LLStreamView.fitted`) — a mismatch crashes.
+- Clubs (`docs/CLUBS.md`): owner = `Club.createdById`, members in `ClubMember` (admin / member), teams via
+  `Team.clubId`. Who may do what is `lib/clubAccess.js` alone; `GET /clubs/:id` hands it to the app as `viewer`.
+  Screens: `Clubs` (Explore), `ClubDetail`, `ClubProfile` (create from the Create sheet's "Club", or edit).
 - Displayed dates/times/numbers/prices go through `src/utils/format.js` (`fmtDate`, `fmtTime`,
   `fmtDateTime`, `fmtNumber`, `fmtPrice`, en-IN). A tournament's money (prize pool, entry fee)
   is in its own `registration.currency` — use `fmtMoney(n, currency)` / `CURRENCY_SIGN`, not `fmtPrice`. For a "today" date sent to the API use

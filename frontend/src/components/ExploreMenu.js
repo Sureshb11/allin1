@@ -37,6 +37,7 @@ export const EXPLORE_SECTIONS = [
   {
     title: 'Community',
     items: [
+      { label: 'Clubs', sub: 'Find and join one', icon: 'shield-home-outline', screen: 'Clubs', color: '#6366F1' }, // ui-guard: allow (Explore tiles each carry a fixed accent)
       { label: 'News', sub: 'Latest stories', icon: 'newspaper-variant-outline', screen: 'NewsFeed', color: '#3B82F6' },
       { label: 'Marketplace', sub: 'Buy & sell gear', icon: 'store-outline', screen: 'MarketPlace', color: '#10B981' },
       { label: 'Daily Quiz', sub: 'Test yourself', icon: 'head-question-outline', screen: 'Quiz', color: '#EC4899' },

@@ -44,6 +44,8 @@ model User {
   players            Player[]
   products           Product[]
   ownedTeams         Team[]               @relation("ownedTeams")
+  createdClubs       Club[]               @relation("createdClubs")
+  clubMemberships    ClubMember[]         @relation("clubMemberships")
   teamFollows        TeamFollow[]
   badges             UserBadge[]
   sports             UserSport[]
@@ -121,6 +123,9 @@ model Team {
   coverUrl               String?
   awards                 Json?
   chatRoomId             String?
+  // The club this team plays for, if any. A club admin attaches teams they run.
+  clubId                 String?
+  club                   Club?                   @relation(fields: [clubId], references: [id], onDelete: SetNull)
   battingInnings         Inning[]                @relation("battingTeam")
   bowlingInnings         Inning[]                @relation("bowlingTeam")
   team1Matches           Match[]                 @relation("team1")
@@ -134,6 +139,7 @@ model Team {
 
   @@index([sport])
   @@index([ownerId])
+  @@index([clubId])
 }
 
 model TeamJoinRequest {
@@ -887,7 +893,7 @@ model Booking {
   // "requested" — no online payment (the ground hasn't set payouts up, or has
   // no rate); "pending_payment" → "confirmed" once the booker pays.
   status    String   @default("requested")
-  amount    Int?     // rupees charged for the slot, when paid online
+  amount    Int? // rupees charged for the slot, when paid online
   createdAt DateTime @default(now())
   ground    Ground   @relation(fields: [groundId], references: [id])
 
@@ -922,10 +928,10 @@ model QuizResult {
 }
 
 model Club {
-  id            String   @id @default(cuid())
+  id            String       @id @default(cuid())
   // Each sport is its own world in this app — content is scoped to one.
-  sport         String   @default("cricket")
-  createdAt     DateTime @default(now())
+  sport         String       @default("cricket")
+  createdAt     DateTime     @default(now())
   name          String
   president     String?
   secretary     String?
@@ -940,8 +946,31 @@ model Club {
   membershipFee String?
   facilities    Json?
   bio           String?
+  logoUrl       String?
+  // Who listed the club. Null on clubs made before ownership existed — the
+  // first signed-in editor claims those (the same rule unowned teams follow).
+  createdById   String?
+  createdBy     User?        @relation("createdClubs", fields: [createdById], references: [id], onDelete: SetNull)
+  members       ClubMember[]
+  teams         Team[]
 
   @@index([sport])
+  @@index([createdById])
+}
+
+// Membership of a club. role: "admin" (edits the club, attaches teams) or
+// "member". The owner (Club.createdById) is always an admin and has a row too.
+model ClubMember {
+  id       String   @id @default(cuid())
+  clubId   String
+  userId   String
+  role     String   @default("member")
+  joinedAt DateTime @default(now())
+  club     Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  user     User     @relation("clubMemberships", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([clubId, userId])
+  @@index([userId])
 }
 
 model ChatRoom {
@@ -984,8 +1013,8 @@ model ChatMessage {
   // without being touched. Votes are NOT here: they live in the polymorphic
   // Like table under `poll_vote`, the same pattern saved posts and player
   // follows use, which is why this needs two columns and no new table.
-  kind       String   @default("text")   // "text" | "poll"
-  poll       Json?                       // { options: string[], multi: boolean }
+  kind String @default("text") // "text" | "poll"
+  poll Json? // { options: string[], multi: boolean }
 }
 
 model Video {
@@ -1547,15 +1576,15 @@ model TournamentParticipant {
 model Payment {
   id             String    @id @default(cuid())
   createdAt      DateTime  @default(now())
-  purpose        String    // "tournament_entry" | "ground_booking"
+  purpose        String // "tournament_entry" | "ground_booking"
   tournamentId   String?
   teamId         String?
   bookingId      String?
   payerId        String
   payeeId        String
   payeeAccountId String
-  amount         Int       // paise the payer pays
-  transferAmount Int       // paise transferred to the payee
+  amount         Int // paise the payer pays
+  transferAmount Int // paise transferred to the payee
   currency       String    @default("INR")
   linkId         String    @unique
   linkUrl        String

@@ -97,6 +97,7 @@ export default function GlassDock({
     else if (what === 'schedule') startMatch({ schedule: true });
     else if (what === 'tournament') navigation.navigate(here(), { screen: 'CreateTournament' });
     else if (what === 'team') navigation.navigate(here(), { screen: 'TeamManagement', params: { create: Date.now() } });
+    else if (what === 'club') navigation.navigate(here(), { screen: 'ClubProfile', params: { sport: sportId, create: Date.now() } });
     else if (what === 'post') navigation.navigate('HomeTab', { screen: 'Feed', params: { compose: Date.now() } });
   };
 

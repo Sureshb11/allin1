@@ -2,10 +2,10 @@
 // (the cricket ball, or "+" in other sports) on every tab.
 //
 //   Start a match   (first and biggest — it's what the button did on its own)
-//   Schedule · Tournament · Team · Post
+//   Schedule · Tournament · Team · Club · Post
 //
 // Each choice goes to the screen that already does the job; this sheet only
-// routes. Start / Schedule / Tournament / Team are pushed on the tab you're on,
+// routes. Start / Schedule / Tournament / Team / Club are pushed on the tab you're on,
 // so closing them puts you back where you were. A post is written in the feed's
 // own composer, so Post goes to the feed and opens it there.
 import React, { forwardRef } from 'react';
@@ -57,6 +57,7 @@ const CreateSheet = forwardRef(function CreateSheet({ onPick, sportIcon = 'crick
           <Tile DS={DS} icon="calendar-clock" title="Schedule" sub="A match for later" onPress={() => pick('schedule')} />
           <Tile DS={DS} icon="trophy-outline" title="Tournament" sub="Fixtures, table, prizes" onPress={() => pick('tournament')} />
           {!individual && <Tile DS={DS} icon="account-group-outline" title="Team" sub="Name and squad" onPress={() => pick('team')} />}
+          <Tile DS={DS} icon="shield-home-outline" title="Club" sub="Members and teams" onPress={() => pick('club')} />
           <Tile DS={DS} icon="pencil-outline" title="Post" sub="Share with your circle" onPress={() => pick('post')} />
         </View>
       </View>
