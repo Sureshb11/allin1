@@ -1601,6 +1601,14 @@ unchanged):
 **Blocked outside the app:** the backend deploy. Bookings, payments, badges (`/badges/mine`), the scorer board, team
 profiles (D-Vigo-S XI fails on production) and the duplicate "Match finished" fix all wait on it.
 
+### Explore without duplicates — 27 Nov 2026
+- **Removed from Explore:** "Ground Booking" and "Find players". Pavilion already has both, as Grounds and as Scout.
+- **Screens deleted:** `GroundBookingScreen` and `FindPlayersScreen`, and their routes.
+- **Links moved:** My bookings' "Find a ground" / "Book a ground" and Premium's two rows now open
+  `Pavilion` with `{ tab }`.
+- **Pavilion now honours a `tab` param.** It used to be ignored, so Profile's "My Stats" link opened whichever tab
+  you'd used last. A named tab wins over the remembered one.
+
 ### Last polish — 26 Nov 2026
 - **Spinners:** all 11 left are inline: upload overlays, a connecting badge, button busy states. None loads a list,
   so none needs a skeleton.

@@ -1,4 +1,4 @@
-// Per-sport "Find players" config (screen title + role chips) for FindPlayersScreen.
+// Per-sport player roles (role chips, profile roles, squad order). FindPlayersScreen used it too; that screen is gone (Pavilion → Scout does player search).
 // Add a sport here for custom roles; unknown sports fall back to cricket.
 export const FIND_CONFIG = {
   cricket:   { title: 'Find Cricketers',  roles: ['Batter', 'Bowler', 'All-rounder', 'Wicketkeeper'] },

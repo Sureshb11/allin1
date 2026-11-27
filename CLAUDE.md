@@ -256,6 +256,9 @@ new columns, or the deployed API 500s until it lands.
   Premium) are reached from the **Explore** sheet — the grid button in `AppHeader`, defined in
   `src/components/ExploreMenu.js` (`EXPLORE_SECTIONS`). A new screen that isn't a tab, a section or
   a pushed detail needs an entry there, or nothing can open it.
+  Explore never repeats a Pavilion page: player search is Pavilion → Scout and grounds are Pavilion →
+  Grounds (the old GroundBooking / FindPlayers screens are gone). Link to a Pavilion page with
+  `navigate('Pavilion', { tab: 'Grounds' })` — the `tab` param picks the page.
 - A horizontal chip/tab row that sits in a column next to a `flex:1` list needs
   `style={{ flexGrow: 0, flexShrink: 0 }}` — otherwise it stretches (empty list) or gets squeezed
   and clips its text.
@@ -292,8 +295,7 @@ new columns, or the deployed API 500s until it lands.
   reading `ownerId` alone. The owner's screen is `OwnerBookingsScreen` (Explore → My grounds, or the ground's own
   page). It shows `GET /grounds/bookings/owner`, and Confirm / Decline call `POST /grounds/bookings/:id/status`.
   A booking paid online can't be declined; the refund has to go through Razorpay.
-  The booker's side is `MyBookingsScreen` (Explore → My bookings, the calendar button on Ground Booking, or the
-  toast after booking). It shows `GET /grounds/bookings/mine`, has **Pay** for `pending_payment` bookings and
+  The booker's side is `MyBookingsScreen` (Explore → My bookings, or the toast after booking). It shows `GET /grounds/bookings/mine`, has **Pay** for `pending_payment` bookings and
   Cancel (`POST /grounds/bookings/:id/cancel`, not allowed once paid online). Booking statuses: `requested`,
   `pending_payment`, `confirmed`, `declined`, `cancelled`.
 - Live streams are bring-your-own. The scorer or creator sets `Match.streamUrl` (https only, cleaned by

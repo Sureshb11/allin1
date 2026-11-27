@@ -9,7 +9,7 @@
 //   scoring:   { periods, maxPeriods, actions, extras, scoreLabel, oversLabel }
 //                                        → SportScoringScreen
 //   dashboard: { ctaSubtitle, navTabs, quickAccess, features } → HomeScreen
-//   find:      { title, roles }         → FindPlayersScreen
+//   find:      { title, roles }         → role lists (EditPlayerProfile, TeamProfile)
 //   scout:     { formats, subtypes }    → LookingForScreen
 //   start:     start-match config       → StartMatchScreen
 //   custom:    { homeRoute }            → sports with dedicated screens (e.g. Rummy)

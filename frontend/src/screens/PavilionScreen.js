@@ -184,7 +184,23 @@ export default function PavilionScreen({ navigation, route }) {
     }
   };
 
+  // A link can name the tab to open: navigate('Pavilion', { tab: 'Grounds' }).
+  // Profile's My Stats link and the old Explore tiles' links rely on this.
+  // It wins over the remembered tab.
+  const wantTab = route?.params?.tab;
+  const wantIdx = wantTab ? PAGES.findIndex((t) => t.label === wantTab) : -1;
   useEffect(() => {
+    if (wantIdx < 0) return;
+    setActiveIdx(wantIdx);
+    AsyncStorage.setItem(PAVILION_TAB_KEY, String(wantIdx)).catch(() => {});
+    const t = setTimeout(() => {
+      scrollViewRef.current?.scrollTo({ x: wantIdx * SCREEN_W, animated: false });
+    }, 100);
+    return () => clearTimeout(t);
+  }, [wantIdx, SCREEN_W]);
+
+  useEffect(() => {
+    if (wantIdx >= 0) return;
     AsyncStorage.getItem(PAVILION_TAB_KEY).then((v) => {
       const n = Number(v);
       if (Number.isInteger(n) && n >= 0 && n < PAGES.length) {
@@ -200,6 +216,8 @@ export default function PavilionScreen({ navigation, route }) {
         }, 100);
       }
     }).catch(() => {});
+    // Only on first open: a later tab param is handled above.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [SCREEN_W, PAGES.length]);
 
 

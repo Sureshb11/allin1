@@ -14,7 +14,6 @@ import { getSport } from '../sports';
 import HomeScreen from '../screens/HomeScreen';
 import FeedScreen from '../components/FeedShared';
 import MatchStatsScreen from '../screens/MatchStatsScreen';
-import FindPlayersScreen from '../screens/FindPlayersScreen';
 import MySportsScreen from '../screens/MySportsScreen';
 import ScoringScreen from '../screens/ScoringScreen';
 import GoLiveScreen from '../screens/GoLiveScreen';
@@ -23,7 +22,6 @@ import TeamManagementScreen from '../screens/TeamManagementScreen';
 import NewsFeedScreen from '../screens/NewsFeedScreen';
 import StatisticsScreen from '../screens/StatisticsScreen';
 import TournamentScreen from '../screens/TournamentScreen';
-import GroundBookingScreen from '../screens/GroundBookingScreen';
 import PremiumScreen from '../screens/PremiumScreen';
 import ChatScreen from '../screens/ChatScreen';
 import VideoAnalysisScreen from '../screens/VideoAnalysisScreen';
@@ -211,15 +209,6 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
         cardStyle: { backgroundColor: 'transparent' }
       }}
     />
-    <Stack.Screen
-      name="GroundBooking"
-      component={GroundBookingScreen}
-      options={{
-        title: 'Ground Booking',
-        headerStyle: {backgroundColor: DS.surfaceLow},
-        headerTitleStyle: {color: DS.textPrimary},
-      }}
-    />
     <Stack.Screen 
       name="Premium" 
       component={PremiumScreen}
@@ -375,11 +364,6 @@ const HomeStack = ({ route: stackRoute, initialRouteName }) => {
         headerTitleStyle: {color: DS.textPrimary},
         headerTintColor: DS.textPrimary,
       }}
-    />
-    <Stack.Screen
-      name="FindPlayers"
-      component={FindPlayersScreen}
-      options={{ headerShown: false }}
     />
     <Stack.Screen
       name="MySports"

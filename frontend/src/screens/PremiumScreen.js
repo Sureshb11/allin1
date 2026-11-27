@@ -19,8 +19,8 @@ const INCLUDED = [
   { icon: 'chart-line', title: 'Career stats and rankings', sub: 'Your career board, shot profile and leaderboards', screen: 'Pavilion' },
   { icon: 'trophy-outline', title: 'Tournaments', sub: 'Fixtures, points table and entry fees', screen: 'Tournaments' },
   { icon: 'broadcast', title: 'Live stream from your phone', sub: 'Score bar on the video · 8 matches a month, 5 hours each' },
-  { icon: 'stadium', title: 'Ground booking', sub: 'Book slots and pay the ground online', screen: 'GroundBooking' },
-  { icon: 'account-search-outline', title: 'Find players and teams', sub: 'Scout listings, player search and chat', screen: 'FindPlayers' },
+  { icon: 'stadium', title: 'Ground booking', sub: 'Book slots and pay the ground online', screen: 'Pavilion', tab: 'Grounds' },
+  { icon: 'account-search-outline', title: 'Find players and teams', sub: 'Scout listings, player search and chat', screen: 'Pavilion', tab: 'Scout' },
 ];
 const NOT_YET = [
   { icon: 'video-outline', title: 'Video analysis', sub: 'Uploading match video and breaking down technique' },
@@ -34,9 +34,9 @@ export default function PremiumScreen({ navigation }) {
     navigation.setOptions({ headerShown: true, headerBackVisible: true, headerTitle: 'Premium' });
   }, [navigation]);
 
-  const open = (screen) => (screen === 'MyCricketTab'
+  const open = (screen, tab) => (screen === 'MyCricketTab'
     ? navigation.navigate('MyCricketTab', { screen: 'Home' })
-    : navigation.navigate(screen));
+    : navigation.navigate(screen, tab ? { tab } : undefined));
 
   return (
     <View style={styles.container}>
@@ -55,7 +55,7 @@ export default function PremiumScreen({ navigation }) {
         <Card padding="none">
           {INCLUDED.map((f, i) => (
             <ListRow key={f.title} icon={f.icon} title={f.title} subtitle={f.sub}
-              numberOfLines={2} chevron={!!f.screen} onPress={f.screen ? () => open(f.screen) : undefined}
+              numberOfLines={2} chevron={!!f.screen} onPress={f.screen ? () => open(f.screen, f.tab) : undefined}
               divider={i < INCLUDED.length - 1} />
           ))}
         </Card>

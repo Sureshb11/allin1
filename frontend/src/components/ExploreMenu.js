@@ -6,8 +6,12 @@
 // that menu, opened from the shared header's grid button, so it's one tap away
 // from every tab.
 //
-// Chats and Scout aren't here on purpose — the header has a chat icon and the
-// Pavilion has Scout; a second door to the same room is just clutter.
+// Chats, Scout, Grounds and player search aren't here on purpose: the header has
+// a chat icon, and the Pavilion tab has Scout (players, teams, coaches) and
+// Grounds (every ground, booked from its own page). A second door to the same
+// room is just clutter, so "Ground Booking" and "Find players" were removed.
+// Ground Booking's date-first list and FindPlayers' search were older copies of
+// those two Pavilion pages.
 import React from 'react';
 import { View, Text, Modal, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
@@ -21,7 +25,6 @@ export const EXPLORE_SECTIONS = [
   {
     title: 'Play',
     items: [
-      { label: 'Ground Booking', sub: 'Book a slot', icon: 'stadium', screen: 'GroundBooking', color: '#F59E0B' },
       { label: 'Coaching', sub: 'Book a coach', icon: 'human-male-board', screen: 'Coaching', color: '#0EA5E9' },
       { label: 'Umpires', sub: 'Find officials', icon: 'whistle', screen: 'Umpires', color: '#14B8A6' },
       { label: 'Scorer board', sub: 'Match scorers', icon: 'clipboard-list-outline', screen: 'ScorerBoard', color: '#A855F7' },
@@ -34,8 +37,6 @@ export const EXPLORE_SECTIONS = [
   {
     title: 'Community',
     items: [
-      // FindPlayersScreen was registered and nothing opened it.
-      { label: 'Find players', sub: 'By role, team or city', icon: 'account-search-outline', screen: 'FindPlayers', color: 'accent' },
       { label: 'News', sub: 'Latest stories', icon: 'newspaper-variant-outline', screen: 'NewsFeed', color: '#3B82F6' },
       { label: 'Marketplace', sub: 'Buy & sell gear', icon: 'store-outline', screen: 'MarketPlace', color: '#10B981' },
       { label: 'Daily Quiz', sub: 'Test yourself', icon: 'head-question-outline', screen: 'Quiz', color: '#EC4899' },
