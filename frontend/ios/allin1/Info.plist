@@ -53,6 +53,8 @@
 	<key>UIAppFonts</key>
 	<array>
 		<string>Selawik-Regular.ttf</string>
+		<string>Selawik-Semibold.ttf</string>
+		<string>Selawik-Bold.ttf</string>
 		<string>Fontisto.ttf</string>
 		<string>Octicons.ttf</string>
 		<string>Feather.ttf</string>

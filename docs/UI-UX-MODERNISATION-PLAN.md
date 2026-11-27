@@ -1601,6 +1601,14 @@ unchanged):
 **Blocked outside the app:** the backend deploy. Bookings, payments, badges (`/badges/mine`), the scorer board, team
 profiles (D-Vigo-S XI fails on production) and the duplicate "Match finished" fix all wait on it.
 
+### Selawik weights — 27 Nov 2026
+- **The problem:** only Selawik Regular was bundled, so every weight drew the same.
+- **The fix:** added Semibold and Bold from Microsoft's official v1.01 release (OFL 1.1). Weights up to 500 use
+  Regular, 600 uses Semibold, and 700 and above use Bold. Three steps, not nine, so the mix of 300s and 900s across
+  screens still looks even. Headings, buttons and scores stand out again.
+- **iOS also needed a bundle fix:** the font files have to be in the app target's resources. Regular had never been
+  there either (fixed earlier the same day).
+
 ### Explore without duplicates — 27 Nov 2026
 - **Removed from Explore:** "Ground Booking" and "Find players". Pavilion already has both, as Grounds and as Scout.
 - **Screens deleted:** `GroundBookingScreen` and `FindPlayersScreen`, and their routes.

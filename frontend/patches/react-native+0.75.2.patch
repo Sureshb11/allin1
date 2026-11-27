@@ -40,7 +40,7 @@ diff --git a/node_modules/react-native/Libraries/Components/TextInput/TextInput.
 index 8b827ae..b140af2 100644
 --- a/node_modules/react-native/Libraries/Components/TextInput/TextInput.js
 +++ b/node_modules/react-native/Libraries/Components/TextInput/TextInput.js
-@@ -1401,7 +1401,13 @@ function InternalTextInput(props: Props): React.Node {
+@@ -1401,7 +1401,24 @@ function InternalTextInput(props: Props): React.Node {
      };
    }
  
@@ -50,12 +50,23 @@ index 8b827ae..b140af2 100644
 +  // the correct weight (Android `inter` res/font, iOS "Inter").
 +  const _fam = style.fontFamily;
 +  if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
-+    style.fontFamily = Platform.OS === 'android' ? 'selawik' : 'Selawik';
++    // Three Selawik faces: up to 500 → Regular, 600 → Semibold, 700+ → Bold.
++    // Android's `selawik` res/font family maps weights itself; iOS takes the face
++    // by PostScript name, with the weight set to that face's own.
++    const _w = style.fontWeight;
++    const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
++    const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++    if (Platform.OS === 'android') {
++      style.fontFamily = 'selawik';
++    } else {
++      style.fontFamily = 'Selawik-' + _face;
++      style.fontWeight = _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++    }
 +  }
  
    if (typeof style?.fontWeight === 'number') {
      // $FlowFixMe[prop-missing]
-@@ -1643,7 +1649,13 @@ const ExportedForwardRef: React.AbstractComponent<
+@@ -1643,7 +1660,24 @@ const ExportedForwardRef: React.AbstractComponent<
    forwardedRef: ReactRefSetter<TextInputInstance>,
  ) {
    // $FlowFixMe[underconstrained-implicit-instantiation]
@@ -65,7 +76,18 @@ index 8b827ae..b140af2 100644
 +  // the correct weight (Android `inter` res/font, iOS "Inter").
 +  const _fam = style.fontFamily;
 +  if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
-+    style.fontFamily = Platform.OS === 'android' ? 'selawik' : 'Selawik';
++    // Three Selawik faces: up to 500 → Regular, 600 → Semibold, 700+ → Bold.
++    // Android's `selawik` res/font family maps weights itself; iOS takes the face
++    // by PostScript name, with the weight set to that face's own.
++    const _w = style.fontWeight;
++    const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
++    const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++    if (Platform.OS === 'android') {
++      style.fontFamily = 'selawik';
++    } else {
++      style.fontFamily = 'Selawik-' + _face;
++      style.fontWeight = _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++    }
 +  }
  
    if (style?.verticalAlign != null) {
@@ -74,7 +96,7 @@ diff --git a/node_modules/react-native/Libraries/Text/Text.js b/node_modules/rea
 index b9c10b3..67e5662 100644
 --- a/node_modules/react-native/Libraries/Text/Text.js
 +++ b/node_modules/react-native/Libraries/Text/Text.js
-@@ -221,7 +221,18 @@ const Text: React.AbstractComponent<
+@@ -221,7 +221,29 @@ const Text: React.AbstractComponent<
    }
  
    let _selectable = selectable;
@@ -88,7 +110,18 @@ index b9c10b3..67e5662 100644
 +  //   • iOS → the "Inter" family (registered via Info.plist UIAppFonts).
 +  const _fam = processedStyle.fontFamily;
 +  if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
-+    processedStyle.fontFamily = Platform.OS === 'android' ? 'selawik' : 'Selawik';
++    // Three Selawik faces: up to 500 → Regular, 600 → Semibold, 700+ → Bold.
++    // Android's `selawik` res/font family maps weights itself; iOS takes the face
++    // by PostScript name, with the weight set to that face's own.
++    const _w = processedStyle.fontWeight;
++    const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
++    const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++    if (Platform.OS === 'android') {
++      processedStyle.fontFamily = 'selawik';
++    } else {
++      processedStyle.fontFamily = 'Selawik-' + _face;
++      processedStyle.fontWeight = _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++    }
 +  }
 +
    if (processedStyle != null) {
