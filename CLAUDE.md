@@ -335,6 +335,10 @@ new columns, or the deployed API 500s until it lands.
 - Status bars follow the theme: `barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'}`.
 - Match the surrounding screen's style: heavy system font weights + letter-spacing
   stand in for the brand fonts (Anton/Archivo are not bundled).
+- The app font is **Selawik** (Regular only), forced on every Text by the react-native patch. It ships in
+  `assets/fonts/`, Android `res/font/`, and on iOS needs BOTH the `UIAppFonts` entry and the file in the app target's
+  Copy Bundle Resources (`project.pbxproj`). Until 27 Nov 2026 iOS had only the plist entry, so iPhones silently drew
+  the system font. Check: `ls <built>.app | grep Selawik`.
 - UI/UX modernisation is planned screen by screen in `docs/UI-UX-MODERNISATION-PLAN.md` (tokens and primitives
   first, then app-wide patterns, then screens in priority order). Measure with `cd frontend && npm run ux:audit`
   (`scripts/ux-audit.js`): font sizes, sub-11pt text, raw colours, spinners vs skeletons, empty states, keyboard

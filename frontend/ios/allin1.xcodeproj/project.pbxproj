@@ -12,6 +12,7 @@
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		13B07FC11A68108700A75B9A /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB71A68108700A75B9A /* main.m */; };
 		5E2B8A2127377BBC63803283 /* Pods_allin1.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = DDA49C7F3BBC8C900CFC9E0B /* Pods_allin1.framework */; };
+		6C3832800FC4A3810666CC21 /* Selawik-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CC13BF3F02BDC335B13A4AB9 /* Selawik-Regular.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8A45DF745660605763DD7E9D /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 02331E3D84E894C7922FFDC1 /* PrivacyInfo.xcprivacy */; };
 		CD5ECA40C45742059C367D9D /* Pods_allin1_allin1Tests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFE37F73BE896CCB862EBDB3 /* Pods_allin1_allin1Tests.framework */; };
@@ -44,6 +45,7 @@
 		5B7EB9410499542E8C5724F5 /* Pods-allin1-allin1Tests.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-allin1-allin1Tests.debug.xcconfig"; path = "Target Support Files/Pods-allin1-allin1Tests/Pods-allin1-allin1Tests.debug.xcconfig"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = allin1/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		89C6BE57DB24E9ADA2F236DE /* Pods-allin1-allin1Tests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-allin1-allin1Tests.release.xcconfig"; path = "Target Support Files/Pods-allin1-allin1Tests/Pods-allin1-allin1Tests.release.xcconfig"; sourceTree = "<group>"; };
+		CC13BF3F02BDC335B13A4AB9 /* Selawik-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; name = "Selawik-Regular.ttf"; path = "../assets/fonts/Selawik-Regular.ttf"; sourceTree = "<group>"; };
 		CFE37F73BE896CCB862EBDB3 /* Pods_allin1_allin1Tests.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_allin1_allin1Tests.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		DDA49C7F3BBC8C900CFC9E0B /* Pods_allin1.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_allin1.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -157,6 +159,7 @@
 		E608C241CAC2439287863F69 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
+				CC13BF3F02BDC335B13A4AB9 /* Selawik-Regular.ttf */,
 			);
 			name = Resources;
 			path = "";
@@ -259,6 +262,7 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				8A45DF745660605763DD7E9D /* PrivacyInfo.xcprivacy in Resources */,
+				6C3832800FC4A3810666CC21 /* Selawik-Regular.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -492,11 +496,11 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 3B4392A12AC88292D35C810B /* Pods-allin1.debug.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = C85PN344W5;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = C85PN344W5;
 				ENABLE_BITCODE = NO;
 				INFOPLIST_FILE = allin1/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -521,11 +525,11 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = 5709B34CF0A7D63546082F79 /* Pods-allin1.release.xcconfig */;
 			buildSettings = {
-				CODE_SIGN_STYLE = Automatic;
-				DEVELOPMENT_TEAM = C85PN344W5;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = C85PN344W5;
 				INFOPLIST_FILE = allin1/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
