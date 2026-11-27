@@ -418,6 +418,7 @@ export default function LoginScreen({ navigation }) {
                 ref={bottomSheetModalRef}
                 index={0}
                 snapPoints={snapPoints}
+                enableDynamicSizing={false}
                 onChange={handleSheetChanges}
                 backdropComponent={renderBackdrop}
                 backgroundStyle={{ backgroundColor: DS.surfaceHigh }}

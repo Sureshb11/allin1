@@ -80,7 +80,7 @@ export default function AppHeader({ transparent = false }) {
         {/* Chats — sits next to notifications because it's the same kind of
             thing: something waiting for you. Shared header, so every screen
             using it gets the entry point, not just Scout. */}
-        <TouchableOpacity hitSlop={8} onPress={() => navigation.navigate('Chats')}
+        <TouchableOpacity hitSlop={8} onPress={() => navigation.navigate('Chats', undefined, { pop: true })}
           accessibilityRole="button"
           accessibilityLabel={unreadChats > 0
             ? `Chats, ${unreadChats} conversation${unreadChats === 1 ? '' : 's'} waiting`
@@ -98,7 +98,7 @@ export default function AppHeader({ transparent = false }) {
         {/* Notifications, with the count the server has always returned and
             nothing ever drew. Capped at 99+: the badge sits on a 24pt icon and
             a four-digit number would be wider than the bell it belongs to. */}
-        <TouchableOpacity hitSlop={8} onPress={() => navigation.navigate('Notification')}
+        <TouchableOpacity hitSlop={8} onPress={() => navigation.navigate('Notification', undefined, { pop: true })}
           accessibilityRole="button"
           accessibilityLabel={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}>
           <Icon name="bell-outline" size={24} color={DS.textPrimary} />

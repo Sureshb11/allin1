@@ -35,8 +35,8 @@ export default function PremiumScreen({ navigation }) {
   }, [navigation]);
 
   const open = (screen, tab) => (screen === 'MyCricketTab'
-    ? navigation.navigate('MyCricketTab', { screen: 'Home' })
-    : navigation.navigate(screen, tab ? { tab } : undefined));
+    ? navigation.navigate('MyCricketTab', { screen: 'Home', pop: true })
+    : navigation.navigate(screen, tab ? { tab } : undefined, { pop: true }));
 
   return (
     <View style={styles.container}>

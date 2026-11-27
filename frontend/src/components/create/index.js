@@ -87,6 +87,8 @@ export function useDrawerSheet() {
   const insets = useSafeAreaInsets();
   return useMemo(() => ({
     snapPoints: ['94%'],
+    // bottom-sheet 5 sizes to the content by default (4 didn't); these drawers are 94% tall.
+    enableDynamicSizing: false,
     // Never under the status bar, whatever the keyboard does.
     topInset: insets.top,
     enablePanDownToClose: true,

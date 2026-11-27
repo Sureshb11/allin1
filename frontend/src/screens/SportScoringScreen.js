@@ -560,7 +560,7 @@ export default function SportScoringScreen({ route, navigation }) {
         winnerName ? `${winnerName} win${winner.reason ? ` (${winner.reason})` : ''}!` : `Final: ${match?.team1} ${score1} — ${match?.team2} ${score2}`,
         'success', 3600, { title: 'Match complete', icon: 'trophy' },
       );
-      navigation.navigate('Home');
+      navigation.navigate('Home', undefined, { pop: true });
     }
   }, [match, score1, score2, winnerName, winner, navigation]);
 

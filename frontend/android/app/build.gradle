@@ -67,7 +67,7 @@ android {
             ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
 
             minifyEnabled false
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             signingConfig signingConfigs.release
         }
     }
@@ -92,8 +92,8 @@ dependencies {
     implementation("com.facebook.react:hermes-android")
 
     // Phone streaming (livestream/): camera → RTMP(S) with the score bar as a GL
-    // filter. 2.5.2 is the newest RootEncoder built with Kotlin 2.0 — later ones
-    // need Kotlin 2.1+, which this RN 0.75 toolchain (Kotlin 1.9) can't read.
+    // filter. 2.5.2 is built with Kotlin 2.0; RN 0.88's Kotlin 2.2 reads it fine,
+    // and newer RootEncoders (which need Kotlin 2.1+) would now work too.
     implementation("com.github.pedroSG94.RootEncoder:library:2.5.2")
     // The channel's stream key is a password: kept in EncryptedSharedPreferences.
     implementation("androidx.security:security-crypto:1.0.0")

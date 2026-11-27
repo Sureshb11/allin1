@@ -116,7 +116,7 @@ export default function HomeScreen({ navigation }) {
 
   const handleNavTab = (i) => {
     const tab = cfg.navTabs[i];
-    if (tab.screen) { navigation.navigate(tab.screen); return; }
+    if (tab.screen) { navigation.navigate(tab.screen, undefined, { pop: true }); return; }
     if (i === activeNavTab) return;
     haptic.tick();
     swapSection(i, i > activeNavTab ? 'first' : 'last');

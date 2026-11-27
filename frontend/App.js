@@ -1,20 +1,12 @@
 import React, {useState, useEffect} from 'react';
-import {StatusBar, Linking, AppState, Text as RNText, TextInput as RNTextInput} from 'react-native';
+import {StatusBar, Linking, AppState} from 'react-native';
 import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-// Clamp global font scaling. A large system font ("Display size" / accessibility
-// large text) would otherwise enlarge every label while fixed-height cards, chips
-// and score rows stay put — causing text to overflow / overwrite on real devices.
-// Users can still enlarge text up to this cap; past it, layout integrity wins.
-// Applied once here so it covers every <Text>/<TextInput> app-wide.
-const MAX_FONT_SCALE = 1.2;
-RNText.defaultProps = RNText.defaultProps || {};
-RNText.defaultProps.maxFontSizeMultiplier = MAX_FONT_SCALE;
-RNTextInput.defaultProps = RNTextInput.defaultProps || {};
-RNTextInput.defaultProps.maxFontSizeMultiplier = MAX_FONT_SCALE;
+// The 1.2× cap on text scaling lives in patches/react-native+0.88.0.patch
+// (Text.js / TextInput.js): React 19 ignores defaultProps on them.
 import {NavigationContainer, DefaultTheme, DarkTheme} from '@react-navigation/native';
 import {createStackNavigator} from '@react-navigation/stack';
 import AuthNavigator from './src/navigation/AuthNavigator';
@@ -204,7 +196,7 @@ const Root = () => {
         }}>
           <Stack.Navigator
           id="RootStack"
-          screenOptions={{ headerShown: false, animationEnabled: false, cardStyle: { backgroundColor: colors.bg } }}
+          screenOptions={{ headerShown: false, animation: 'none', cardStyle: { backgroundColor: colors.bg } }}
           initialRouteName={(DEV_BYPASS_LOGIN) ? 'MainApp' : (isAuthenticated ? 'SportPicker' : 'Auth')}
         >
           <Stack.Screen name="Auth" component={AuthNavigator} />

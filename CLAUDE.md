@@ -6,7 +6,7 @@ matches. This repo is a **monorepo** with two top-level apps.
 
 ```
 allin1-local/
-├── frontend/        React Native 0.75 mobile app (Android + iOS)
+├── frontend/        React Native 0.88 mobile app (Android + iOS)
 ├── backend/         Node + Express + Prisma API server
 ├── design_handoff_arena/   Design references (HTML/React prototypes — not shipped)
 ├── CLAUDE.md        ← you are here
@@ -29,7 +29,7 @@ allin1-local/
 
 ## frontend/ — React Native app
 
-RN **0.75.2**, React Navigation (stack + bottom tabs), `react-native-svg`,
+RN **0.88.0** (New Architecture only, React 19.3), React Navigation **7** (stack + bottom tabs), `react-native-svg`,
 `react-native-vector-icons` (MaterialCommunityIcons), AsyncStorage.
 
 ```
@@ -102,14 +102,18 @@ npm run build:android     # release APK (cd android && ./gradlew assembleRelease
 ```
 Naming touch-points if you ever rename again: `index.js` (`registerComponent`),
 `android/app/src/main/java/com/local/legends/MainActivity.kt` (`getMainComponentName`),
-`ios/allin1/AppDelegate.mm` (`moduleName`) — all must share the same JS app key.
+`ios/allin1/AppDelegate.mm` (`startReactNativeWithModuleName:`) — all must share the same JS app key.
 iOS uses the UIScene lifecycle (iOS 27 won't launch an SDK-27 app without it): `SceneDelegate` in
-`ios/allin1/AppDelegate.mm` starts React Native when the scene connects and passes `locallegends://` links on.
+`ios/allin1/AppDelegate.mm` owns an `RCTReactNativeFactory` (RN 0.88's own template does the same in Swift), starts
+React Native when the scene connects and passes `locallegends://` links on via `RCTLinkingManager scene:`.
 The simulator runs iOS 26.3, which doesn't enforce this — check launch-level changes on a real phone.
 Android builds don't need the BSB drive: `gradlew` / `settings.gradle` use its Node and Gradle cache only when it's
-mounted, else Homebrew or `/usr/local` Node and `~/.gradle`. The SDK is in `~/Library/Android/sdk` (API 35,
-build-tools 35.0.0, NDK 25.1.8937393); with no system Java, run Gradle with
-`JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+mounted, else Homebrew or `/usr/local` Node and `~/.gradle`. The SDK is in `~/Library/Android/sdk` (compileSdk 37,
+targetSdk 36, build-tools 37.0.0, NDK 27.1.12297006 — Gradle fetches missing ones); Gradle 9.4.1, AGP 9, Kotlin 2.2.
+With no system Java, run Gradle with `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"`.
+The Gradle wrapper's own download (a GitHub redirect) can time out from Java; fetching the zip with curl into
+`~/.gradle/wrapper/dists/gradle-9.4.1-bin/<hash>/` (plus a `.ok` marker) works around it.
+What changed in the 0.75 → 0.88 upgrade, and what wasn't verified: `docs/RN-0.88-UPGRADE.md`.
 The embedded `android/app/src/main/assets/index.android.bundle` only matters for
 release builds; regenerate with `react-native bundle …` after JS changes.
 
@@ -240,10 +244,15 @@ still applies only the new ones.
   - A bottom-sheet form with unsaved input sets `enablePanDownToClose={!dirty}` and gives its backdrop
     `pressBehavior="none" onPress={confirm}`, so a swipe or a tap outside can't throw the input away
     (StartMatch, Create Tournament).
-- The global font is applied by a react-native patch (`patches/react-native+0.75.2.patch`, Text.js and TextInput.js).
-  It writes into a *copy* of the flattened style: in debug builds the original can be frozen, and writing into it
-  crashed text fields on re-render. Edit the patch file and `node_modules` together; check with
-  `git apply --check -R --include='*Libraries/*' patches/react-native+0.75.2.patch`.
+- The global font is applied by a react-native patch (`patches/react-native+0.88.0.patch`, Text.js and TextInput.js).
+  It adds a *new* style object after the flattened style and never writes into the flattened one: in debug builds
+  that can be frozen, and writing into it crashed text fields on re-render. The same patch holds two defaults that
+  `index.js` used to set with `defaultProps`, which React 19 ignores on function components: the 1.2× text-scale cap
+  (Text, TextInput) and TouchableOpacity's 0.8 press opacity. Edit the patch file and `node_modules` together; check
+  with `git apply --check -R --include='*Libraries/*' patches/react-native+0.88.0.patch`.
+- React Navigation 7: `navigate()` no longer goes back to a screen already in the stack — it pushes a new one. Pass
+  `{ pop: true }` (third argument, or `pop: true` beside a nested `screen`) where going back is meant, as the dock,
+  Explore and the header icons do. A navigate from the root ref must name the path (`openFromNotification`).
 - Edit/create forms guard against silent data loss with `src/utils/useUnsavedChangesGuard.js`:
   `const { markSaved } = useUnsavedChangesGuard(formState, { ready: loaded })`, and call
   `markSaved()` right before navigating away after a successful save.
@@ -327,8 +336,8 @@ still applies only the new ones.
   Facebook / custom RTMP (`utils/streamTargets.js`) is kept behind "Stream to your own channel instead". The bar is `components/ScoreBarOverlay.js` (fed by `/live-summary`),
   captured with view-shot and handed to the encoder (`native/LiveStreamer.js`). Native: iOS is a local pod,
   `ios/LocalPods/LiveStreamer` (HaishinKit 2.0.9 — the last CocoaPods release; Swift engine `LLStreamView` +
-  ObjC glue, no xcodeproj edits); Android is `android/.../livestream/` (RootEncoder 2.5.2 — newer ones need
-  Kotlin 2.1+). The stream key is stored only on the phone (Keychain / EncryptedSharedPreferences), never sent to
+  ObjC glue, no xcodeproj edits); Android is `android/.../livestream/` (RootEncoder 2.5.2, built with Kotlin 2.0;
+  newer ones need Kotlin 2.1+, which RN 0.88's Kotlin 2.2 now allows). The stream key is stored only on the phone (Keychain / EncryptedSharedPreferences), never sent to
   our API. Pods here are static frameworks: `USE_FRAMEWORKS=static pod install`. On the simulator a moving colour
   test pattern stands in for the camera so the whole pipeline (mixer → overlay → RTMP) runs. HaishinKit's CPU
   compositor needs overlay bitmaps at exactly the object's pixel size (`LLStreamView.fitted`) — a mismatch crashes.
