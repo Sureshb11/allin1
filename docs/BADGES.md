@@ -40,6 +40,7 @@ dead ball. Runs off the bat include no-ball runs and exclude byes and leg byes.
   `motm` award.
 - **Thresholds I chose.** Iron Wall's 5-over minimum stops a washout earning
   it. Economy Master is per match, not per spell.
-- **No backfill.** Matches finished before this shipped award nothing. A player
-  who already had 5+ fifties gets Fifty Club on their next fifty. A one-off
-  backfill script over completed matches would fix both.
+- **Backfill:** `node scripts/backfill-badges.mjs` (dry run) / `--write`, run from `backend/`. It awards
+  badges for matches finished before awarding shipped. It goes oldest match first through the same
+  `awardMatchBadges`, sends no notifications, and skips QA fixture matches. Its dry run on 27 Nov 2026 found
+  3 badges for 2 players.
