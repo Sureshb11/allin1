@@ -1627,6 +1627,15 @@ screen stays portrait.
   only compiled. A phone with system rotation lock on still turns with the rotate button. That's the intent, but
   check it on a real iPhone.
 
+### App font: Archivo — 27 Nov 2026
+- **Archivo replaces Selawik.** Selawik is a stand-in for Windows' Segoe UI. Archivo is the font the original
+  "Kinetic Athlete" design specified: athletic, readable at small sizes, with tabular figures for scores.
+- **Four faces** from the foundry's official repo (OFL 1.1, about 754 KB): weights up to 500 use Regular, 600
+  SemiBold, 700 Bold, and 800 and above ExtraBold. Headings that ask for 800/900 are now truly heavy.
+- **Wired in the patch** for Text and TextInput, Android `res/font/archivo.xml`, iOS `UIAppFonts` and bundle
+  resources, and the theme's typography names. Selawik's files are removed.
+- **Not bundled:** Anton, the design's display face for big moments, an optional follow-up.
+
 ### Screen-reader roles — 27 Nov 2026
 - **Before:** 159 of 540 tappables had no `accessibilityRole`. VoiceOver and TalkBack read their text but never said
   "button".

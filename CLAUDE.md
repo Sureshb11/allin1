@@ -361,14 +361,15 @@ still applies only the new ones.
   drag. Section overflow handlers expose `onOverflow.can = { back, fwd }`. Don't put RNGH
   gestures on large tap targets inside the pager (use `Pressable`) — they block its swipe.
 - Status bars follow the theme: `barStyle={DS.mode === 'dark' ? 'light-content' : 'dark-content'}`.
-- Match the surrounding screen's style: heavy system font weights + letter-spacing
-  stand in for the brand fonts (Anton/Archivo are not bundled).
-- The app font is **Selawik** in three faces, forced on every Text by the react-native patch: `fontWeight` up to
-  500 → Regular, 600 → Semibold, 700+ → Bold. Android maps weights in `res/font/selawik.xml`; iOS picks the face by
-  PostScript name (`Selawik-Bold`) in the patch. The files ship in `assets/fonts/` (with `Selawik-OFL.txt`) and
-  Android `res/font/`, and on iOS each needs BOTH a `UIAppFonts` entry and the file in the app target's Copy Bundle
-  Resources (`project.pbxproj`). Until 27 Nov 2026 iOS had only the plist entry, so iPhones silently drew
-  the system font. Check: `ls <built>.app | grep Selawik`.
+- Match the surrounding screen's style: heavy weights + letter-spacing. Archivo (the design's brand font) is
+  bundled; Anton, the design's display face, is not.
+- The app font is **Archivo** (Omnibus-Type, OFL 1.1), forced on every Text and TextInput by the react-native
+  patch (`patches/react-native+0.88.0.patch`). `fontWeight` picks one of four faces: up to 500 → Regular,
+  600 → SemiBold, 700 → Bold, 800+ → ExtraBold. Android maps weights in `res/font/archivo.xml` (registered in
+  `MainApplication.kt`); iOS picks the face by PostScript name (`Archivo-Bold`) in the patch. Files live in
+  `assets/fonts/` (with `Archivo-OFL.txt`) and Android `res/font/`. On iOS each needs BOTH a `UIAppFonts` entry
+  and the file in the app target's Copy Bundle Resources (`project.pbxproj`), or iPhones silently draw the
+  system font. Check: `ls <built>.app | grep Archivo`. Replaced Selawik on 27 Nov 2026.
 - UI/UX modernisation is planned screen by screen in `docs/UI-UX-MODERNISATION-PLAN.md` (tokens and primitives
   first, then app-wide patterns, then screens in priority order). Measure with `cd frontend && npm run ux:audit`
   (`scripts/ux-audit.js`): font sizes, sub-11pt text, raw colours, spinners vs skeletons, empty states, keyboard
