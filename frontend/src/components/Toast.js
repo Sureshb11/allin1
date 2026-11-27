@@ -110,7 +110,7 @@ export function ToastHost() {const s = useThemedStyles(makeS);const C = useTheme
 
   return (
     <Animated.View pointerEvents="box-none" style={[s.wrap, style]} {...panResponder.panHandlers}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.9}
         onPress={() => { const go = toast.onPress; hide(); go?.(); }}
         style={[s.card, { borderColor: k.color + '33' }]}>

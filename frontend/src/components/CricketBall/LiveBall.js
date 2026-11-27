@@ -253,7 +253,7 @@ export default function LiveBall({ event, menuItems = [], size = 56, score = nul
     <View style={StyleSheet.absoluteFill} pointerEvents="box-none">
       {/* dim backdrop while the menu is open */}
       {open && (
-        <TouchableWithoutFeedback onPress={() => toggle(false)}>
+        <TouchableWithoutFeedback accessibilityRole="button" onPress={() => toggle(false)}>
           <Animated.View style={[styles.backdrop, { opacity: menuA }]} />
         </TouchableWithoutFeedback>
       )}

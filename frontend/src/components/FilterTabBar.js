@@ -10,12 +10,15 @@ export default function FilterTabBar({ options, value, onChange, style }) {
 
   return (
     <View style={[styles.container, { borderBottomColor: DS.border }, style]}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.scrollContent}
+        accessibilityRole="tablist">
         {options.map((o) => {
           const on = o.id === value;
           return (
             <TouchableOpacity
               key={o.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
               style={[styles.tab, on && { borderBottomColor: DS.lime }]}
               activeOpacity={0.8}
               onPress={() => { if (o.id !== value) onChange(o.id); }}

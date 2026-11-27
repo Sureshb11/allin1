@@ -16,6 +16,7 @@ export default function AnimatedPressable({ children, onPress, style, contentSty
 
   return (
     <Pressable
+      accessibilityRole="button"
       onPress={onPress}
       onPressIn={handlePressIn}
       onPressOut={handlePressOut}

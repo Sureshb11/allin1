@@ -54,7 +54,7 @@ export default function BallLabScreen({ navigation }) {
       {/* ground switcher */}
       <View style={s.seg}>
         {GROUNDS.map((x) => (
-          <TouchableOpacity key={x.id} onPress={() => setG(x)}
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(g.id === x.id) }} key={x.id} onPress={() => setG(x)}
             style={[s.segBtn, g.id === x.id && s.segBtnOn]}>
             <Text style={[s.segTxt, g.id === x.id && s.segTxtOn]}>{x.label}</Text>
           </TouchableOpacity>
@@ -66,7 +66,7 @@ export default function BallLabScreen({ navigation }) {
         <View style={s.hero}>
           <AnimatedCricketBall size={180} />
           <Text style={s.heroHint}>ball floats · ring is static — tap for spin</Text>
-          <TouchableOpacity style={s.wicketBtn} onPress={() => setWicket(true)}>
+          <TouchableOpacity accessibilityRole="button" style={s.wicketBtn} onPress={() => setWicket(true)}>
             <Icon name="movie-play-outline" size={15} color="#ff6b6b" />
             <Text style={s.wicketBtnTxt}>PREVIEW WICKET VIDEO</Text>
           </TouchableOpacity>
@@ -80,7 +80,7 @@ export default function BallLabScreen({ navigation }) {
             ? <WicketBall size={56} playKey={wkKey} onDone={() => setWkPlaying(false)} />
             : <AnimatedCricketBall size={56} />}
         </View>
-        <TouchableOpacity style={[s.wicketBtn, s.wkInlineBtn]} onPress={playInlineWicket}>
+        <TouchableOpacity accessibilityRole="button" style={[s.wicketBtn, s.wkInlineBtn]} onPress={playInlineWicket}>
           <Icon name="cricket" size={15} color="#ff6b6b" />
           <Text style={s.wicketBtnTxt}>{wkPlaying ? 'PLAYING…' : 'PLAY WICKET (INLINE)'}</Text>
         </TouchableOpacity>

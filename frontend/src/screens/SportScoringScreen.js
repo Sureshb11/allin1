@@ -464,10 +464,10 @@ function GenericScorer({ match, cfg, events, period, onAdd, onUndo, saving, matc
               returnKeyType="done"
             />
             <View style={s.genModalBtns}>
-              <TouchableOpacity onPress={() => { setNewName(''); setAddFor(null); }} style={s.genModalCancel}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => { setNewName(''); setAddFor(null); }} style={s.genModalCancel}>
                 <Text style={s.genModalCancelTxt}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity onPress={addPlayer} style={[s.genModalAdd, !newName.trim() && { opacity: 0.5 }]} disabled={!newName.trim()}>
+              <TouchableOpacity accessibilityRole="button" onPress={addPlayer} style={[s.genModalAdd, !newName.trim() && { opacity: 0.5 }]} disabled={!newName.trim()}>
                 <Text style={s.genModalAddTxt}>Add</Text>
               </TouchableOpacity>
             </View>

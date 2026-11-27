@@ -97,7 +97,7 @@ export default function TeamStats({ teamId, show = 'stats' }) {
           <FilterPill label="Tournament" value={tourName} icon="trophy-outline" onPress={openFilters} s={s} DS={DS} />
         )}
         {activeCount > 0 && (
-          <TouchableOpacity style={s.clearBtn} onPress={() => {
+          <TouchableOpacity accessibilityRole="button" style={s.clearBtn} onPress={() => {
             ReactNativeHapticFeedback.trigger('impactLight', { enableVibrateFallback: false });
             setFilters({});
           }}>
@@ -300,7 +300,7 @@ function Group({ title, icon, children, s, DS, index = 0 }) {
   const last = shown.length - 1;
   return (
     <Animated.View entering={FadeInDown.delay(index * 100).duration(400).springify()} layout={Layout.springify()}>
-      <TouchableOpacity 
+      <TouchableOpacity accessibilityRole="button" 
         style={[s.catHead, { justifyContent: 'space-between' }]} 
         activeOpacity={0.7} 
         onPress={() => {

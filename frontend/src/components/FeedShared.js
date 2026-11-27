@@ -285,7 +285,7 @@ function CircleMatchCard({ match, onPress }) {
   };
 
   const content = (
-    <TouchableOpacity activeOpacity={0.9} style={[c.card, (live || match.status === 'break') && c.cardLive, { minHeight: 208, justifyContent: 'space-between' }]} onPress={onPress}>
+    <TouchableOpacity accessibilityRole="button" activeOpacity={0.9} style={[c.card, (live || match.status === 'break') && c.cardLive, { minHeight: 208, justifyContent: 'space-between' }]} onPress={onPress}>
       <View>
         {/* header row */}
         <View style={c.head}>
@@ -364,7 +364,7 @@ function HighlightCard({ item, onLike, onOpen }) {const DS = useTheme().colors;c
   const pl = item.payload || {};
   const isMilestone = item.type === 'milestone';
   return (
-    <TouchableOpacity activeOpacity={0.85} style={h.card} onPress={onOpen}>
+    <TouchableOpacity accessibilityRole="button" activeOpacity={0.85} style={h.card} onPress={onOpen}>
       <View style={[h.badge, { backgroundColor: DS.lime + '22' }]}>
         <Icon name={isMilestone ? 'trophy-variant' : 'scoreboard-outline'} size={16} color={DS.lime} />
         <Text style={[h.badgeTxt, { color: DS.lime }]}>
@@ -383,7 +383,7 @@ function HighlightCard({ item, onLike, onOpen }) {const DS = useTheme().colors;c
           <Text style={h.sub} numberOfLines={1}>{pl.result}</Text>
         </>
       )}
-      <TouchableOpacity style={h.likeRow} hitSlop={8} onPress={() => onLike(item.id)} activeOpacity={0.7}>
+      <TouchableOpacity accessibilityRole="button" style={h.likeRow} hitSlop={8} onPress={() => onLike(item.id)} activeOpacity={0.7}>
         <Icon name={item.liked ? 'heart' : 'heart-outline'} size={16} color={item.liked ? DS.live : DS.textMuted} />
         <Text style={h.likeTxt}>{item.likes || 0}</Text>
       </TouchableOpacity>
@@ -509,7 +509,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
         {/* Avatar and name open the author's profile — where you can follow them.
             Only when the author actually has a player: a guest post has nobody
             to open, and a dead tap is worse than none. */}
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => post.authorPlayerId && onAuthor?.(post)}
           disabled={!post.authorPlayerId || !onAuthor}
           activeOpacity={0.7}
@@ -531,7 +531,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
       {/* media with double-tap heart overlay */}
       {/* A touchable is one screen-reader element by default; around a poll it
           hid the answer buttons inside it. Only photos/video read as one item. */}
-      <TouchableOpacity activeOpacity={1} onPress={handleDoubleTap}
+      <TouchableOpacity accessibilityRole="button" activeOpacity={1} onPress={handleDoubleTap}
         accessible={post.kind !== 'poll'}
         accessibilityLabel={post.kind === 'poll' ? undefined : (post.kind === 'video' ? 'Post video' : 'Post photo')}>
         {post.kind === 'poll' ? <FeedPoll post={post} /> : <PostMedia kind={post.kind} media={post.media} />}
@@ -561,7 +561,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
               <Icon name={post.liked ? 'heart' : 'heart-outline'} size={ACTION_ICON} color={post.liked ? DS.live : DS.textPrimary} />
             </Animated.View>
           </TouchableOpacity>
-          <TouchableOpacity onPress={() => onComment(post)} hitSlop={8} style={p.actionBtn} activeOpacity={0.7}>
+          <TouchableOpacity accessibilityRole="button" onPress={() => onComment(post)} hitSlop={8} style={p.actionBtn} activeOpacity={0.7}>
             <Icon name="comment-outline" size={ACTION_ICON} color={DS.textPrimary} />
             {(post.commentCount || 0) > 0 && <Text style={p.actionCount}>{post.commentCount}</Text>}
           </TouchableOpacity>
@@ -599,7 +599,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
 
       {/* comments preview */}
       {(post.commentCount || post.comments.length) > 0 &&
-      <TouchableOpacity onPress={() => onComment(post)} activeOpacity={0.7} style={p.commentsBtn}>
+      <TouchableOpacity accessibilityRole="button" onPress={() => onComment(post)} activeOpacity={0.7} style={p.commentsBtn}>
           <Icon name="comment-text-outline" size={14} color={DS.textMuted} style={{ marginRight: 5 }} />
           <Text style={p.viewComments}>{(post.commentCount || post.comments.length) === 1 ? 'View 1 comment' : `View all ${fmtNumber(post.commentCount || post.comments.length)} comments`}</Text>
         </TouchableOpacity>
@@ -607,12 +607,12 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
 
       {/* ── Post menu ── */}
       <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
-        <TouchableOpacity style={p.sheetBackdrop} activeOpacity={1} onPress={() => setMenuOpen(false)}>
-          <TouchableOpacity style={p.sheet} activeOpacity={1}>
+        <TouchableOpacity accessible={false} style={p.sheetBackdrop} activeOpacity={1} onPress={() => setMenuOpen(false)}>
+          <TouchableOpacity accessible={false} style={p.sheet} activeOpacity={1}>
             <View style={p.sheetHandle} />
             <Text style={p.sheetTitle}>{post.author.handle}</Text>
 
-            <TouchableOpacity style={p.sheetRow} onPress={() => { setMenuOpen(false); onShare(post); }}>
+            <TouchableOpacity accessibilityRole="button" style={p.sheetRow} onPress={() => { setMenuOpen(false); onShare(post); }}>
               <Icon name="share-variant" size={19} color={DS.textVariant} />
               <Text style={p.sheetRowText}>Share post</Text>
             </TouchableOpacity>
@@ -621,7 +621,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
                 button that can only fail — the server checks authorship
                 regardless of what the menu shows. */}
             {!!onDelete && !!post.mine && (
-              <TouchableOpacity style={p.sheetRow} onPress={() => { setMenuOpen(false); setConfirmOpen(true); }}>
+              <TouchableOpacity accessibilityRole="button" style={p.sheetRow} onPress={() => { setMenuOpen(false); setConfirmOpen(true); }}>
                 <Icon name="trash-can-outline" size={19} color={DS.live} />
                 <Text style={[p.sheetRowText, { color: DS.live }]}>Delete post</Text>
               </TouchableOpacity>
@@ -630,7 +630,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
             {/* Not on your own post (delete it instead). It used to thank you and
                 send nothing; now it reaches the admins. */}
             {!post.mine && (
-            <TouchableOpacity style={p.sheetRow}
+            <TouchableOpacity accessibilityRole="button" style={p.sheetRow}
               onPress={async () => {
                 setMenuOpen(false);
                 const r = await legendsApi.reportPost(post.id);
@@ -642,7 +642,7 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
             </TouchableOpacity>
             )}
 
-            <TouchableOpacity style={p.sheetCancel} onPress={() => setMenuOpen(false)}>
+            <TouchableOpacity accessibilityRole="button" style={p.sheetCancel} onPress={() => setMenuOpen(false)}>
               <Text style={p.sheetCancelText}>Cancel</Text>
             </TouchableOpacity>
           </TouchableOpacity>
@@ -686,10 +686,10 @@ export function PostCard({ post, onLike, onShare, onComment, onSave, onAuthor, o
               {'\n'}Removed for everyone. This cannot be undone.
             </Text>
             <View style={p.confirmRow}>
-              <TouchableOpacity style={p.confirmCancel} onPress={() => setConfirmOpen(false)}>
+              <TouchableOpacity accessibilityRole="button" style={p.confirmCancel} onPress={() => setConfirmOpen(false)}>
                 <Text style={p.confirmCancelText}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={p.confirmDelete}
+              <TouchableOpacity accessibilityRole="button" style={p.confirmDelete}
                 onPress={() => { setConfirmOpen(false); onDelete(post); }}>
                 <Text style={p.confirmDeleteText}>Delete</Text>
               </TouchableOpacity>
@@ -1141,7 +1141,7 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
       {/* From Your Circle rail */}
       <View style={s.sectionHead}>
         <Text style={s.sectionTitle}>From Your Circle</Text>
-        <TouchableOpacity onPress={() => navigation.navigate('MyCricketTab', { screen: 'Home' })}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => navigation.navigate('MyCricketTab', { screen: 'Home' })}>
           <Text style={s.seeAll}>See all</Text>
         </TouchableOpacity>
       </View>
@@ -1311,10 +1311,10 @@ export default function CricketFeedScreen({ navigation, route }) {const { colors
               <View style={{ width: 36, height: 4, borderRadius: radiusScale.full, backgroundColor: DS.line, alignSelf: 'center', marginBottom: 16 }} />
               
               <View style={s.composeHead}>
-                <TouchableOpacity onPress={() => setComposeOpen(false)} hitSlop={8}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => setComposeOpen(false)} hitSlop={8}>
                   <Text style={s.composeCancel}>Cancel</Text>
                 </TouchableOpacity>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[s.composePostBtn, !canPost && s.composePostBtnOff]}
                   onPress={submitPost}
                   disabled={posting || !canPost}

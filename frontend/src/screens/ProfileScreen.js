@@ -370,7 +370,7 @@ export default function ProfileScreen({ navigation }) {
                 )}
               </View>
             ) : (
-              <TouchableOpacity style={[styles.bentoCard, styles.inviteCard, { borderColor: DS.lime }]} activeOpacity={0.85} onPress={() => navigation.navigate('EditPlayerProfile')}>
+              <TouchableOpacity accessibilityRole="button" style={[styles.bentoCard, styles.inviteCard, { borderColor: DS.lime }]} activeOpacity={0.85} onPress={() => navigation.navigate('EditPlayerProfile')}>
                 <View style={[styles.bentoIconBadge, { backgroundColor: DS.lime + '22' }]}>
                   <Icon name="account-plus" size={22} color={DS.lime} />
                 </View>
@@ -390,7 +390,7 @@ export default function ProfileScreen({ navigation }) {
                 <Text style={styles.sectionTitle}>{teams.length === 1 ? 'My Team' : `My Teams (${teams.length})`}</Text>
               </View>
               {teams.map((t) => (
-                <TouchableOpacity key={t.id} style={styles.teamBanner} activeOpacity={0.85} onPress={() => navigation.navigate('TeamProfile', { teamId: t.id })}>
+                <TouchableOpacity accessibilityRole="button" key={t.id} style={styles.teamBanner} activeOpacity={0.85} onPress={() => navigation.navigate('TeamProfile', { teamId: t.id })}>
                   <Avatar name={t.name} uri={t.logoUrl} size={56} shape="rounded" />
                   <View style={{ flex: 1, paddingRight: 16 }}>
                     <Text style={styles.teamBannerName} numberOfLines={2}>{t.name}</Text>

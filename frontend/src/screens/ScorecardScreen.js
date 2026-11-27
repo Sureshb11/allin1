@@ -1011,7 +1011,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
           // Tapping a name opens that player's profile — the same board Rankings
           // opens. A scorecard is mostly a list of people, and every one of them
           // was previously a dead end.
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={i}
             style={[styles.tableRow, i % 2 === 0 && styles.tableRowAlt]}
             onPress={() => b.id && onPlayer?.({ id: b.id, name: b.name })}
@@ -1079,7 +1079,7 @@ function InningsScorecard({ innings, index, squads, totalOvers, expanded = true,
 
           <TableHeader cols={['BOWLER', 'O', 'M', 'R', 'W', 'Econ']} />
           {bowlers.map((b, i) =>
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="button"
             key={i}
             style={[styles.tableRow, i % 2 === 0 && styles.tableRowAlt]}
             onPress={() => b.id && onPlayer?.({ id: b.id, name: b.name })}
@@ -1354,12 +1354,12 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
     <View style={{ gap: 12 }}>
       {/* Match summary — both teams' scores/overs + result. */}
       <View style={styles.summaryMatchCard}>
-        <TouchableOpacity style={styles.summaryTeamLine} {...teamTap(match?.team1)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.summaryTeamLine} {...teamTap(match?.team1)}>
           <HexAvatar size={30} color={DS.lime}><Text style={styles.summaryTeamInit}>{t1[0]}</Text></HexAvatar>
           <Text style={styles.summaryTeamNm} numberOfLines={2}>{t1}</Text>
           <Text style={styles.summaryTeamSc}>{match?.score1 || '—'}</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.summaryTeamLine} {...teamTap(match?.team2)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.summaryTeamLine} {...teamTap(match?.team2)}>
           <HexAvatar size={30} color={DS.blue}><Text style={styles.summaryTeamInit}>{t2[0]}</Text></HexAvatar>
           <Text style={styles.summaryTeamNm} numberOfLines={2}>{t2}</Text>
           <Text style={[styles.summaryTeamSc, { color: DS.blue }]}>{match?.score2 || '—'}</Text>
@@ -1382,7 +1382,7 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
             <Icon name="trophy-variant" size={13} color={DS.onLime} />
             <Text style={styles.summaryHeroBadgeTxt}>PLAYER OF THE MATCH</Text>
           </View>
-          <TouchableOpacity style={styles.summaryHeroRow} {...playerTap(motm)}>
+          <TouchableOpacity accessibilityRole="button" style={styles.summaryHeroRow} {...playerTap(motm)}>
             {/* Big profile pic */}
             <HexAvatar round size={72} color={DS.lime} uri={avatarFor(motm.name)}><Text style={styles.summaryHeroInit}>{summaryInitials(motm.name)}</Text></HexAvatar>
             <View style={{ flex: 1, marginLeft: 14 }}>
@@ -1400,7 +1400,7 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
 
       {/* Fighter + Best Batter/Bowler/Fielder — smaller profile pic than the MotM */}
       {awardRows.map(({ key, label, icon, color, p }) => (
-        <TouchableOpacity key={key} style={[styles.summaryAwardRow, key === 'fighter' && { borderColor: color + '55' }]} {...playerTap(p)}>
+        <TouchableOpacity accessibilityRole="button" key={key} style={[styles.summaryAwardRow, key === 'fighter' && { borderColor: color + '55' }]} {...playerTap(p)}>
           <HexAvatar round size={46} color={color} uri={avatarFor(p.name)}><Text style={styles.summaryAwardInit}>{summaryInitials(p.name)}</Text></HexAvatar>
           <View style={{ flex: 1 }}>
             <View style={styles.summaryAwardLabelRow}>
@@ -1428,7 +1428,7 @@ function SummaryTab({ matchId, match, onPlayer, onTeam }) {const DS = useTheme()
               one line rather than as columns: four numeric columns leave nothing
               for a name on a phone. */}
           {mvpOrder.map((p, i) => (
-            <TouchableOpacity key={i} style={[styles.mvpRankRow, i === 0 && { borderTopWidth: 0 }]} {...playerTap(p)}>
+            <TouchableOpacity accessibilityRole="button" key={i} style={[styles.mvpRankRow, i === 0 && { borderTopWidth: 0 }]} {...playerTap(p)}>
               <Text style={styles.mvpRank}>{i + 1}</Text>
               <HexAvatar round size={30} color={DS.surfaceHighest} uri={avatarFor(p.name)}><Text style={styles.mvpRankInit}>{summaryInitials(p.name)}</Text></HexAvatar>
               <View style={{ flex: 1 }}>
@@ -1471,7 +1471,7 @@ function HighlightsTab({ match }) {const DS = useTheme().colors;const styles = u
         const open = !collapsed[g.label];
         return (
         <View key={g.label} style={styles.inningsCard}>
-          <TouchableOpacity activeOpacity={0.7} onPress={() => toggle(g.label)} style={styles.sectionHeaderRow}>
+          <TouchableOpacity accessibilityRole="button" activeOpacity={0.7} onPress={() => toggle(g.label)} style={styles.sectionHeaderRow}>
             <View style={styles.sectionHeaderLeft}>
               <View style={styles.inningsIndicator} />
               <Text style={styles.sectionHeaderText}>{g.teamName ? g.teamName.toUpperCase() : g.label.toUpperCase()}</Text>
@@ -1644,7 +1644,7 @@ function LiveTab({ innings, squads, totalOvers, status, onPlayer, checkedAtRef }
               {['R', 'B', '4s', '6s', 'SR'].map((h) => <Text key={h} style={[styles.miniHeadText, h === 'SR' ? styles.miniColWide : styles.miniCol]}>{h}</Text>)}
             </View>
             {crease.map((b) => (
-              <TouchableOpacity key={b.id} style={styles.miniRow} onPress={() => onPlayer?.({ id: b.id, name: b.name })} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" key={b.id} style={styles.miniRow} onPress={() => onPlayer?.({ id: b.id, name: b.name })} activeOpacity={0.7}>
                 <Text style={[styles.miniNameText, styles.miniName]} numberOfLines={1}>
                   {b.name}{b.id === innings.strikerId ? <Text style={styles.strikerStar}> *</Text> : null}
                 </Text>
@@ -1662,7 +1662,7 @@ function LiveTab({ innings, squads, totalOvers, status, onPlayer, checkedAtRef }
               </View>
             )}
             {bowling.map((b, i) => (
-              <TouchableOpacity key={b.id} style={styles.miniRow} onPress={() => onPlayer?.({ id: b.id, name: b.name })} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" key={b.id} style={styles.miniRow} onPress={() => onPlayer?.({ id: b.id, name: b.name })} activeOpacity={0.7}>
                 <Text style={[styles.miniNameText, styles.miniName]} numberOfLines={1}>
                   {b.name}{i === 0 ? <Text style={styles.strikerStar}> *</Text> : null}
                 </Text>
@@ -1898,7 +1898,7 @@ function SquadsTab({ match, onPlayer, onTeam }) {const styles = useThemedStyles(
         const bench = sortSquad((team?.players || []).filter((p) => !squadIds.has(p.id)));
         return (
           <View key={team?.id || ti} style={styles.squadCol}>
-            <TouchableOpacity disabled={!team?.id} activeOpacity={0.85} onPress={() => onTeam?.(team)}>
+            <TouchableOpacity accessibilityRole="button" disabled={!team?.id} activeOpacity={0.85} onPress={() => onTeam?.(team)}>
               <Text style={styles.squadTeamName} numberOfLines={1}>{team?.name || `Team ${ti + 1}`}</Text>
             </TouchableOpacity>
             <Text style={styles.squadSectionLabel}>PLAYING XI</Text>
@@ -2686,7 +2686,7 @@ export default function ScorecardScreen({ route, navigation }) {
                     {inningsList.map((inn, i) => {
                       const active = inningsTab === i;
                       return (
-                        <TouchableOpacity key={inn.id || i} style={[C.segBtn, active && C.segBtnOn, { flexDirection: 'column', gap: 1 }]}
+                        <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(active) }} key={inn.id || i} style={[C.segBtn, active && C.segBtnOn, { flexDirection: 'column', gap: 1 }]}
                           onPress={() => setInningsTab(i)}>
                           <Text style={[C.segText, active && C.segTextOn, { fontSize: typeScale.caption.fontSize, fontWeight: '900' }]} numberOfLines={1}>
                             {(inn.battingTeam?.name || `Innings ${i + 1}`).toUpperCase()}
@@ -2731,7 +2731,7 @@ export default function ScorecardScreen({ route, navigation }) {
               <BrandLogo scale={0.75} />
 
               {/* WhatsApp Share */}
-              <TouchableOpacity style={styles.shareBtn} onPress={shareScorecard}>
+              <TouchableOpacity accessibilityRole="button" style={styles.shareBtn} onPress={shareScorecard}>
                 <Icon name="whatsapp" size={20} color={DS.white} />
                 <Text style={styles.shareBtnText}>Share Scorecard</Text>
               </TouchableOpacity>

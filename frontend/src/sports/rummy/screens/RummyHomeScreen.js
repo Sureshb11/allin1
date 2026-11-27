@@ -98,7 +98,7 @@ export default function RummyHomeScreen({ navigation }) {
           <SportSwitcher navigation={navigation} current={{ id: 'rummy', name: 'Rummy', icon: 'cards-playing-outline' }} />
         </View>
 
-        <TouchableOpacity style={s.cta} activeOpacity={0.9} onPress={() => navigation.navigate('RummyNewGame')}>
+        <TouchableOpacity accessibilityRole="button" style={s.cta} activeOpacity={0.9} onPress={() => navigation.navigate('RummyNewGame')}>
           <View style={s.ctaIcon}><Icon name="plus" size={26} color={A.navy0} /></View>
           <View style={{ flex: 1 }}>
             <Text style={s.ctaTitle}>Start New Game</Text>

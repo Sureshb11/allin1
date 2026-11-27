@@ -500,7 +500,7 @@ function RankRow({ item, rank, board, cols, isMe, isTeam, onPress, onDoubleTapSt
   return (
     <GestureDetector gesture={doubleTap}>
       <Animated.View>
-        <AnimatedPressable
+        <AnimatedPressable accessibilityRole="button"
           activeOpacity={0.75}
           onPress={onPress}
           style={[styles.row, isMe && styles.rowMe]}
@@ -824,7 +824,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                 {TABS.map((t) => {
                   const on = tab === t.id;
                   return (
-                    <TouchableOpacity key={t.id} style={styles.segBtn}
+                    <TouchableOpacity accessibilityRole="button" key={t.id} style={styles.segBtn}
                       onPress={() => handleTabChange(t.id)} activeOpacity={0.85}>
                       {on && <Reanimated.View layout={LinearTransition.springify().damping(18).stiffness(150)} style={[StyleSheet.absoluteFillObject, styles.segBtnOn, { zIndex: 0 }]} />}
                       <Icon name={t.icon} size={14} color={on ? DS.lime : DS.textMuted} style={{ zIndex: 1 }} />
@@ -899,7 +899,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
                     {TABS.map((t) => {
                       const on = tab === t.id;
                       return (
-                        <TouchableOpacity
+                        <TouchableOpacity accessibilityRole="button"
                           key={t.id}
                           style={styles.segBtn}
                           onPress={() => handleTabChange(t.id)}
@@ -958,7 +958,7 @@ export default function StatisticsScreen({ navigation, inline, pagerGesture, mod
               {/* Nobody can see their own local board without a city, and most
                   rows have none yet — say how to get on one. */}
               {!noBoards && board && tab === 'Players' && myId && !meUser?.city && !meUser?.state && (
-                <TouchableOpacity activeOpacity={0.8} onPress={() => navigation?.navigate('EditPlayerProfile')} style={styles.placeHint}>
+                <TouchableOpacity accessibilityRole="button" activeOpacity={0.8} onPress={() => navigation?.navigate('EditPlayerProfile')} style={styles.placeHint}>
                   <Icon name="map-marker-plus-outline" size={15} color={DS.lime} />
                   <Text style={styles.placeHintText}>Add your city to see where you rank locally</Text>
                 </TouchableOpacity>

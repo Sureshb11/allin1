@@ -28,6 +28,7 @@ export default function SegmentedControl({ options, value, onChange, style }) {
 
   return (
     <View
+      accessibilityRole="tablist"
       style={[s.track, { backgroundColor: P.track }, style]}
       onLayout={(e) => setTrackW(e.nativeEvent.layout.width - 8)}
     >
@@ -39,6 +40,7 @@ export default function SegmentedControl({ options, value, onChange, style }) {
         const fg = on ? DS.onLime : P.textOff;
         return (
           <TouchableOpacity key={o.id} style={s.seg} activeOpacity={0.8}
+            accessibilityRole="tab" accessibilityState={{ selected: on }}
             onPress={() => { if (o.id !== value) onChange(o.id); }}>
             {o.icon ? <Icon name={o.icon} size={14} color={fg} /> : null}
             <Text style={[s.txt, { color: fg }]}>{o.label}</Text>

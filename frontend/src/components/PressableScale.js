@@ -8,7 +8,7 @@ export default function PressableScale({ children, style, scaleTo = 0.96, ...pro
   const springTo = (v) =>
     Animated.spring(scale, { toValue: v, friction: 6, tension: 120, useNativeDriver: true }).start();
   return (
-    <Pressable onPressIn={() => springTo(scaleTo)} onPressOut={() => springTo(1)} {...props}>
+    <Pressable accessibilityRole="button" onPressIn={() => springTo(scaleTo)} onPressOut={() => springTo(1)} {...props}>
       <Animated.View style={[style, { transform: [{ scale }] }]}>{children}</Animated.View>
     </Pressable>
   );

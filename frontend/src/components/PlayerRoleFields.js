@@ -47,7 +47,7 @@ export default function PlayerRoleFields({ value, onChange, errors = {} }) {
         {PRIMARY_ROLES.map((r) => {
           const on = value.primaryRole === r.value;
           return (
-            <TouchableOpacity key={r.value} style={[s.card, on && s.cardOn]}
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(on) }} key={r.value} style={[s.card, on && s.cardOn]}
               onPress={() => pickRole(r.value)} activeOpacity={0.85}>
               <View style={[s.cardIcon, on && { backgroundColor: DS.lime }]}>
                 <Icon name={r.icon} size={16} color={on ? DS.onLime : DS.textVariant} />
@@ -70,7 +70,7 @@ export default function PlayerRoleFields({ value, onChange, errors = {} }) {
         {BATTING_STYLES.map((b) => {
           const on = value.battingStyle === b;
           return (
-            <TouchableOpacity key={b} style={[s.segBtn, on && s.segBtnOn]}
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(on) }} key={b} style={[s.segBtn, on && s.segBtnOn]}
               onPress={() => set({ battingStyle: b })} activeOpacity={0.85}>
               <Text style={[s.segText, on && s.segTextOn]}>{b.replace(' Bat', '')}</Text>
             </TouchableOpacity>
@@ -84,7 +84,7 @@ export default function PlayerRoleFields({ value, onChange, errors = {} }) {
         <Text style={s.label}>Bowling style</Text>
         <Text style={s.opt}>Optional</Text>
       </View>
-      <TouchableOpacity style={s.select} onPress={() => setBowlingOpen(true)} activeOpacity={0.8}>
+      <TouchableOpacity accessibilityRole="button" style={s.select} onPress={() => setBowlingOpen(true)} activeOpacity={0.8}>
         <Icon name="bowling" size={16} color={DS.textMuted} />
         <Text style={[s.selectText, !value.bowlingStyle && { color: DS.textMuted }]}>
           {value.bowlingStyle || 'Add a bowling style'}
@@ -93,7 +93,7 @@ export default function PlayerRoleFields({ value, onChange, errors = {} }) {
       </TouchableOpacity>
 
       <Modal visible={bowlingOpen} transparent animationType="slide" onRequestClose={() => setBowlingOpen(false)}>
-        <Pressable style={s.backdrop} onPress={() => setBowlingOpen(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={s.backdrop} onPress={() => setBowlingOpen(false)} />
         <View style={s.sheet}>
           <View style={s.grab} />
           <Text style={s.sheetTitle}>Bowling style</Text>
@@ -104,7 +104,7 @@ export default function PlayerRoleFields({ value, onChange, errors = {} }) {
                 {g.options.map((o) => {
                   const on = value.bowlingStyle === o;
                   return (
-                    <TouchableOpacity key={o} style={s.optionRow}
+                    <TouchableOpacity accessibilityRole="button" key={o} style={s.optionRow}
                       onPress={() => { set({ bowlingStyle: o }); setBowlingOpen(false); }}>
                       <Text style={[s.optionText, on && { color: DS.lime, fontWeight: '800' }]}>{o}</Text>
                       {on && <Icon name="check" size={17} color={DS.lime} />}

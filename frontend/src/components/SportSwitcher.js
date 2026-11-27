@@ -79,7 +79,7 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
           // Branded card: the sport reads as the active context (lime-tinted
           // tile + kicker) and "Change" is a real pill affordance rather than
           // muted grey text, which was easy to miss on the Rummy home.
-          <TouchableOpacity style={s.selector} activeOpacity={0.9} onPress={() => setOpen(true)}>
+          <TouchableOpacity accessibilityRole="button" style={s.selector} activeOpacity={0.9} onPress={() => setOpen(true)}>
             <View style={s.iconBox}>
               <Icon name={current.icon} size={22} color={C.lime} />
             </View>
@@ -96,7 +96,7 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
 
       <Modal visible={open} transparent animationType="slide" onRequestClose={() => setOpen(false)}>
         <View style={s.modalContainer}>
-          <TouchableOpacity style={s.dismiss} activeOpacity={1} onPress={() => setOpen(false)} />
+          <TouchableOpacity accessibilityRole="button" style={s.dismiss} activeOpacity={1} onPress={() => setOpen(false)} />
           <View style={s.sheet}>
             <View style={s.handle} />
             <Text style={s.sheetTitle}>Select Sport</Text>
@@ -105,7 +105,7 @@ export default function SportSwitcher({ navigation, current: currentOverride, va
                 const active = current.id === sport.id;
                 const live = isSportLive(sport.id);
                 return (
-                  <TouchableOpacity key={sport.id} style={[s.item, active && s.itemActive]} onPress={() => switchTo(sport)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(active) }} key={sport.id} style={[s.item, active && s.itemActive]} onPress={() => switchTo(sport)}>
                     <View style={[s.itemIcon, { backgroundColor: active ? C.lime : C.surfaceHighest }]}>
                       <Icon name={sport.icon} size={24} color={active ? C.bg : C.textMuted} />
                     </View>

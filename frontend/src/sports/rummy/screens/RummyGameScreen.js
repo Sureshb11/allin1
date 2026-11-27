@@ -165,7 +165,7 @@ export default function RummyGameScreen({ navigation, route }) {
 
       {/* menu */}
       <Modal visible={menu} transparent animationType="fade" onRequestClose={() => setMenu(false)}>
-        <TouchableOpacity style={s.menuBackdrop} activeOpacity={1} onPress={() => setMenu(false)}>
+        <TouchableOpacity accessible={false} style={s.menuBackdrop} activeOpacity={1} onPress={() => setMenu(false)}>
           <View style={s.menu}>
             <TouchableOpacity style={s.menuItem} onPress={addPlayer} accessibilityRole="button"><Icon name="account-plus" size={18} color={A.ink} /><Text style={s.menuTxt}>Add Player</Text></TouchableOpacity>
             <TouchableOpacity style={s.menuItem} onPress={shareGame} accessibilityRole="button"><Icon name="share-variant" size={18} color={A.ink} /><Text style={s.menuTxt}>Share</Text></TouchableOpacity>
@@ -176,7 +176,7 @@ export default function RummyGameScreen({ navigation, route }) {
       {/* enter score */}
       <Modal visible={enter} transparent animationType="slide" onRequestClose={() => setEnter(false)}>
         <View style={s.sheetBackdrop}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setEnter(false)} />
+          <TouchableOpacity accessibilityRole="button" style={{ flex: 1 }} activeOpacity={1} onPress={() => setEnter(false)} />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={s.sheet}>
               <View style={s.grab} />
@@ -212,7 +212,7 @@ export default function RummyGameScreen({ navigation, route }) {
       {/* add player */}
       <Modal visible={adding} transparent animationType="slide" onRequestClose={() => setAdding(false)}>
         <View style={s.sheetBackdrop}>
-          <TouchableOpacity style={{ flex: 1 }} activeOpacity={1} onPress={() => setAdding(false)} accessibilityLabel="Close" />
+          <TouchableOpacity accessibilityRole="button" style={{ flex: 1 }} activeOpacity={1} onPress={() => setAdding(false)} accessibilityLabel="Close" />
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
             <View style={[s.sheet, { gap: space.md }]}>
               <View style={s.grab} />

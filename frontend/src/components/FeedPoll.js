@@ -131,7 +131,7 @@ export function PollOptionsEditor({ options, setOptions, multi, setMulti, disabl
         </View>
       ))}
       {options.length < MAX_POLL_OPTIONS && (
-        <TouchableOpacity style={s.addBtn} onPress={() => setOptions([...options, ''])} disabled={disabled}>
+        <TouchableOpacity accessibilityRole="button" style={s.addBtn} onPress={() => setOptions([...options, ''])} disabled={disabled}>
           <Icon name="plus" size={18} color={DS.lime} />
           <Text style={s.addTxt}>Add option</Text>
         </TouchableOpacity>

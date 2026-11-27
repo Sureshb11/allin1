@@ -608,7 +608,7 @@ const ChatScreen = ({ route, navigation }) => {
             ))}
 
             {pollOpts.length < 12 && (
-              <TouchableOpacity style={styles.pollAdd} onPress={() => setPollOpts((prev) => [...prev, ''])} activeOpacity={0.8}>
+              <TouchableOpacity accessibilityRole="button" style={styles.pollAdd} onPress={() => setPollOpts((prev) => [...prev, ''])} activeOpacity={0.8}>
                 <Icon name="plus" size={16} color={DS.lime} />
                 <Text style={styles.pollAddTxt}>Add option</Text>
               </TouchableOpacity>
@@ -621,7 +621,7 @@ const ChatScreen = ({ route, navigation }) => {
               <Text style={styles.pollMultiTxt}>Allow more than one answer</Text>
             </TouchableOpacity>
 
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               style={[styles.pollPost, (!pollQ.trim() || pollOpts.filter((o) => o.trim()).length < 2 || pollBusy) && styles.pollPostOff]}
               onPress={createPoll}
               disabled={!pollQ.trim() || pollOpts.filter((o) => o.trim()).length < 2 || pollBusy}

@@ -499,7 +499,7 @@ const TournamentsScreen = ({ navigation, inline, onFilterOverflow, entryEdge }) 
           {FILTERS.map(f => {
             const on = filter === f;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(on) }}
                 key={f}
                 style={[C.filterChip, on && C.filterChipActive]}
                 onPress={() => handleSetFilter(f)}

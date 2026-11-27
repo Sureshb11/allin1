@@ -58,7 +58,7 @@ export default function StatsFilterSheet({
 
   return (
     <Modal transparent animationType="slide" visible={!!visible} onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose} />
+      <Pressable accessibilityRole="button" accessibilityLabel="Close" style={s.backdrop} onPress={onClose} />
       <View style={s.sheet}>
         <View style={s.grab} />
 
@@ -111,7 +111,7 @@ export default function StatsFilterSheet({
               const text = c == null ? f.emptyOption : (f.id ? c.name : String(c));
               const on = (draft[page] ?? null) === value;
               return (
-                <TouchableOpacity key={String(value ?? 'all')} style={s.option} onPress={() => choose(page, value)}>
+                <TouchableOpacity accessibilityRole="button" key={String(value ?? 'all')} style={s.option} onPress={() => choose(page, value)}>
                   <Text style={[s.optionText, on && s.optionTextOn]}>{text}</Text>
                   {on && <Icon name="check" size={20} color={DS.lime} />}
                 </TouchableOpacity>

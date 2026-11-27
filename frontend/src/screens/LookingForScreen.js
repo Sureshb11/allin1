@@ -792,7 +792,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       // The board is open listings only, so a row is never already filled —
       // marking it removes it on the next fetch.
       return (
-        <TouchableOpacity style={ghostStyle} onPress={() => { closeDetail(); handleClose(item.id); }} activeOpacity={0.8}>
+        <TouchableOpacity accessibilityRole="button" style={ghostStyle} onPress={() => { closeDetail(); handleClose(item.id); }} activeOpacity={0.8}>
           <Text style={styles.rowGhostText}>Mark filled</Text>
         </TouchableOpacity>
       );
@@ -800,7 +800,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
     if (!item.postedById) return null;
     if (myReq?.status === 'accepted') {
       return (
-        <TouchableOpacity style={ghostStyle} onPress={() => openChat(myReq.chatRoomId, item.posterName || 'Poster', myReq.id)} activeOpacity={0.85}>
+        <TouchableOpacity accessibilityRole="button" style={ghostStyle} onPress={() => openChat(myReq.chatRoomId, item.posterName || 'Poster', myReq.id)} activeOpacity={0.85}>
           <Icon name="chat-outline" size={14} color={DS.lime} />
           <Text style={styles.rowGhostText}>Chat</Text>
         </TouchableOpacity>
@@ -809,7 +809,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
     if (myReq?.status === 'pending') {
       // Was a dead end — you could only wait. Tapping asks a question instead.
       return (
-        <TouchableOpacity style={flagStyle} onPress={() => openRequestChat(myReq.id, item.posterName || 'Poster')} activeOpacity={0.85}>
+        <TouchableOpacity accessibilityRole="button" style={flagStyle} onPress={() => openRequestChat(myReq.id, item.posterName || 'Poster')} activeOpacity={0.85}>
           <Icon name="clock-outline" size={13} color={DS.textMuted} />
           <Text style={styles.rowFlagText}>Sent</Text>
         </TouchableOpacity>
@@ -819,7 +819,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
       return <View style={flagStyle}><Text style={styles.rowFlagText}>Declined</Text></View>;
     }
     return (
-      <TouchableOpacity style={ctaStyle} onPress={() => handleConnect(item.id)} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" style={ctaStyle} onPress={() => handleConnect(item.id)} activeOpacity={0.85}>
         <Text style={[styles.rowCtaText, { color: P.onControl }]}>Connect</Text>
       </TouchableOpacity>
     );
@@ -925,7 +925,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                 </View>
               )}
               {!!phone && (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={[styles.contactBox, { marginTop: 12 }]}
                   activeOpacity={0.85}
                   onPress={() => Linking.openURL(`tel:${phone.replace(/\s/g, '')}`).catch(() => showToast('No dialer available', 'error'))}>
@@ -975,11 +975,11 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                 </Text>
               </Text>
               <View style={styles.inboxActions}>
-                <TouchableOpacity style={styles.rowGhostBtn} onPress={() => openRequestChat(r.id, r.requesterName)} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" style={styles.rowGhostBtn} onPress={() => openRequestChat(r.id, r.requesterName)} activeOpacity={0.85}>
                   <Icon name="message-text-outline" size={14} color={DS.lime} />
                   <Text style={styles.rowGhostText}>Ask</Text>
                 </TouchableOpacity>
-                <TouchableOpacity style={[styles.rowCta, { backgroundColor: P.control }]} onPress={() => handleRespond(r.id, r.requesterName, 'accept')} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" style={[styles.rowCta, { backgroundColor: P.control }]} onPress={() => handleRespond(r.id, r.requesterName, 'accept')} activeOpacity={0.85}>
                   <Text style={[styles.rowCtaText, { color: P.onControl }]}>Accept</Text>
                 </TouchableOpacity>
                 <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} style={styles.inboxDecline} onPress={() => handleRespond(r.id, r.requesterName, 'decline')} activeOpacity={0.85}>
@@ -1133,7 +1133,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                 <Text style={styles.hiddenNoteText}>
                   {hidden.length} hidden{hiddenOnPage ? ` · ${hiddenOnPage} here` : ''}
                 </Text>
-                <TouchableOpacity onPress={unhideAll} hitSlop={8}>
+                <TouchableOpacity accessibilityRole="button" onPress={unhideAll} hitSlop={8}>
                   <Text style={styles.hiddenUndo}>Show all</Text>
                 </TouchableOpacity>
               </View>
@@ -1171,13 +1171,13 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
               {/* An empty category is a prompt, not a dead end — it's where the
                   next listing should come from. */}
               {allHiddenHere && (
-                <TouchableOpacity style={styles.emptyCta} onPress={unhideAll} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" style={styles.emptyCta} onPress={unhideAll} activeOpacity={0.85}>
                   <Icon name="eye-outline" size={16} color={DS.onLime} />
                   <Text style={styles.emptyCtaText}>Show hidden listings</Text>
                 </TouchableOpacity>
               )}
               {!allHiddenHere && !query.trim() && (
-                <TouchableOpacity style={styles.emptyCta} onPress={openCreate} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" style={styles.emptyCta} onPress={openCreate} activeOpacity={0.85}>
                   <Icon name="plus" size={16} color={DS.onLime} />
                   <Text style={styles.emptyCtaText}>
                     {activeType === 'all' ? 'Post a listing' : `Post ${(TYPE_LABELS[activeType] || activeType).toLowerCase()}`}
@@ -1270,7 +1270,7 @@ export default function LookingForScreen({ navigation, route, inline, onRegister
                 {citySuggest.length > 0 && (
                   <View style={styles.suggestBox}>
                     {citySuggest.slice(0, 6).map((sg, i) => (
-                      <TouchableOpacity key={i} style={styles.suggestRow} onPress={() => pickCity(sg)}>
+                      <TouchableOpacity accessibilityRole="button" key={i} style={styles.suggestRow} onPress={() => pickCity(sg)}>
                         <Icon name="map-marker-outline" size={16} color={DS.lime} />
                         <View style={{ flex: 1 }}>
                           <Text style={styles.suggestCity}>{sg.city}</Text>

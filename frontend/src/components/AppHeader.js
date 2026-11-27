@@ -53,7 +53,7 @@ export default function AppHeader({ transparent = false }) {
       } : {}),
     }]}>
       {/* Brand Logo - Matches Feeds screen */}
-      <TouchableOpacity 
+      <TouchableOpacity accessibilityRole="button" 
         activeOpacity={1} 
         disabled={!__DEV__}
         onLongPress={() => {

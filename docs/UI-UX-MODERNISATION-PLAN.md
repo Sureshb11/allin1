@@ -1601,6 +1601,21 @@ unchanged):
 **Blocked outside the app:** the backend deploy. Bookings, payments, badges (`/badges/mine`), the scorer board, team
 profiles (D-Vigo-S XI fails on production) and the duplicate "Match finished" fix all wait on it.
 
+### Screen-reader roles — 27 Nov 2026
+- **Before:** 159 of 540 tappables had no `accessibilityRole`. VoiceOver and TalkBack read their text but never said
+  "button".
+- **The fix:**
+  - Shared wrappers first: AnimatedPressable, PressableScale, GradientButton, PlayerAvatar.
+  - SegmentedControl and FilterTabBar are now a tablist with tabs that report selected.
+  - A script handled the rest. Twelve chips and segments report `selected`, taken from the same condition that
+    highlights them. Booking enabled is a switch, and the abandoned-match row is a checkbox.
+- **Real bug found:** Explore's sheet, Transfer scorer and the Grounds submission sheet each sat inside a
+  touchable used only to swallow taps. Touchables are accessible by default, so the whole sheet read as one element
+  and you couldn't reach the tiles inside. Those containers, and backdrops that wrap a sheet, are now
+  `accessible={false}`. A backdrop that's only a backdrop is a "Close" button.
+- **Guard:** `ui:guard` now warns ("no-role") on a new touchable with no role.
+- **Not checked:** not tried with VoiceOver on a device. The simulator tool can't read the accessibility tree.
+
 ### Selawik weights — 27 Nov 2026
 - **The problem:** only Selawik Regular was bundled, so every weight drew the same.
 - **The fix:** added Semibold and Bold from Microsoft's official v1.01 release (OFL 1.1). Weights up to 500 use

@@ -13,7 +13,7 @@ const SRC = require('../../../assets/ball/ball_wicket.mp4');
 export default function WicketVideo({ visible, onDone }) {
   if (!visible) return null;
   return (
-    <TouchableWithoutFeedback onPress={onDone} accessibilityLabel="Skip wicket animation">
+    <TouchableWithoutFeedback accessibilityRole="button" onPress={onDone} accessibilityLabel="Skip wicket animation">
       <View style={styles.wrap}>
         <Video
           source={SRC}

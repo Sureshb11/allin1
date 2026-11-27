@@ -23,7 +23,8 @@ export default function PlayerAvatar({ name, avatarUrl, size = 26, style }) {
 
   return (
     <>
-      <Pressable hitSlop={6} onPress={() => setOpen(true)} onPressIn={handlePressIn} onPressOut={handlePressOut} style={style}>
+      <Pressable hitSlop={6} onPress={() => setOpen(true)}
+        accessibilityRole="imagebutton" accessibilityLabel={`${name || 'Player'}, view photo`} onPressIn={handlePressIn} onPressOut={handlePressOut} style={style}>
         <Animated.View style={{ transform: [{ scale }] }}>
           {avatarUrl
             ? <Image source={{ uri: avatarUrl }} style={{ width: size, height: size, borderRadius: r, backgroundColor: C.surfaceHighest }} />
@@ -34,7 +35,8 @@ export default function PlayerAvatar({ name, avatarUrl, size = 26, style }) {
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" statusBarTranslucent onRequestClose={() => setOpen(false)}>
-        <Pressable style={[s.backdrop, { backgroundColor: C.overlay || fixed.blackA(0.85) }]} onPress={() => setOpen(false)}>
+        <Pressable style={[s.backdrop, { backgroundColor: C.overlay || fixed.blackA(0.85) }]} onPress={() => setOpen(false)}
+          accessibilityRole="button" accessibilityLabel="Close photo">
           <View style={[s.card, { backgroundColor: C.bg, borderColor: C.line }]}>
             {avatarUrl
               ? <Image source={{ uri: avatarUrl }} style={s.bigImg} resizeMode="cover" />

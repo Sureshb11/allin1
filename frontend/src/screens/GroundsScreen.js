@@ -131,7 +131,7 @@ const FilterBar = ({ query, setQuery, activeType, setActiveType, counts, pagerGe
           is a native dependency plus a runtime permission. This is a real
           answer available today, and it is tappable when it is missing. */}
       <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, marginBottom: 16 }}>
-        <TouchableOpacity onPress={onSetPlace} activeOpacity={0.7} style={{ flex: 1 }}>
+        <TouchableOpacity accessibilityRole="button" onPress={onSetPlace} activeOpacity={0.7} style={{ flex: 1 }}>
           <Text style={{ color: DS.textMuted, fontSize: typeScale.micro.fontSize, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
             Your location
           </Text>
@@ -178,7 +178,7 @@ const FilterBar = ({ query, setQuery, activeType, setActiveType, counts, pagerGe
           {groundTypes.map((t, index) => {
             const active = activeType === t;
             return (
-              <TouchableOpacity
+              <TouchableOpacity accessibilityRole="button"
                 key={t}
                 onLayout={(e) => {
                   // roughly center by subtracting half screen width
@@ -470,7 +470,7 @@ const AdminReviewModal = ({ ground, submitter, visible, onClose, onApprove, onRe
             {ground.rejectionReason && <Text style={{ fontSize: typeScale.callout.fontSize, color: DS.red, marginTop: 4 }}>Reason: {ground.rejectionReason}</Text>}
           </View>
           
-          <TouchableOpacity
+          <TouchableOpacity accessibilityRole="switch" accessibilityState={{ checked: !!(ground.bookingEnabled) }}
             style={[styles.bookingToggle, ground.bookingEnabled && styles.bookingToggleOn, { marginTop: 16 }]}
             onPress={() => onToggleBooking(ground.id, !ground.bookingEnabled)}
             activeOpacity={0.8}
@@ -494,18 +494,18 @@ const AdminReviewModal = ({ ground, submitter, visible, onClose, onApprove, onRe
         </ScrollView>
         <View style={{ padding: 16, borderTopWidth: 1, borderColor: DS.border, backgroundColor: DS.surface }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-             <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.red + '20', flex: 1, marginRight: 8 }]} onPress={() => onReject(ground.id)}>
+             <TouchableOpacity accessibilityRole="button" style={[styles.adminBtn, { backgroundColor: DS.red + '20', flex: 1, marginRight: 8 }]} onPress={() => onReject(ground.id)}>
               <Text style={{ color: DS.red, fontWeight: '700', textAlign: 'center' }}>Reject</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.amber + '20', flex: 1, marginLeft: 8 }]} onPress={() => onRequestChanges(ground.id)}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.adminBtn, { backgroundColor: DS.amber + '20', flex: 1, marginLeft: 8 }]} onPress={() => onRequestChanges(ground.id)}>
               <Text style={{ color: DS.amber, fontWeight: '700', textAlign: 'center' }}>Request Changes</Text>
             </TouchableOpacity>
           </View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.textMuted + '20', flex: 1, marginRight: 8 }]} onPress={() => onSuspend(ground.id)}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.adminBtn, { backgroundColor: DS.textMuted + '20', flex: 1, marginRight: 8 }]} onPress={() => onSuspend(ground.id)}>
               <Text style={{ color: DS.textPrimary, fontWeight: '700', textAlign: 'center' }}>Suspend</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.lime, flex: 1, marginLeft: 8 }]} onPress={() => onApprove(ground.id)}>
+            <TouchableOpacity accessibilityRole="button" style={[styles.adminBtn, { backgroundColor: DS.lime, flex: 1, marginLeft: 8 }]} onPress={() => onApprove(ground.id)}>
               <Text style={{ color: DS.onLime, fontWeight: '700', textAlign: 'center' }}>Approve</Text>
             </TouchableOpacity>
           </View>
@@ -540,7 +540,7 @@ const AdminRequestCard = ({ ground, submitter, onReview, styles, DS }) => (
     )}
     
     <View style={styles.adminActions}>
-      <TouchableOpacity style={[styles.adminBtn, { backgroundColor: DS.blue, flex: 1 }]} onPress={() => onReview(ground)}>
+      <TouchableOpacity accessibilityRole="button" style={[styles.adminBtn, { backgroundColor: DS.blue, flex: 1 }]} onPress={() => onReview(ground)}>
         <Text style={{ color: DS.white, fontWeight: '700', textAlign: 'center' }}>Review details</Text>
       </TouchableOpacity>
     </View>
@@ -554,7 +554,7 @@ const AdminRequestCard = ({ ground, submitter, onReview, styles, DS }) => (
 const Chip = ({ label, active, onPress, icon }) => {
   const DS = useTheme().colors;
   return (
-    <AnimatedPressable onPress={onPress}>
+    <AnimatedPressable accessibilityRole="button" onPress={onPress}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: active ? DS.lime : DS.surfaceHigh, paddingHorizontal: 16, paddingVertical: 12, borderRadius: radiusScale.full, borderWidth: 1, borderColor: active ? DS.lime : DS.border, shadowColor: active ? DS.lime : fixed.black, shadowOffset: { width: 0, height: 4 }, shadowOpacity: active ? 0.3 : 0, shadowRadius: 6, elevation: active ? 4 : 0 }}>
         {icon && <Icon name={icon} size={16} color={active ? DS.bg : DS.textMuted} />}
         <Text style={{ fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: active ? DS.bg : DS.textPrimary }}>{label}</Text>
@@ -614,8 +614,8 @@ const GroundTimeField = ({ label, value, onChange }) => {
       )}
       {Platform.OS === 'ios' && (
         <Modal visible={show} transparent animationType="fade" onRequestClose={() => setShow(false)}>
-          <Pressable style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: DS.overlay }} onPress={() => setShow(false)}>
-            <Pressable onPress={() => {}} style={{ backgroundColor: DS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 30 }}>
+          <Pressable accessible={false} style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: DS.overlay }} onPress={() => setShow(false)}>
+            <Pressable accessible={false} onPress={() => {}} style={{ backgroundColor: DS.surface, borderTopLeftRadius: 20, borderTopRightRadius: 20, paddingBottom: 30 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: DS.faint }}>
                 <TouchableOpacity onPress={() => setShow(false)} hitSlop={10} accessibilityRole="button">
                   <Text style={{ fontSize: typeScale.subhead.fontSize, fontWeight: '600', color: DS.textMuted }}>Cancel</Text>
@@ -1211,7 +1211,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
             ground there was no way to stop its bookings again. */}
         <View style={styles.scopeRow}>
           {[['review', 'Needs review'], ['all', 'All grounds']].map(([id, label]) => (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(adminScope === id) }}
               key={id}
               style={[styles.scopeBtn, adminScope === id && styles.scopeBtnOn]}
               onPress={() => { if (adminScope !== id) loadAdminRequests(id); }}
@@ -1268,7 +1268,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
         transform: [{ translateY: viewState === 'list' ? headerTranslateY : 0 }]
       }}>
         {isAdmin && pendingRequests > 0 && (
-          <TouchableOpacity style={styles.adminBanner} onPress={loadAdminRequests}>
+          <TouchableOpacity accessibilityRole="button" style={styles.adminBanner} onPress={loadAdminRequests}>
             <Icon name="shield-check" size={18} color={DS.bg} />
             <Text style={styles.adminBannerText}>{pendingRequests} Pending Ground Requests. Review now.</Text>
           </TouchableOpacity>
@@ -1372,7 +1372,7 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
           option at all for someone who wants to browse a town they are not
           standing in. */}
       <Modal visible={placeEditor} transparent animationType="fade" onRequestClose={() => setPlaceEditor(false)}><KeyboardSafe>
-        <Pressable style={styles.placeBackdrop} onPress={() => setPlaceEditor(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={styles.placeBackdrop} onPress={() => setPlaceEditor(false)} />
         <View style={styles.placeSheet}>
           <Text style={styles.placeTitle}>Your location</Text>
           <Text style={styles.placeHint}>Grounds are filtered to this town or city. Leave it empty to see them all.</Text>
@@ -1396,10 +1396,10 @@ export default function GroundsScreen({ navigation, pagerGesture, inline, onRegi
             onSubmitEditing={() => savePlace(placeDraft)}
           />
           <View style={styles.placeActions}>
-            <TouchableOpacity onPress={() => savePlace('')} style={styles.placeClear}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => savePlace('')} style={styles.placeClear}>
               <Text style={styles.placeClearTxt}>Show all</Text>
             </TouchableOpacity>
-            <TouchableOpacity onPress={() => savePlace(placeDraft)} style={styles.placeSave}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => savePlace(placeDraft)} style={styles.placeSave}>
               <Text style={styles.placeSaveTxt}>Save</Text>
             </TouchableOpacity>
           </View>

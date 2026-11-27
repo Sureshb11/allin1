@@ -123,7 +123,7 @@ export default function StreamSheet({ visible, matchId, onClose, onSaved }) {
                 <Text style={s.hint}>Streaming straight from the YouTube or Facebook app? Those can’t add overlays — use “Go live from this phone” above instead.</Text>
               </View>
 
-              <TouchableOpacity style={s.close} onPress={onClose}>
+              <TouchableOpacity accessibilityRole="button" style={s.close} onPress={onClose}>
                 <Text style={s.closeText}>Done</Text>
               </TouchableOpacity>
             </ScrollView>

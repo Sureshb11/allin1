@@ -58,7 +58,7 @@ export default function HexAvatar({ size = 44, color = '#888', uri, style, child
 
   if (onPress) {
     return (
-      <Pressable onPress={onPress} onPressIn={handlePressIn} onPressOut={handlePressOut}>
+      <Pressable accessibilityRole="button" onPress={onPress} onPressIn={handlePressIn} onPressOut={handlePressOut}>
         {renderContent()}
       </Pressable>
     );

@@ -919,7 +919,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               contact.email && !/@otp\.local$/.test(contact.email) && { icon: 'email-outline', label: 'Email', url: `mailto:${contact.email}` },
               contact.website && { icon: 'web', label: 'Website', url: /^https?:/.test(contact.website) ? contact.website : `https://${contact.website}` },
             ].filter(Boolean).map((c) => (
-              <TouchableOpacity key={c.label} style={styles.contactChip} activeOpacity={0.85}
+              <TouchableOpacity accessibilityRole="button" key={c.label} style={styles.contactChip} activeOpacity={0.85}
                 onPress={() => Linking.openURL(c.url).catch(() => showToast('Nothing on this device can open that', 'error'))}>
                 <Icon name={c.icon} size={13} color={DS.lime} />
                 <Text style={styles.contactChipText}>{c.label}</Text>
@@ -953,11 +953,11 @@ export default function TournamentDetailScreen({ route, navigation }) {
               </View>
             ) : ['upcoming', 'ongoing'].includes(liveStatus) && (
               isOrganizer ? (
-                <TouchableOpacity style={styles.addBtn} onPress={() => { setPickerMode('add'); setShowParticipantPicker(true); }}>
+                <TouchableOpacity accessibilityRole="button" style={styles.addBtn} onPress={() => { setPickerMode('add'); setShowParticipantPicker(true); }}>
                   <Text style={styles.addBtnText}>+ Add Team</Text>
                 </TouchableOpacity>
               ) : policy.open ? (
-                <TouchableOpacity style={styles.addBtn} onPress={() => { setPickerMode('join'); setShowParticipantPicker(true); }}>
+                <TouchableOpacity accessibilityRole="button" style={styles.addBtn} onPress={() => { setPickerMode('join'); setShowParticipantPicker(true); }}>
                   <Text style={styles.addBtnText}>Request to Join</Text>
                 </TouchableOpacity>
               ) : (
@@ -999,7 +999,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             </View>
           ))}
           {(tournament.teams || []).length > TEAMS_COLLAPSED && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               onPress={() => setShowAllTeams((v) => !v)}
               style={styles.showAllRow}
               activeOpacity={0.7}>
@@ -1012,7 +1012,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
             </TouchableOpacity>
           )}
           {(tournament.teams || []).length > 0 && acceptsTeams && (isOrganizer || policy.open) && (
-            <TouchableOpacity onPress={() => { setPickerMode(isOrganizer ? 'add' : 'join'); setShowParticipantPicker(true); }} style={{ paddingTop: 14, alignItems: 'center' }}>
+            <TouchableOpacity accessibilityRole="button" onPress={() => { setPickerMode(isOrganizer ? 'add' : 'join'); setShowParticipantPicker(true); }} style={{ paddingTop: 14, alignItems: 'center' }}>
               <Text style={styles.viewAllText}>{isOrganizer ? 'Add More Teams' : 'Request to Join'}</Text>
             </TouchableOpacity>
           )}
@@ -1065,7 +1065,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               {!!note && <Text style={styles.requestNote} numberOfLines={3}>“{note}”</Text>}
               <View style={styles.requestActions}>
                 {/* Ask before you decide — the whole point of the chat. */}
-                <TouchableOpacity onPress={() => openRequestChat(team.id, team.name)}
+                <TouchableOpacity accessibilityRole="button" onPress={() => openRequestChat(team.id, team.name)}
                                   disabled={processing || !requester}
                                   style={[styles.msgBtn, !requester && { opacity: 0.4 }]}>
                   <Icon name="message-text-outline" size={15} color={DS.textPrimary} />
@@ -1077,10 +1077,10 @@ export default function TournamentDetailScreen({ route, navigation }) {
                   )}
                 </TouchableOpacity>
                 <View style={{ flex: 1 }} />
-                <TouchableOpacity onPress={() => handleRejectRequest(team.id)} disabled={processing} style={styles.rejectBtn}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => handleRejectRequest(team.id)} disabled={processing} style={styles.rejectBtn}>
                   <Text style={styles.rejectBtnText}>Decline</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => handleApproveRequest(team.id)} disabled={processing} style={styles.approveBtn}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => handleApproveRequest(team.id)} disabled={processing} style={styles.approveBtn}>
                   <Icon name="check" size={16} color={DS.bg} />
                   <Text style={styles.approveBtnText}>Approve</Text>
                 </TouchableOpacity>
@@ -1124,7 +1124,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 </TouchableOpacity>
               )}
               <View style={styles.requestActions}>
-                <TouchableOpacity onPress={() => openRequestChat(r.team?.id, r.team?.name)}
+                <TouchableOpacity accessibilityRole="button" onPress={() => openRequestChat(r.team?.id, r.team?.name)}
                                   disabled={processing} style={styles.msgBtn}>
                   <Icon name="message-text-outline" size={15} color={DS.textPrimary} />
                   <Text style={styles.msgBtnText}>Message organiser</Text>
@@ -1348,22 +1348,22 @@ export default function TournamentDetailScreen({ route, navigation }) {
         {actionable && (
           <View style={styles.fixtureActions}>
             {isLive ? (
-              <TouchableOpacity style={styles.startBtn} onPress={() => resumeFixtureMatch(item)} disabled={processing} activeOpacity={0.85}>
+              <TouchableOpacity accessibilityRole="button" style={styles.startBtn} onPress={() => resumeFixtureMatch(item)} disabled={processing} activeOpacity={0.85}>
                 <Icon name="play-circle" size={16} color={DS.white} />
                 <Text style={styles.startBtnText}>Resume Scoring</Text>
               </TouchableOpacity>
             ) : isCricket ? (
               <>
-                <TouchableOpacity style={styles.startBtn} onPress={() => startFixtureMatch(item)} disabled={processing} activeOpacity={0.85}>
+                <TouchableOpacity accessibilityRole="button" style={styles.startBtn} onPress={() => startFixtureMatch(item)} disabled={processing} activeOpacity={0.85}>
                   <Icon name="cricket" size={16} color={DS.white} />
                   <Text style={styles.startBtnText}>{processing ? 'Starting…' : 'Start Match & Score'}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => openResult(item)} disabled={processing} activeOpacity={0.7}>
+                <TouchableOpacity accessibilityRole="button" onPress={() => openResult(item)} disabled={processing} activeOpacity={0.7}>
                   <Text style={styles.manualLink}>Enter result manually</Text>
                 </TouchableOpacity>
               </>
             ) : (
-              <TouchableOpacity style={styles.scoreCta} onPress={() => openResult(item)} disabled={processing} activeOpacity={0.7}>
+              <TouchableOpacity accessibilityRole="button" style={styles.scoreCta} onPress={() => openResult(item)} disabled={processing} activeOpacity={0.7}>
                 <Icon name="whistle-outline" size={13} color={DS.lime} />
                 <Text style={styles.scoreCtaText}>Tap to record result</Text>
               </TouchableOpacity>
@@ -1391,7 +1391,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
           <Icon name="calendar-blank-outline" size={36} color={DS.textMuted} />
           <Text style={styles.emptyText}>No fixtures scheduled</Text>
           {isOrganizer && ['upcoming', 'ongoing'].includes(tournament.status) && (tournament.teams || []).length >= 2 && (
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => setShowAutoScheduleModal(true)} disabled={processing}>
+            <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} onPress={() => setShowAutoScheduleModal(true)} disabled={processing}>
               <Text style={styles.primaryBtnText}>{processing ? 'Scheduling...' : 'Auto-Generate Schedule'}</Text>
             </TouchableOpacity>
           )}
@@ -1418,7 +1418,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
     const toggle = hasBracket && (
       <View style={styles.segment}>
         {['fixtures', 'bracket'].map((v) => (
-          <TouchableOpacity key={v} style={[styles.segmentBtn, scheduleView === v && styles.segmentBtnActive]}
+          <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(scheduleView === v) }} key={v} style={[styles.segmentBtn, scheduleView === v && styles.segmentBtnActive]}
             onPress={() => setScheduleView(v)} activeOpacity={0.85}>
             <Icon name={v === 'bracket' ? 'tournament' : 'format-list-bulleted'} size={14} color={scheduleView === v ? DS.bg : DS.textMuted} />
             <Text style={[styles.segmentTxt, scheduleView === v && styles.segmentTxtActive]}>{v === 'bracket' ? 'Bracket' : 'Fixtures'}</Text>
@@ -1800,7 +1800,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                       const blocked = isRegistered || isPending;
                       const isSelected = selectedParticipantIds.has(t.id);
                       return (
-                        <TouchableOpacity key={t.id} style={[styles.teamSelectRow, blocked && { opacity: 0.5 }]}
+                        <TouchableOpacity accessibilityRole="button" key={t.id} style={[styles.teamSelectRow, blocked && { opacity: 0.5 }]}
                                           onPress={() => !blocked && toggleParticipantSelection(t.id)}
                                           disabled={processing || blocked}>
                           <View style={styles.teamAvatar}><Text style={styles.teamAvatarText}>{t.name?.charAt(0).toUpperCase()}</Text></View>
@@ -1827,7 +1827,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                       multiline
                     />
                   )}
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityRole="button"
                     style={[styles.primaryBtn, { marginTop: 16 }, selectedParticipantIds.size === 0 && { opacity: 0.5 }]}
                     onPress={handleRegisterSelectedParticipants}
                     disabled={processing || selectedParticipantIds.size === 0}>
@@ -1867,7 +1867,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 { id: 'knockout', name: 'Pure Knockout', rules: 'Standard bracket. Losers are eliminated immediately.\nByes are automatically calculated.' }
               ].map(fmt => (
                 <View key={fmt.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <TouchableOpacity style={[styles.formatBtn, scheduleFormat === fmt.id && styles.formatBtnActive]} onPress={() => setScheduleFormat(fmt.id)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(scheduleFormat === fmt.id) }} style={[styles.formatBtn, scheduleFormat === fmt.id && styles.formatBtnActive]} onPress={() => setScheduleFormat(fmt.id)}>
                     <Text numberOfLines={1} style={[styles.formatBtnText, scheduleFormat === fmt.id && styles.formatBtnTextActive]}>
                       {fmt.name}
                     </Text>
@@ -1883,10 +1883,10 @@ export default function TournamentDetailScreen({ route, navigation }) {
               <>
                 <Text style={styles.infoLabel}>Group Assignment</Text>
                 <View style={{ flexDirection: 'row', gap: 10, marginTop: 8, marginBottom: 16 }}>
-                  <TouchableOpacity style={[styles.formatBtn, autoSplit && styles.formatBtnActive]} onPress={() => setAutoSplit(true)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(autoSplit) }} style={[styles.formatBtn, autoSplit && styles.formatBtnActive]} onPress={() => setAutoSplit(true)}>
                     <Text style={[styles.formatBtnText, autoSplit && styles.formatBtnTextActive]}>Auto Split</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={[styles.formatBtn, !autoSplit && styles.formatBtnActive]} onPress={() => setAutoSplit(false)}>
+                  <TouchableOpacity accessibilityRole="button" accessibilityState={{ selected: !!(!autoSplit) }} style={[styles.formatBtn, !autoSplit && styles.formatBtnActive]} onPress={() => setAutoSplit(false)}>
                     <Text style={[styles.formatBtnText, !autoSplit && styles.formatBtnTextActive]}>Manual Assign</Text>
                   </TouchableOpacity>
                 </View>
@@ -1899,7 +1899,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                           <Text style={{ color: DS.textPrimary, fontWeight: '600', flex: 1 }} numberOfLines={1}>{t.team.name}</Text>
                           <View style={{ flexDirection: 'row', gap: 4 }}>
                             {['A', 'B', 'C', 'D'].map(grp => (
-                              <TouchableOpacity key={grp} 
+                              <TouchableOpacity accessibilityRole="button" key={grp} 
                                 style={{ paddingHorizontal: 10, paddingVertical: 6, backgroundColor: manualGroups[t.team.id] === grp ? DS.lime : DS.surfaceHighest, borderRadius: radiusScale.xs }}
                                 onPress={() => setManualGroups(prev => ({ ...prev, [t.team.id]: grp }))}>
                                 <Text style={{ color: manualGroups[t.team.id] === grp ? DS.bg : DS.textPrimary, fontSize: typeScale.caption.fontSize, fontWeight: '700' }}>{grp}</Text>
@@ -1914,7 +1914,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               </>
             )}
 
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityRole="button" 
               style={styles.primaryBtn} 
               onPress={() => { setShowAutoScheduleModal(false); handleAutoSchedule(); }} 
               disabled={processing}>
@@ -1965,7 +1965,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
                 washout was to type equal scores, which records a TIE: the same
                 points in cricket, but it drags NRR with runs nobody made and
                 shows as T in the form guide instead of N. */}
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{ checked: !!abandoned }}
               style={[styles.abandonRow, abandoned && styles.abandonRowOn]}
               onPress={() => setAbandoned((v) => !v)}
               activeOpacity={0.85}>
@@ -1977,7 +1977,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.primaryBtn} onPress={submitResult} disabled={processing}>
+            <TouchableOpacity accessibilityRole="button" style={styles.primaryBtn} onPress={submitResult} disabled={processing}>
               <Text style={styles.primaryBtnText}>
                 {processing ? 'Saving...' : abandoned ? 'Save as No Result' : 'Save Result'}
               </Text>

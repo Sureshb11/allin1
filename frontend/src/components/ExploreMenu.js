@@ -66,9 +66,9 @@ export default function ExploreMenu({ visible, onClose }) {
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={s.overlay} onPress={onClose} accessibilityLabel="Close menu">
+      <Pressable accessible={false} style={s.overlay} onPress={onClose} accessibilityLabel="Close menu">
         {/* The inner Pressable keeps taps on the sheet from closing it. */}
-        <Pressable style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} onPress={() => {}}>
+        <Pressable accessible={false} style={[s.sheet, { paddingBottom: Math.max(insets.bottom, 16) + 8 }]} onPress={() => {}}>
           <View style={s.handle} />
           <View style={s.headRow}>
             <View style={{ flex: 1 }}>

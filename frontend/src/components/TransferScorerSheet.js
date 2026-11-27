@@ -61,9 +61,9 @@ export function useTransferScorer(onTransferred) {
 
   const sheet = (
     <Modal visible={!!matchId} transparent animationType="slide" onRequestClose={close}>
-      <Pressable style={s.overlay} onPress={close} accessibilityLabel="Close">
+      <Pressable accessible={false} style={s.overlay} onPress={close} accessibilityLabel="Close">
         {/* Inner Pressable swallows taps so touching the sheet doesn't close it. */}
-        <Pressable style={s.sheet} onPress={() => {}}>
+        <Pressable accessible={false} style={s.sheet} onPress={() => {}}>
           <View style={s.handle} />
           <Text style={s.title}>Transfer scorer</Text>
           <Text style={s.sub}>They'll be able to resume and score from their My Matches.</Text>

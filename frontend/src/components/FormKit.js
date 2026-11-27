@@ -140,7 +140,7 @@ export function ChoiceField({ label, required, options, value, onChange, error, 
           const text = typeof o === 'string' ? o : o.label;
           const on = value === val;
           return (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityRole="button"
               key={val}
               activeOpacity={0.85}
               onPress={() => onChange(val)}
@@ -201,7 +201,7 @@ export function ToggleRow({ label, description, value, onChange, icon, last }) {
   const s = useThemedStyles(makeStyles);
   const DS = useTheme().colors;
   return (
-    <Pressable onPress={() => onChange(!value)} style={[s.toggleRow, !last && s.toggleDivider]}>
+    <Pressable accessibilityRole="button" onPress={() => onChange(!value)} style={[s.toggleRow, !last && s.toggleDivider]}>
       {!!icon && <Icon name={icon} size={17} color={value ? DS.lime : DS.textMuted} />}
       <View style={{ flex: 1 }}>
         <Text style={s.toggleLabel}>{label}</Text>
@@ -236,7 +236,7 @@ export function SelectField({ label, required, value, options, onChange, error, 
   return (
     <View style={{ marginBottom: 14 }}>
       <Text style={s.groupLabel}>{label}{required ? ' *' : ''}</Text>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.8}
         onPress={() => { setQ(''); setOpen(true); }}
         style={[s.selectWrap, { borderColor: error ? DS.coral : DS.border }]}>
@@ -248,7 +248,7 @@ export function SelectField({ label, required, value, options, onChange, error, 
       <FieldNote error={error} hint={hint} />
 
       <Modal visible={open} animationType="slide" transparent onRequestClose={() => setOpen(false)}><KeyboardSafe>
-        <Pressable style={s.sheetBackdrop} onPress={() => setOpen(false)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={s.sheetBackdrop} onPress={() => setOpen(false)} />
         <View style={s.sheet}>
           <View style={s.sheetGrab} />
           <Text style={s.sheetTitle}>{label}</Text>
@@ -285,7 +285,7 @@ export function SelectField({ label, required, value, options, onChange, error, 
             renderItem={({ item }) => {
               const on = item.value === value;
               return (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityRole="button"
                   style={s.optionRow}
                   onPress={() => { onChange(item.value); setOpen(false); }}>
                   <Text style={[s.optionText, on && { color: DS.lime, fontWeight: '800' }]}>{item.label}</Text>
@@ -312,7 +312,7 @@ export function DateField({ label, required, value, onChange, mode = 'date', err
   return (
     <View style={{ marginBottom: 14, flex: 1 }}>
       <Text style={s.groupLabel}>{label}{required ? ' *' : ''}</Text>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.8}
         onPress={() => setShow(true)}
         style={[s.selectWrap, { borderColor: error ? DS.coral : DS.border }]}>

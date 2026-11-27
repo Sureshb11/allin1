@@ -52,7 +52,7 @@ export function Pressable({ onPress, disabled, style, children, ...rest }) {
   const p = usePress();
   return (
     <Animated.View style={{ transform: [{ scale: p.scale }] }}>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityRole="button"
         activeOpacity={0.9}
         onPress={onPress}
         disabled={disabled}

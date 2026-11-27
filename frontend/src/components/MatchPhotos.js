@@ -50,7 +50,7 @@ export default function MatchPhotos({ matchId, style }) {
 
   return (
     <View style={style}>
-      <TouchableOpacity style={s.btn} onPress={() => setOpen(true)} activeOpacity={0.85}>
+      <TouchableOpacity accessibilityRole="button" style={s.btn} onPress={() => setOpen(true)} activeOpacity={0.85}>
         <Icon name="camera-plus" size={18} color={DS.onLime} />
         <Text style={s.btnText}>ADD MATCH PHOTOS</Text>
         {photos.length > 0 && <View style={s.count}><Text style={s.countTxt}>{photos.length}</Text></View>}
@@ -68,18 +68,18 @@ export default function MatchPhotos({ matchId, style }) {
             <Text style={s.title}>Add Match Photos</Text>
             <Text style={s.sub}>Saved to both teams’ galleries.</Text>
 
-            <TouchableOpacity style={s.opt} onPress={() => add('camera')} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={s.opt} onPress={() => add('camera')} disabled={busy}>
               <Icon name="camera" size={22} color={DS.lime} />
               <Text style={s.optTxt}>Take Photo</Text>
             </TouchableOpacity>
-            <TouchableOpacity style={s.opt} onPress={() => add('library')} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={s.opt} onPress={() => add('library')} disabled={busy}>
               <Icon name="image-multiple" size={22} color={DS.lime} />
               <Text style={s.optTxt}>Upload from Library</Text>
             </TouchableOpacity>
 
             {busy && <ActivityIndicator color={DS.lime} style={{ marginTop: 12 }} />}
 
-            <TouchableOpacity style={s.close} onPress={() => setOpen(false)} disabled={busy}>
+            <TouchableOpacity accessibilityRole="button" style={s.close} onPress={() => setOpen(false)} disabled={busy}>
               <Text style={s.closeTxt}>Done</Text>
             </TouchableOpacity>
           </View>

@@ -52,6 +52,8 @@ export default function GradientButton({
 
   return (
     <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       activeOpacity={0.9}
       onPress={press}
       disabled={disabled || loading}

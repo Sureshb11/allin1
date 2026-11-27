@@ -239,7 +239,7 @@ export default function BallIntelligenceSheet({
             As siblings, a touch on the sheet is negotiated within the sheet's
             own subtree and the backdrop is never consulted. */}
         <View style={s.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
           <View style={[s.sheet]}>
             <View style={s.head}>
               <View style={{ flex: 1 }}>
@@ -283,7 +283,7 @@ export default function BallIntelligenceSheet({
         transparent animationType="fade" onRequestClose={onClose}
       >
         <View style={s.backdrop}>
-          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose} />
           <View style={[s.sheet, s.sheetTall]}>
             <View style={s.head}>
               <View style={{ flex: 1 }}>

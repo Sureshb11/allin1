@@ -275,7 +275,7 @@ export default function GroundDetailScreen({ route, navigation }) {
             style={{ flex: 1 }}
           >
             {images.map((img, i) => (
-              <TouchableWithoutFeedback key={i} onPress={() => { setActiveLightboxIndex(i); setLightboxVisible(true); }}>
+              <TouchableWithoutFeedback accessibilityRole="button" key={i} onPress={() => { setActiveLightboxIndex(i); setLightboxVisible(true); }}>
                 <View><AppImage uri={img} style={styles.coverImage} fallbackIcon="stadium-variant" /></View>
               </TouchableWithoutFeedback>
             ))}
@@ -333,7 +333,7 @@ export default function GroundDetailScreen({ route, navigation }) {
               <View style={{ flex: 1, marginLeft: 12 }}>
                 <Text style={styles.paragraph}>{ground.address || ground.location}</Text>
                 <View style={{ flexDirection: 'row', marginTop: 16, gap: 12 }}>
-                  <TouchableOpacity style={styles.pillBtn} onPress={openMaps}>
+                  <TouchableOpacity accessibilityRole="button" style={styles.pillBtn} onPress={openMaps}>
                     <Text style={styles.pillBtnText}>Get Directions</Text>
                   </TouchableOpacity>
                   {ground.phone && (
@@ -382,7 +382,7 @@ export default function GroundDetailScreen({ route, navigation }) {
           <View style={styles.section}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Text style={styles.sectionTitle}>Reviews</Text>
-              <TouchableOpacity onPress={() => setReviewModalVisible(true)}>
+              <TouchableOpacity accessibilityRole="button" onPress={() => setReviewModalVisible(true)}>
                 <Text style={{ color: DS.lime, fontWeight: '700', fontSize: type.callout.fontSize }}>Write Review</Text>
               </TouchableOpacity>
             </View>

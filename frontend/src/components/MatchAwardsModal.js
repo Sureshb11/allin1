@@ -161,7 +161,7 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
                   announced. Folded away by default; the awards are the headline. */}
               {ranked.length > 0 && (
                 <View style={s.tableCard}>
-                  <TouchableOpacity style={s.tableHead} onPress={() => setShowAll((v) => !v)} activeOpacity={0.7}>
+                  <TouchableOpacity accessibilityRole="button" style={s.tableHead} onPress={() => setShowAll((v) => !v)} activeOpacity={0.7}>
                     <Text style={s.tableTitle}>MVP POINTS</Text>
                     <Text style={s.tableToggle}>{showAll ? 'Hide' : `All ${ranked.length}`}</Text>
                     <Icon name={showAll ? 'chevron-up' : 'chevron-down'} size={16} color={DS.textMuted} />
@@ -187,7 +187,7 @@ export default function MatchAwardsModal({ visible, loading, awards, result, onC
             </ScrollView>
           )}
 
-          <TouchableOpacity style={s.cta} onPress={onClose} activeOpacity={0.9}>
+          <TouchableOpacity accessibilityRole="button" style={s.cta} onPress={onClose} activeOpacity={0.9}>
             <Text style={s.ctaTxt}>CONTINUE</Text>
             <Icon name="arrow-right" size={18} color={DS.white} />
           </TouchableOpacity>

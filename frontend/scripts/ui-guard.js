@@ -14,6 +14,9 @@
 //   off-grid    padding/margin/gap not on the 4pt grid (warning only)
 //   icon-label  <IconButton …>, or a touchable holding only an Icon, without a label —
 //               screen readers have nothing to read
+//   no-role     a touchable with no accessibilityRole — screen readers don't say it's a
+//               button. A sheet container or backdrop that only swallows taps sets
+//               accessible={false} instead (warning only)
 //
 // A deliberate exception: end the line with `// ui-guard: allow (<why>)`.
 //
@@ -80,6 +83,19 @@ function tagEnd(src, i) {
   }
   return -1;
 }
+function rolelessTouchables(src) {
+  const hits = [];
+  for (const tag of TOUCHABLES) {
+    const re = new RegExp(`<${tag}\\b`, 'g'); let m;
+    while ((m = re.exec(src))) {
+      const end = tagEnd(src, m.index); if (end < 0) continue;
+      const attrs = src.slice(m.index, end + 1);
+      if (/accessibilityRole|accessible=\{false\}|role=|ui-guard:\s*allow/.test(attrs)) continue;
+      hits.push({ n: src.slice(0, m.index).split('\n').length, text: attrs.split('\n')[0] });
+    }
+  }
+  return hits;
+}
 function unlabelledTouchables(src) {
   const hits = [];
   for (const tag of TOUCHABLES) {
@@ -136,6 +152,9 @@ for (const [f, lines] of Object.entries(addedLines)) {
   try { src = require('fs').readFileSync(path.join(ROOT, f.replace(/^frontend\//, '')), 'utf8'); } catch (e) { continue; }
   for (const h of unlabelledTouchables(src)) {
     if (lines.has(h.n)) problems.push({ file: f, n: h.n, kind: 'icon-label', level: 'error', text: h.text });
+  }
+  for (const h of rolelessTouchables(src)) {
+    if (lines.has(h.n)) problems.push({ file: f, n: h.n, kind: 'no-role', level: 'warn', text: h.text });
   }
 }
 

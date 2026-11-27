@@ -190,6 +190,10 @@ still applies only the new ones.
   - Every icon-only button has an `accessibilityLabel`, plus `accessibilityState` for toggles (liked, favourite).
     `ui:guard` fails a new one without; `ux:audit` counts what's left (0 as of 24 Nov 2026).
   - Small icon buttons get `hitSlop={8}` (or use `IconButton`, which sizes itself to 44pt).
+  - Every touchable has an `accessibilityRole`: "button", "tab" + `selected` in tab rows, "switch" / "checkbox" +
+    `checked` for toggles. A sheet container or backdrop that only swallows taps sets `accessible={false}`. A
+    touchable is accessible by default, so a sheet inside one used to read as one blob (Explore did). `ui:guard`
+    warns on a new touchable with neither (0 of 540 as of 27 Nov 2026).
   - A touchable is one screen-reader element, so don't wrap interactive children in one (a poll inside the post's
     double-tap area hid its answers); set `accessible={false}` when you must.
   - Text scales to at most 1.2× (`index.js`). Check new layouts at the largest Dynamic Type:

@@ -621,7 +621,7 @@ const TeamProfileScreen = ({ navigation, route }) => {
             </Text>
           </Text>
           {!!team.website && (
-            <TouchableOpacity onPress={() => Linking.openURL(/^https?:\/\//.test(team.website) ? team.website : `https://${team.website}`).catch(() => showToast('Could not open that link', 'error'))}
+            <TouchableOpacity accessibilityRole="button" onPress={() => Linking.openURL(/^https?:\/\//.test(team.website) ? team.website : `https://${team.website}`).catch(() => showToast('Could not open that link', 'error'))}
               hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}>
               <Text style={styles.teamSite} numberOfLines={1}>
                 {team.website.replace(/^https?:\/\//, '')}
@@ -866,21 +866,21 @@ const TeamProfileScreen = ({ navigation, route }) => {
             {manageMember && (
               <View style={styles.manageActions}>
                 {!manageMember.isOwner && !!manageMember.userId && (
-                  <TouchableOpacity style={styles.manageAction}
+                  <TouchableOpacity accessibilityRole="button" style={styles.manageAction}
                     onPress={() => { const m = manageMember; closeManage(); setMemberAdmin(m, !m.isAdmin); }}>
                     <Icon name={manageMember.isAdmin ? 'shield-off-outline' : 'shield-account-outline'} size={18} color={DS.textPrimary} />
                     <Text style={styles.manageActionTxt}>{manageMember.isAdmin ? 'Remove admin' : 'Make admin'}</Text>
                   </TouchableOpacity>
                 )}
                 {isOwner && !manageMember.isOwner && !!manageMember.userId && (
-                  <TouchableOpacity style={styles.manageAction}
+                  <TouchableOpacity accessibilityRole="button" style={styles.manageAction}
                     onPress={() => { const m = manageMember; closeManage(); transferOwner(m); }}>
                     <Icon name="crown-outline" size={18} color={DS.lime} />
                     <Text style={styles.manageActionTxt}>Make owner</Text>
                   </TouchableOpacity>
                 )}
                 {!manageMember.isOwner && (
-                  <TouchableOpacity style={styles.manageAction}
+                  <TouchableOpacity accessibilityRole="button" style={styles.manageAction}
                     onPress={() => { const m = manageMember; closeManage(); removeMember(m); }}>
                     <Icon name="account-remove-outline" size={18} color={DS.danger} />
                     <Text style={[styles.manageActionTxt, { color: DS.danger }]}>Remove from team</Text>
@@ -1002,13 +1002,13 @@ const SquadTab = ({ members, isAdmin, styles, DS, roleLabel, addingMember, newNa
       </View>
     ))}
     {canLeave && (
-      <TouchableOpacity style={styles.leaveBtn} onPress={onLeave}>
+      <TouchableOpacity accessibilityRole="button" style={styles.leaveBtn} onPress={onLeave}>
         <Icon name="exit-run" size={18} color={DS.danger} />
         <Text style={styles.leaveTxt}>Leave Team</Text>
       </TouchableOpacity>
     )}
     {isOwner && (
-      <TouchableOpacity style={styles.leaveBtn} onPress={onDelete}>
+      <TouchableOpacity accessibilityRole="button" style={styles.leaveBtn} onPress={onDelete}>
         <Icon name="trash-can-outline" size={18} color={DS.danger} />
         <Text style={styles.leaveTxt}>Delete Team</Text>
       </TouchableOpacity>
@@ -1056,7 +1056,7 @@ const MatchesTab = ({ matches, teamId, navigation, styles, DS }) => {
             }
             
             return (
-              <TouchableOpacity key={m.id} style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: DS.border }}
+              <TouchableOpacity accessibilityRole="button" key={m.id} style={{ padding: 16, borderBottomWidth: 1, borderBottomColor: DS.border }}
                 // 'Scorecard', not 'MatchInsights' — the same destination every other
                 // match tap in the app resolves to (HomeScreen, MyMatchesScreen,
                 // NotificationScreen, TournamentDetailScreen), live or completed alike.
@@ -1176,7 +1176,7 @@ const HonoursTab = ({ achievements, awards, isAdmin, styles, DS, onAdd, onRemove
     <View style={styles.blockHeader}>
       <Text style={styles.blockLabel}>Awards</Text>
       {isAdmin && (
-        <TouchableOpacity style={styles.smallAdd} onPress={onAdd}>
+        <TouchableOpacity accessibilityRole="button" style={styles.smallAdd} onPress={onAdd}>
           <Icon name="plus" size={14} color={DS.bg} /><Text style={styles.smallAddTxt}>Add</Text>
         </TouchableOpacity>
       )}

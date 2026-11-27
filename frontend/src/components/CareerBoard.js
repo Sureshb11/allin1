@@ -552,7 +552,7 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
                             const won = m.result === 'W', lost = m.result === 'L';
                             const award = m.award || (m.isMOM ? 'motm' : null);
                             return (
-                              <TouchableOpacity
+                              <TouchableOpacity accessibilityRole="button"
                                 key={m.matchId || i}
                                 activeOpacity={m.matchId && navigation ? 0.7 : 1}
                                 onPress={() => openMatch(m)}
@@ -652,7 +652,7 @@ export default function CareerBoard({ stats, sportId, ballType, navigation, capt
 
               return (
                 <Reanimated.View key={p.id} style={styles.accordionWrap} layout={LinearTransition.springify().damping(18).stiffness(150)}>
-                  <TouchableOpacity 
+                  <TouchableOpacity accessibilityRole="button" 
                     style={styles.accordionHeader} 
                     activeOpacity={0.8}
                     onPress={() => {

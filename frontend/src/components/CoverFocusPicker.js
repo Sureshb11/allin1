@@ -74,7 +74,7 @@ export default function CoverFocusPicker({ uri, focus, onChange, height = 110 })
     <View style={{ marginBottom: 14 }}>
       <View style={s.head}>
         <Text style={s.label}>Cover focus</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityRole="button"
           onPress={() => { value.current = { x: 0.5, y: 0.5 }; onChange?.(value.current); force((n) => n + 1); }}
           hitSlop={8} style={s.reset}>
           <Icon name="image-filter-center-focus" size={13} color={DS.lime} />
