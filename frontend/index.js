@@ -2,9 +2,9 @@
  * @format
  */
 
-import {AppRegistry, Text, TextInput, Platform, TouchableOpacity, LogBox} from 'react-native';
-// Global font → Inter is applied directly in RN's patched Text.js / TextInput.js
-// (see patches/react-native+0.75.2.patch). A JS render-wrapper can't do it because
+import {AppRegistry, LogBox} from 'react-native';
+// Global font → Selawik is applied directly in RN's patched Text.js / TextInput.js
+// (see patches/react-native+0.88.0.patch). A JS render-wrapper can't do it because
 // RN's Text wraps its output in a Context Provider, so wrapper styles never reach
 // the native text node.
 import { getApp } from '@react-native-firebase/app';
@@ -34,26 +34,13 @@ try {
   }
 }
 
-// Honour the OS text-size setting, but only up to 1.2× the designed size.
-// Text used to be locked (allowFontScaling = false) so labels couldn't clip on
-// Large/Medium displays — which also meant people who need bigger text got none.
-// 1.2× gives them a real bump while staying inside what the layouts can absorb.
-// A component that must stay fixed (score digits, tiles) can still pass
-// allowFontScaling={false} or its own maxFontSizeMultiplier.
-const MAX_TEXT_SCALE = 1.2;
-Text.defaultProps = Text.defaultProps || {};
-Text.defaultProps.allowFontScaling = true;
-Text.defaultProps.maxFontSizeMultiplier = MAX_TEXT_SCALE;
-
-TextInput.defaultProps = TextInput.defaultProps || {};
-TextInput.defaultProps.allowFontScaling = true;
-TextInput.defaultProps.maxFontSizeMultiplier = MAX_TEXT_SCALE;
-
-// One press feel everywhere. RN's default activeOpacity is 0.2 — a heavy
-// white-out flash — and about half the app's 560 touchables never set one, so
-// taps felt different from screen to screen (most explicit values are 0.8–0.85).
-// An explicit activeOpacity on a touchable still wins over this default.
-// (TouchableOpacity is a forwardRef, so React 18 applies defaultProps silently.)
-TouchableOpacity.defaultProps = { ...(TouchableOpacity.defaultProps || {}), activeOpacity: 0.8 };
+// Two app-wide defaults live in patches/react-native+0.88.0.patch, because
+// React 19 ignores defaultProps on function components (Text, TextInput and
+// TouchableOpacity's wrapper all are):
+//   • Text and TextInput honour the OS text size up to 1.2× (maxFontSizeMultiplier),
+//     so people who need bigger text get it while layouts still hold. A component
+//     that must stay fixed passes allowFontScaling={false} or its own multiplier.
+//   • TouchableOpacity presses to 0.8 opacity, not RN's heavy 0.2 white-out.
+//     An explicit activeOpacity still wins.
 
 AppRegistry.registerComponent('LocalLegends', () => App);

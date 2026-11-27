@@ -106,7 +106,7 @@ export default function MyBookingsScreen({ navigation }) {
   if (!rows.length) {
     return <EmptyState icon="calendar-blank-outline" title="No bookings yet"
                        subtitle="Book a ground and it shows up here, with its status and how to pay."
-                       action={{ label: 'Find a ground', onPress: () => navigation.navigate('Pavilion', { tab: 'Grounds' }) }} />;
+                       action={{ label: 'Find a ground', onPress: () => navigation.navigate('Pavilion', { tab: 'Grounds' }, { pop: true }) }} />;
   }
 
   return (
@@ -122,7 +122,7 @@ export default function MyBookingsScreen({ navigation }) {
         ListEmptyComponent={
           <EmptyState compact icon="calendar-blank-outline"
             title={filter === 'upcoming' ? 'Nothing coming up' : 'No past bookings'}
-            action={filter === 'upcoming' ? { label: 'Book a ground', onPress: () => navigation.navigate('Pavilion', { tab: 'Grounds' }) } : undefined} />
+            action={filter === 'upcoming' ? { label: 'Book a ground', onPress: () => navigation.navigate('Pavilion', { tab: 'Grounds' }, { pop: true }) } : undefined} />
         }
         renderItem={({ item: b }) => {
           const upcoming = dayKey(b.date) >= today;

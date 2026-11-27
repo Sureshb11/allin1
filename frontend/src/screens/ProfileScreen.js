@@ -434,7 +434,7 @@ export default function ProfileScreen({ navigation }) {
                 );
               })()}
               <ListRow divider icon="chart-box" title="My stats & career" subtitle="Career totals, recent form and honours" chevron
-                onPress={() => navigation.navigate('Pavilion', { tab: 'My Stats' })} />
+                onPress={() => navigation.navigate('Pavilion', { tab: 'My Stats' }, { pop: true })} />
               <ListRow icon="bookmark" title="Saved posts" subtitle="Posts you bookmarked from the feed" chevron
                 onPress={() => navigation.navigate('SavedPosts')} />
             </Card>

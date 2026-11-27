@@ -61,7 +61,8 @@ export default function ExploreMenu({ visible, onClose }) {
   const go = (screen) => {
     haptic.tick();
     onClose();
-    navigation.navigate(screen);
+    // `pop`: back to the screen if it's already in this stack, as React Navigation 6 did.
+    navigation.navigate(screen, undefined, { pop: true });
   };
 
   return (

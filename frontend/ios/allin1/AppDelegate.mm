@@ -1,53 +1,19 @@
 #import "AppDelegate.h"
 
 #import <React/RCTBundleURLProvider.h>
-#import <React/RCTLinkingManager.h>
 #import <React/RCTConstants.h>
+#import <React/RCTLinkingManager.h>
+#import <React-RCTAppDelegate/RCTDefaultReactNativeFactoryDelegate.h>
+#import <React-RCTAppDelegate/RCTReactNativeFactory.h>
+#import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
 
 @implementation AppDelegate
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
-  self.moduleName = @"LocalLegends";
-  // You can add your custom initial props in the dictionary below.
-  // They will be passed down to the ViewController used by React Native.
-  self.initialProps = @{};
-
   // iOS 27 refuses to launch an app built with its SDK that doesn't use scenes, so React Native
   // starts in SceneDelegate below, once there's a scene to put its window in.
   return YES;
-}
-
-// Runs React Native's own launch (bridge, root view, window), then moves its window onto the scene.
-- (void)startReactNativeInScene:(UIWindowScene *)scene launchOptions:(NSDictionary *)launchOptions
-{
-  [super application:[UIApplication sharedApplication] didFinishLaunchingWithOptions:launchOptions];
-  self.window.windowScene = scene;
-  [self.window makeKeyAndVisible];
-}
-
-// Hands locallegends:// links (the "Open in Local Legends" button on a shared
-// scorecard page) to React Native's Linking module. Without this, iOS opens
-// the app but the URL never reaches JS.
-- (BOOL)application:(UIApplication *)application
-            openURL:(NSURL *)url
-            options:(NSDictionary<UIApplicationOpenURLOptionsKey, id> *)options
-{
-  return [RCTLinkingManager application:application openURL:url options:options];
-}
-
-- (NSURL *)sourceURLForBridge:(RCTBridge *)bridge
-{
-  return [self bundleURL];
-}
-
-- (NSURL *)bundleURL
-{
-#if DEBUG
-  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:@"index"];
-#else
-  return [[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];
-#endif
 }
 
 @end
@@ -55,8 +21,11 @@
 #pragma mark - Scene lifecycle
 
 // Named in Info.plist (UIApplicationSceneManifest). One window, one scene.
-@interface SceneDelegate : UIResponder <UIWindowSceneDelegate>
+// It is also React Native's factory delegate (bundle URL, dependency provider), as in RN 0.88's
+// own template, which has the same SceneDelegate in Swift.
+@interface SceneDelegate : RCTDefaultReactNativeFactoryDelegate <UIWindowSceneDelegate>
 @property (nonatomic, strong) UIWindow *window;
+@property (nonatomic, strong) RCTReactNativeFactory *reactNativeFactory;
 @end
 
 @implementation SceneDelegate
@@ -68,28 +37,32 @@
   if (![scene isKindOfClass:[UIWindowScene class]]) {
     return;
   }
-  // A cold start from a locallegends:// link arrives here, not in launchOptions; hand it over so
-  // Linking.getInitialURL() still sees it.
-  NSMutableDictionary *launchOptions = [NSMutableDictionary dictionary];
-  NSURL *url = connectionOptions.URLContexts.anyObject.URL;
-  if (url) {
-    launchOptions[UIApplicationLaunchOptionsURLKey] = url;
-  }
-  AppDelegate *app = (AppDelegate *)[UIApplication sharedApplication].delegate;
-  [app startReactNativeInScene:(UIWindowScene *)scene launchOptions:launchOptions];
-  self.window = app.window;
+  self.dependencyProvider = [RCTAppDependencyProvider new];
+  self.reactNativeFactory = [[RCTReactNativeFactory alloc] initWithDelegate:self];
+  self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+
+  // A cold start from a locallegends:// link arrives in connectionOptions, not launchOptions;
+  // the factory hands its first URL to Linking.getInitialURL().
+  [self.reactNativeFactory startReactNativeWithModuleName:@"LocalLegends"
+                                                 inWindow:self.window
+                                        initialProperties:@{}
+                                        connectionOptions:connectionOptions];
+
+  ((AppDelegate *)[UIApplication sharedApplication].delegate).window = self.window;
 }
 
 // Links opened while the app is running.
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts
 {
-  for (UIOpenURLContext *context in URLContexts) {
-    [RCTLinkingManager application:[UIApplication sharedApplication] openURL:context.URL options:@{}];
-  }
+  [RCTLinkingManager scene:scene openURLContexts:URLContexts];
 }
 
-// Rotation / resize: React Native listens for this to re-measure (RCTAppDelegate did it as the
-// scene's delegate before).
+- (void)scene:(UIScene *)scene continueUserActivity:(NSUserActivity *)userActivity
+{
+  [RCTLinkingManager scene:scene continueUserActivity:userActivity];
+}
+
+// Rotation / resize: React Native listens for this to re-measure.
 - (void)windowScene:(UIWindowScene *)windowScene
     didUpdateCoordinateSpace:(id<UICoordinateSpace>)previousCoordinateSpace
         interfaceOrientation:(UIInterfaceOrientation)previousInterfaceOrientation
@@ -97,6 +70,15 @@
 {
   [[NSNotificationCenter defaultCenter] postNotificationName:RCTWindowFrameDidChangeNotification
                                                       object:[UIApplication sharedApplication].delegate];
+}
+
+- (NSURL *)bundleURL
+{
+#if DEBUG
+  return [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:@"index"];
+#else
+  return [[NSBundle mainBundle] URLForResource:@"main" withExtension:@"jsbundle"];
+#endif
 }
 
 @end

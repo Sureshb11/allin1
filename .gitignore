@@ -4,6 +4,8 @@
 **/android/app/build/
 **/android/build/
 **/android/.gradle/
+# New Architecture C++ builds (CMake / ninja), RN 0.88
+**/android/app/.cxx/
 **/android/local.properties
 **/ios/Pods/
 **/ios/build/

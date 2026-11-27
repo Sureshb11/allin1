@@ -1,0 +1,118 @@
+diff --git a/node_modules/react-native/Libraries/Components/TextInput/TextInput.js b/node_modules/react-native/Libraries/Components/TextInput/TextInput.js
+index abcc3d8..0f59527 100644
+--- a/node_modules/react-native/Libraries/Components/TextInput/TextInput.js
++++ b/node_modules/react-native/Libraries/Components/TextInput/TextInput.js
+@@ -261,6 +261,13 @@ function InternalTextInput(props: TextInputProps): React.Node {
+     ...otherProps
+   } = props;
+ 
++
++  // Local Legends: text follows the OS size setting up to 1.2× (index.js used to
++  // set this through defaultProps, which React 19 ignores on function components).
++  if (otherProps.maxFontSizeMultiplier === undefined) {
++    otherProps.maxFontSizeMultiplier = 1.2;
++  }
++
+   const inputRef = useRef<null | TextInputInstance>(null);
+ 
+   const selection: ?Selection =
+@@ -564,6 +571,33 @@ function InternalTextInput(props: TextInputProps): React.Node {
+     }
+   }
+ 
++
++  // ── Local Legends: global app font (patches/react-native+0.88.0.patch) ──
++  // Every TextInput that sets no fontFamily of its own (icon fonts do) — or one of
++  // the old brand families — draws in Selawik. Three faces: up to 500 →
++  // Regular, 600 → Semibold, 700+ → Bold. Android's `selawik` res/font family
++  // maps the weight itself; iOS takes the face by PostScript name, with the
++  // weight set to that face's own. Written into a NEW overrides object, never
++  // into the flattened style, which can be frozen in debug builds.
++  {
++    const _fam = flattenedStyle?.fontFamily;
++    if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
++      const _w = flattenedStyle?.fontWeight;
++      const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
++      const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++      const _font = {} as {...TextStyle};
++      if (Platform.OS === 'android') {
++        _font.fontFamily = 'selawik';
++      } else {
++        _font.fontFamily = 'Selawik-' + _face;
++        _font.fontWeight =
++          _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++      }
++      // $FlowFixMe[incompatible-type]
++      _style = [_style, _font];
++    }
++  }
++
+   if (Platform.OS === 'ios') {
+     const RCTTextInputView =
+       props.multiline === true
+diff --git a/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js b/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
+index c957356..f1a41b6 100644
+--- a/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
++++ b/node_modules/react-native/Libraries/Components/Touchable/TouchableOpacity.js
+@@ -174,7 +174,9 @@ class TouchableOpacity extends React.Component<
+   }
+ 
+   _opacityActive(duration: number): void {
+-    this._setOpacityTo(this.props.activeOpacity ?? 0.2, duration);
++    // Local Legends: one press feel app-wide (0.8, not RN's 0.2 white-out flash);
++    // index.js set it through defaultProps, which React 19 ignores here.
++    this._setOpacityTo(this.props.activeOpacity ?? 0.8, duration);
+   }
+ 
+   _opacityInactive(duration: number): void {
+diff --git a/node_modules/react-native/Libraries/Text/Text.js b/node_modules/react-native/Libraries/Text/Text.js
+index 4044f0f..04a0372 100644
+--- a/node_modules/react-native/Libraries/Text/Text.js
++++ b/node_modules/react-native/Libraries/Text/Text.js
+@@ -213,12 +213,46 @@ const TextImpl: component(
+     }
+   }
+ 
++
++  // ── Local Legends: global app font (patches/react-native+0.88.0.patch) ──
++  // Every Text that sets no fontFamily of its own (icon fonts do) — or one of
++  // the old brand families — draws in Selawik. Three faces: up to 500 →
++  // Regular, 600 → Semibold, 700+ → Bold. Android's `selawik` res/font family
++  // maps the weight itself; iOS takes the face by PostScript name, with the
++  // weight set to that face's own. Written into a NEW overrides object, never
++  // into the flattened style, which can be frozen in debug builds.
++  {
++    const _fam = processedStyle?.fontFamily;
++    if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
++      const _w = processedStyle?.fontWeight;
++      const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
++      const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++      const _font = {} as {...TextStyle};
++      if (Platform.OS === 'android') {
++        _font.fontFamily = 'selawik';
++      } else {
++        _font.fontFamily = 'Selawik-' + _face;
++        _font.fontWeight =
++          _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++      }
++      // $FlowFixMe[incompatible-type]
++      _style = [_style, _font];
++    }
++  }
++
+   if (ReactNativeFeatureFlags.defaultTextToOverflowHidden()) {
+     _style = [styles.default, _style];
+   }
+ 
+   const _nativeID = id ?? nativeID;
+ 
++  // Local Legends: text follows the OS size setting up to 1.2× (index.js used to
++  // set this through defaultProps, which React 19 ignores on function components).
++  if (processedProps.maxFontSizeMultiplier === undefined) {
++    processedProps.maxFontSizeMultiplier = 1.2;
++  }
++
++
+   if (_accessibilityLabel !== undefined) {
+     processedProps.accessibilityLabel = _accessibilityLabel;
+   }

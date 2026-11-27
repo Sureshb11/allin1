@@ -35,8 +35,16 @@ export function routeForNotification(data = {}) {
 export function openFromNotification(data) {
   if (!navigationRef.isReady()) return false;
   const [screen, params] = routeForNotification(data);
+  // React Navigation 7 no longer hands a navigate() from the root to a nested
+  // navigator, so name the whole path: MainApp → the tab you're on → screen,
+  // pushed onto that tab's stack (every tab has the same screens). `merge`
+  // keeps MainApp's `sport` and the tab's own params instead of replacing them.
+  const root = navigationRef.getRootState();
+  const top = root?.routes?.[root.index ?? 0];
+  if (top?.name !== 'MainApp') return false;
+  const tab = top.state?.routes?.[top.state.index ?? 0]?.name || 'HomeTab';
   try {
-    navigationRef.navigate(screen, params);
+    navigationRef.navigate('MainApp', { screen: tab, merge: true, params: { screen, params } }, { merge: true });
     return true;
   } catch {
     return false;

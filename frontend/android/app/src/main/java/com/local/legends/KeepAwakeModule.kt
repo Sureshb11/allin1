@@ -21,7 +21,7 @@ class KeepAwakeModule(reactContext: ReactApplicationContext) :
     override fun getName() = NAME
 
     private fun setKeepScreenOn(on: Boolean) {
-        val activity = currentActivity ?: return
+        val activity = reactApplicationContext.currentActivity ?: return
         // Window flags must be touched on the UI thread; @ReactMethod calls arrive
         // on the native modules thread.
         activity.runOnUiThread {

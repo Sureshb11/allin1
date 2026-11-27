@@ -72,11 +72,12 @@ export default function GlassDock({
 
   // Each dock item goes to ITS screen (not just its tab) — otherwise "Home"
   // from Profile would land back on Profile, since Profile/StartMatch live on
-  // the Home tab's stack. navigate() pops back if the screen is in the stack.
+  // the Home tab's stack. `pop: true` goes back to the screen if it's already in
+  // the stack (React Navigation 7's navigate pushes a new copy otherwise).
   const goTab = (name, screen) => () => {
     const target = state.routes.find((r) => r.name === name);
     const ev = navigation.emit({ type: 'tabPress', target: target?.key, canPreventDefault: true });
-    if (!ev.defaultPrevented) navigation.navigate(name, screen ? { screen } : undefined);
+    if (!ev.defaultPrevented) navigation.navigate(name, screen ? { screen, pop: true } : undefined);
   };
   const goProfile   = goTab('ProfileTab', 'Profile');
   // Open Create Match on the tab you are ALREADY on, not by jumping to HomeTab
