@@ -23,24 +23,24 @@ index abcc3d8..0f59527 100644
 +
 +  // ── Local Legends: global app font (patches/react-native+0.88.0.patch) ──
 +  // Every TextInput that sets no fontFamily of its own (icon fonts do) — or one of
-+  // the old brand families — draws in Selawik. Three faces: up to 500 →
-+  // Regular, 600 → Semibold, 700+ → Bold. Android's `selawik` res/font family
++  // the old brand families — draws in Archivo. Four faces: up to 500 →
++  // Regular, 600 → SemiBold, 700 → Bold, 800+ → ExtraBold. Android's `archivo` res/font family
 +  // maps the weight itself; iOS takes the face by PostScript name, with the
 +  // weight set to that face's own. Written into a NEW overrides object, never
 +  // into the flattened style, which can be frozen in debug builds.
 +  {
 +    const _fam = flattenedStyle?.fontFamily;
-+    if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
++    if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik|Archivo)/i.test(_fam)) {
 +      const _w = flattenedStyle?.fontWeight;
 +      const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
-+      const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++      const _face = _n >= 800 ? 'ExtraBold' : _n >= 700 ? 'Bold' : _n >= 600 ? 'SemiBold' : 'Regular';
 +      const _font = {} as {...TextStyle};
 +      if (Platform.OS === 'android') {
-+        _font.fontFamily = 'selawik';
++        _font.fontFamily = 'archivo';
 +      } else {
-+        _font.fontFamily = 'Selawik-' + _face;
++        _font.fontFamily = 'Archivo-' + _face;
 +        _font.fontWeight =
-+          _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++          ({ ExtraBold: '800', Bold: '700', SemiBold: '600' })[_face] || '400';
 +      }
 +      // $FlowFixMe[incompatible-type]
 +      _style = [_style, _font];
@@ -76,24 +76,24 @@ index 4044f0f..04a0372 100644
 +
 +  // ── Local Legends: global app font (patches/react-native+0.88.0.patch) ──
 +  // Every Text that sets no fontFamily of its own (icon fonts do) — or one of
-+  // the old brand families — draws in Selawik. Three faces: up to 500 →
-+  // Regular, 600 → Semibold, 700+ → Bold. Android's `selawik` res/font family
++  // the old brand families — draws in Archivo. Four faces: up to 500 →
++  // Regular, 600 → SemiBold, 700 → Bold, 800+ → ExtraBold. Android's `archivo` res/font family
 +  // maps the weight itself; iOS takes the face by PostScript name, with the
 +  // weight set to that face's own. Written into a NEW overrides object, never
 +  // into the flattened style, which can be frozen in debug builds.
 +  {
 +    const _fam = processedStyle?.fontFamily;
-+    if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik)/i.test(_fam)) {
++    if (!_fam || /^(Inter|Lexend|Hanken|Anybody|System|Selawik|Archivo)/i.test(_fam)) {
 +      const _w = processedStyle?.fontWeight;
 +      const _n = _w === 'bold' ? 700 : parseInt(_w, 10) || 400;
-+      const _face = _n >= 700 ? 'Bold' : _n >= 600 ? 'Semibold' : 'Regular';
++      const _face = _n >= 800 ? 'ExtraBold' : _n >= 700 ? 'Bold' : _n >= 600 ? 'SemiBold' : 'Regular';
 +      const _font = {} as {...TextStyle};
 +      if (Platform.OS === 'android') {
-+        _font.fontFamily = 'selawik';
++        _font.fontFamily = 'archivo';
 +      } else {
-+        _font.fontFamily = 'Selawik-' + _face;
++        _font.fontFamily = 'Archivo-' + _face;
 +        _font.fontWeight =
-+          _face === 'Bold' ? '700' : _face === 'Semibold' ? '600' : '400';
++          ({ ExtraBold: '800', Bold: '700', SemiBold: '600' })[_face] || '400';
 +      }
 +      // $FlowFixMe[incompatible-type]
 +      _style = [_style, _font];

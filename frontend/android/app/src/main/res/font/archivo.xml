@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Archivo, the app font (Omnibus-Type, OFL 1.1). Four faces: weights up to 500 use
+  Regular, 600 SemiBold, 700 Bold, 800 and above ExtraBold. iOS does the same
+  mapping in the react-native font patch.
+-->
+<font-family xmlns:android="http://schemas.android.com/apk/res/android"
+             xmlns:app="http://schemas.android.com/apk/res-auto">
+    <font android:fontStyle="normal" android:fontWeight="100" android:font="@font/archivo_regular" app:fontStyle="normal" app:fontWeight="100" app:font="@font/archivo_regular" />
+    <font android:fontStyle="normal" android:fontWeight="200" android:font="@font/archivo_regular" app:fontStyle="normal" app:fontWeight="200" app:font="@font/archivo_regular" />
+    <font android:fontStyle="normal" android:fontWeight="300" android:font="@font/archivo_regular" app:fontStyle="normal" app:fontWeight="300" app:font="@font/archivo_regular" />
+    <font android:fontStyle="normal" android:fontWeight="400" android:font="@font/archivo_regular" app:fontStyle="normal" app:fontWeight="400" app:font="@font/archivo_regular" />
+    <font android:fontStyle="normal" android:fontWeight="500" android:font="@font/archivo_regular" app:fontStyle="normal" app:fontWeight="500" app:font="@font/archivo_regular" />
+    <font android:fontStyle="normal" android:fontWeight="600" android:font="@font/archivo_semibold" app:fontStyle="normal" app:fontWeight="600" app:font="@font/archivo_semibold" />
+    <font android:fontStyle="normal" android:fontWeight="700" android:font="@font/archivo_bold" app:fontStyle="normal" app:fontWeight="700" app:font="@font/archivo_bold" />
+    <font android:fontStyle="normal" android:fontWeight="800" android:font="@font/archivo_extrabold" app:fontStyle="normal" app:fontWeight="800" app:font="@font/archivo_extrabold" />
+    <font android:fontStyle="normal" android:fontWeight="900" android:font="@font/archivo_extrabold" app:fontStyle="normal" app:fontWeight="900" app:font="@font/archivo_extrabold" />
+</font-family>

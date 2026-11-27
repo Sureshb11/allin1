@@ -91,9 +91,8 @@ export const makeStyles = (DS) => {
   pnrFig: { fontSize: typeScale.footnote.fontSize, fontWeight: '800', color: DS.textPrimary },
   pnrFigSub: { fontSize: typeScale.caption.fontSize, fontWeight: '700', color: DS.textMuted },
   creaseBowlerRow: { borderTopWidth: 1, borderTopColor: DS.line },
-  // The bundled font is single-weight (see res/font/selawik.xml — every weight
-  // maps to Regular), so "bold" can't come from fontWeight. The striker is
-  // emphasised the way the rest of the app does it — larger + full-ink — while
+  // Written when the app font had one weight. The striker is still emphasised
+  // by size and ink rather than boldness (Archivo has real weights now), while
   // the non-striker/bowler sit smaller + muted. Explicit lineHeight so the row
   // can't clip the name's ascenders.
   creaseName: { flex: 1, fontSize: typeScale.callout.fontSize, lineHeight: 21, color: DS.textMuted },

@@ -3,7 +3,7 @@
  */
 
 import {AppRegistry, LogBox} from 'react-native';
-// Global font → Selawik is applied directly in RN's patched Text.js / TextInput.js
+// Global font → Archivo is applied directly in RN's patched Text.js / TextInput.js
 // (see patches/react-native+0.88.0.patch). A JS render-wrapper can't do it because
 // RN's Text wraps its output in a Context Provider, so wrapper styles never reach
 // the native text node.

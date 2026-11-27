@@ -287,23 +287,20 @@ export function applySportAccent(base, accent) {
   return out;
 }
 
-// Segoe UI look via Selawik — the app-wide font is injected natively (the RN
-// Text/TextInput patch maps `Selawik` → the Android `selawik` res/font family and
-// the iOS "Selawik" family). Only the Regular face is bundled/registered now —
-// every weight resolves to the same flat weight everywhere; hierarchy comes
-// from font SIZE, not boldness, so display/headline/body/label are uniform.
+// Archivo is the app font. The react-native patch applies it to every Text and maps
+// fontWeight to one of four faces (≤500 Regular, 600 SemiBold, 700 Bold, 800+ ExtraBold).
 export const typographyDark = {
-  display: { fontFamily: 'Selawik', fontWeight: '400' },
-  headline: { fontFamily: 'Selawik', fontWeight: '400' },
-  body: { fontFamily: 'Selawik', fontWeight: '400' },
-  label: { fontFamily: 'Selawik', fontWeight: '400' },
+  display: { fontFamily: 'Archivo', fontWeight: '400' },
+  headline: { fontFamily: 'Archivo', fontWeight: '400' },
+  body: { fontFamily: 'Archivo', fontWeight: '400' },
+  label: { fontFamily: 'Archivo', fontWeight: '400' },
 };
 
 export const typographyLight = {
-  display: { fontFamily: 'Selawik', fontWeight: '400' },
-  headline: { fontFamily: 'Selawik', fontWeight: '400' },
-  body: { fontFamily: 'Selawik', fontWeight: '400' },
-  label: { fontFamily: 'Selawik', fontWeight: '400' },
+  display: { fontFamily: 'Archivo', fontWeight: '400' },
+  headline: { fontFamily: 'Archivo', fontWeight: '400' },
+  body: { fontFamily: 'Archivo', fontWeight: '400' },
+  label: { fontFamily: 'Archivo', fontWeight: '400' },
 };
 
 export const radii = {

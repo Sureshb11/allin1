@@ -19,7 +19,7 @@ import ThemeToggleButton from '../components/ThemeToggleButton';
 import OtpInput from '../components/OtpInput';
 import { type, radius as radiusScale } from '../theme/tokens';
 
-// ISO badge instead of a flag emoji: the RN font patch forces Selawik on every
+// ISO badge instead of a flag emoji: the RN font patch forces the app font on every
 // Text, and on iOS the regional-indicator flags rendered as two missing-glyph
 // boxes (which also widened the picker until the phone field read "000…").
 const COUNTRIES = [

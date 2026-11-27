@@ -30,12 +30,9 @@ class MainApplication : Application(), ReactApplication {
 
     override fun onCreate() {
         super.onCreate()
-        // Register the Selawik font family (res/font/selawik.xml) so JS `fontFamily:
-        // 'selawik'` resolves with full 100–900 weight support (Selawik is the open,
-        // metric-compatible twin of Segoe UI). res/font XML fonts are NOT auto-resolved
-        // by RN — they must be registered here, else text falls back to the system
-        // font, giving a non-uniform look app-wide.
-        ReactFontManager.getInstance().addCustomFont(this, "selawik", R.font.selawik)
+        // Register the Archivo font family (res/font/archivo.xml) so JS `fontFamily:
+        // 'archivo'` resolves each weight to its face (the react-native patch sets it).
+        ReactFontManager.getInstance().addCustomFont(this, "archivo", R.font.archivo)
         createNotificationChannels()
         // RN 0.88: SoLoader and the New Architecture entry point in one call.
         loadReactNative(this)
