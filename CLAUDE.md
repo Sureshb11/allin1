@@ -156,6 +156,11 @@ push tokens. Uploads still go to the shared Vercel Blob store.
 it's a deliberate manual step. Apply it *before* pushing code that queries the
 new columns, or the deployed API 500s until it lands.
 
+Last applied: `20261125120000_user_badge_unique` (badge awarding, `docs/BADGES.md`) on 2026-11-27.
+Neon's `_prisma_migrations` also lists ~30 older migrations that the repo's folder no longer has (history
+was condensed); `migrate status` reports them as "not found locally", which is expected. `migrate deploy`
+still applies only the new ones.
+
 ---
 
 ## Conventions
