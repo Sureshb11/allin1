@@ -714,7 +714,12 @@ export function hasCareer(stats, sportId) {
   if (!stats) return false;
   if ((stats.matches ?? 0) > 0 || (stats.recentForm || []).length > 0) return true;
   return getCareerPanels(sportId).some((p) =>
-    p.rows.some((r) => { const v = readStat(r, stats); return v !== '—' && v !== 0; }));
+    p.rows.some((r) => {
+      const v = readStat(r, stats);
+      // Numbers can arrive as text ("0.0" overs), and an empty ball-type career
+      // read as a career full of zeros.
+      return v !== '—' && v !== 0 && !(typeof v === 'string' && v.trim() !== '' && Number(v) === 0);
+    }));
 }
 
 const makeStyles = (DS) => StyleSheet.create({
