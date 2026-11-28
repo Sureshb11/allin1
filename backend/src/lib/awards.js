@@ -217,7 +217,8 @@ export async function careerAwards(playerId, { ballType = null } = {}) {
   if (ballType) {
     const [ms, ts] = await Promise.all([
       prisma.match.findMany({ where: { ballType }, select: { id: true } }),
-      prisma.tournament.findMany({ where: { ballType }, select: { id: true } }),
+      // Tournaments spell it their own way ("Leather"), so compare case-insensitively.
+      prisma.tournament.findMany({ where: { ballType: { equals: ballType, mode: 'insensitive' } }, select: { id: true } }),
     ]);
     inMatches = { matchId: { in: ms.map((m) => m.id) } };
     inTournaments = { tournamentId: { in: ts.map((t) => t.id) } };

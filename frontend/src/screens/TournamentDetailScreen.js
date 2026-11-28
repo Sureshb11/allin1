@@ -556,7 +556,9 @@ export default function TournamentDetailScreen({ route, navigation }) {
       overs,
       venue,
       matchType: tournament.format || 'T20',
-      ...(sportId === 'cricket' ? { ballType: tournament.ballType || 'Leather' } : {}),
+      // Tournaments store "Leather" / "Tennis"; matches use 'leather' / 'tennis' (the
+      // server normalises too). A capitalised one missed My Stats' Leather tab.
+      ...(sportId === 'cricket' ? { ballType: String(tournament.ballType || 'leather').toLowerCase() } : {}),
       status: 'scheduled',
       sport: sportId,
     });
@@ -572,7 +574,7 @@ export default function TournamentDetailScreen({ route, navigation }) {
     navigation.navigate('TossLineup', {
       team1: fixture.team1.name, team2: fixture.team2.name,
       overs: String(overs), venue, matchType: tournament.format || 'T20',
-      ballType: tournament.ballType || 'Leather',
+      ballType: String(tournament.ballType || 'leather').toLowerCase(),
       matchId, team1Id: fixture.team1.id, team2Id: fixture.team2.id,
       firstInningId: firstInning?.id, sport: getSport(sportId),
     });

@@ -280,6 +280,10 @@ still applies only the new ones.
 - A horizontal chip/tab row that sits in a column next to a `flex:1` list needs
   `style={{ flexGrow: 0, flexShrink: 0 }}` — otherwise it stretches (empty list) or gets squeezed
   and clips its text.
+- **Every cricket match has a ball type** — `leather`, `tennis` or `indoor`, lowercase — because My Stats splits a
+  career by it. `POST /matches` normalises whatever it's sent and defaults cricket to leather
+  (`backend/src/lib/ballType.js`). Tournaments keep their own spelling ("Leather"), so compare case-insensitively
+  when matching a tournament by ball type.
 - **Super Over innings are numbered from 101** (101/102 the first, 103/104 a second) — see
   `backend/src/lib/superOver.js`. Their runs decide the result and nothing else, so any new query
   that totals runs, wickets or balls for stats must filter them out with `REGULAR_INNINGS` /

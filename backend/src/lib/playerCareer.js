@@ -23,7 +23,8 @@ import { isBowlerWicket, inningsPhase, isBallFaced, offTheBat } from './deliveri
 import { REGULAR_INNINGS } from './superOver.js';
 
 /** Ball types My Stats splits a cricket career by (Match.ballType). */
-export const BALL_TYPES = ['leather', 'tennis', 'indoor'];
+export { BALL_TYPES } from './ballType.js';
+import { BALL_TYPES } from './ballType.js';
 
 const BASE = { matches: 0, runs: 0, wickets: 0, average: 0, strikeRate: 0, centuries: 0, halfCenturies: 0 };
 

@@ -1,3 +1,4 @@
+import { ballTypeForNewMatch } from '../lib/ballType.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { SquadSchema, squadRows } from '../lib/matchSquad.js';
@@ -321,7 +322,7 @@ router.post('/', authMiddleware, async (req, res) => {
     // record of who made the match, scorerId is the live scoring right and can be
     // transferred away later. authMiddleware guarantees req.user here.
     const match = await prisma.match.create({
-      data: { ...data, currentInnings: 1, scorerId: req.user.sub, createdBy: req.user.sub }
+      data: { ...data, ballType: ballTypeForNewMatch(data.sport, data.ballType), currentInnings: 1, scorerId: req.user.sub, createdBy: req.user.sub }
     });
 
     if (data.sport === 'cricket') {

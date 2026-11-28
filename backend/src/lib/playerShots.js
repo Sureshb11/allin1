@@ -16,7 +16,7 @@ import { aggregateShots, strengthsAndWeaknesses, playerDna } from './shotAnalyti
 import { inningsPhase, bowlingKind } from './deliveries.js';
 import { REGULAR_INNINGS } from './superOver.js';
 
-const BALL_TYPES = ['leather', 'tennis', 'indoor'];
+import { BALL_TYPES } from './ballType.js';
 
 // `ballType` narrows it to matches played with that ball (My Stats' Leather /
 // Tennis / Box tabs); none → every match.
