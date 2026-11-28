@@ -191,14 +191,14 @@ export async function persistSeriesAwards(tournamentId) {
  * tally. Everything is zero for a player who has won nothing — the profile
  * decides what to hide.
  */
-export async function careerAwards(playerId) {
+export async function careerAwards(playerId, { ballType = null } = {}) {
   // One person can hold several Player rows — one per club — so an id or a
   // list of them are both valid here. A career spans the lot; a team screen
   // passes the single row for that club.
   if (Array.isArray(playerId)) {
     const ids = playerId.filter(Boolean);
     if (!ids.length) return careerAwards(null);
-    const parts = await Promise.all(ids.map((id) => careerAwards(id)));
+    const parts = await Promise.all(ids.map((id) => careerAwards(id, { ballType })));
     return parts.reduce((acc, p) => {
       for (const k of Object.keys(acc)) acc[k] += p[k];
       return acc;
@@ -211,9 +211,20 @@ export async function careerAwards(playerId) {
   };
   if (!playerId) return empty;
 
+  // One ball type (My Stats → Leather / Tennis / Box): only awards from matches
+  // and tournaments played with that ball. Awards hold plain ids, not relations.
+  let inMatches = {}, inTournaments = {};
+  if (ballType) {
+    const [ms, ts] = await Promise.all([
+      prisma.match.findMany({ where: { ballType }, select: { id: true } }),
+      prisma.tournament.findMany({ where: { ballType }, select: { id: true } }),
+    ]);
+    inMatches = { matchId: { in: ms.map((m) => m.id) } };
+    inTournaments = { tournamentId: { in: ts.map((t) => t.id) } };
+  }
   const [match, series] = await Promise.all([
-    prisma.matchAward.findMany({ where: { playerId }, select: { kind: true } }),
-    prisma.tournamentAward.findMany({ where: { playerId }, select: { kind: true } }),
+    prisma.matchAward.findMany({ where: { playerId, ...inMatches }, select: { kind: true } }),
+    prisma.tournamentAward.findMany({ where: { playerId, ...inTournaments }, select: { kind: true } }),
   ]);
 
   const out = { ...empty };

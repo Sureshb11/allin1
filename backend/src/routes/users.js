@@ -5,7 +5,7 @@ import { FOLLOW_TYPE as PLAYER_FOLLOW_TYPE, followingCountFor } from './players.
 import { publicUser } from '../lib/publicUser.js';
 import { authMiddleware } from '../lib/auth.js';
 import { entitlementsFor } from '../lib/entitlements.js';
-import { playerCareer, emptyCareer } from '../lib/playerCareer.js';
+import { BALL_TYPES, playerCareer, emptyCareer } from '../lib/playerCareer.js';
 import { canonicalRole } from '../lib/squadOrder.js';
 import { resyncShotZones } from '../lib/ballIntelligence.js';
 import { playerShots } from '../lib/playerShots.js';
@@ -163,7 +163,12 @@ router.get('/me/stats', authMiddleware, async (req, res) => {
 
   // The computation lives in lib/playerCareer.js so that tapping a player in
   // Rankings shows the same board of numbers, worked out the same way.
-  res.json(await playerCareer(player, mine.map((p) => p.id)));
+  // ?ballType=leather|tennis|indoor → that ball's career (My Stats' tabs); none → overall.
+  const ballType = req.query.ballType ? String(req.query.ballType) : null;
+  const career = await playerCareer(player, mine.map((p) => p.id), { ballType });
+  // Echo the ball type actually used, so the app can tell an older API (which
+  // ignores ?ballType= and answers with the overall career) from a real answer.
+  res.json({ ...career, ballType: BALL_TYPES.includes(ballType) ? ballType : 'overall' });
 });
 
 // ── My shots ─────────────────────────────────────────────────────────────────
@@ -190,8 +195,9 @@ router.get('/me/shots', authMiddleware, async (req, res) => {
     if (!mine.length) return res.json({ shots: [], analytics: null, insights: null, dna: null });
 
     // Any row will do for the hand: they are the same human.
-    const data = await playerShots(prisma, mine.map((p) => p.id), mine[0]);
-    res.json({ ...data, benchmark: null });
+    const ballType = req.query.ballType ? String(req.query.ballType) : null;   // My Stats' ball tabs
+    const data = await playerShots(prisma, mine.map((p) => p.id), mine[0], { ballType });
+    res.json({ ...data, benchmark: null, ballType: BALL_TYPES.includes(ballType) ? ballType : 'overall' });
   } catch (e) {
     res.status(500).json({ error: e.message });
   }

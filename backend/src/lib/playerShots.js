@@ -14,14 +14,21 @@
 import { zoneFromAngle } from './ballIntelligence.js';
 import { aggregateShots, strengthsAndWeaknesses, playerDna } from './shotAnalytics.js';
 import { inningsPhase, bowlingKind } from './deliveries.js';
-import { REGULAR_BALL } from './superOver.js';
+import { REGULAR_INNINGS } from './superOver.js';
 
-export const playerShots = async (prisma, playerIds, player) => {
+const BALL_TYPES = ['leather', 'tennis', 'indoor'];
+
+// `ballType` narrows it to matches played with that ball (My Stats' Leather /
+// Tennis / Box tabs); none → every match.
+export const playerShots = async (prisma, playerIds, player, { ballType = null } = {}) => {
   const ids = (Array.isArray(playerIds) ? playerIds : [playerIds]).filter(Boolean);
   if (!ids.length) return null;
 
   const rows = await prisma.ballIntelligence.findMany({
-    where: { ball: { batterId: { in: ids }, ...REGULAR_BALL } },   // career shots: no Super Over balls
+    // Career shots: no Super Over balls; one ball type when asked.
+    where: { ball: { batterId: { in: ids }, over: { inning: {
+      ...REGULAR_INNINGS, ...(BALL_TYPES.includes(ballType) ? { match: { ballType } } : {}),
+    } } } },
     orderBy: { createdAt: 'asc' },
     select: {
       shotAngle: true, shotZone: true, shotDistance: true, shotType: true,

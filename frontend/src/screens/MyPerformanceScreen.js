@@ -46,6 +46,9 @@ function StatsSkeleton({ styles }) {
   );
 }
 
+// Words for the ball-type pages' empty state and shot-profile subtitle.
+const BALL_LABEL = { leather: 'leather-ball', tennis: 'tennis-ball', indoor: 'box cricket' };
+
 export default function MyPerformanceScreen({ navigation, inline, onRegisterFab, ballTypeOverride }) {
   const DS = useTheme().colors;
   const styles = useThemedStyles(makeStyles);
@@ -70,20 +73,25 @@ export default function MyPerformanceScreen({ navigation, inline, onRegisterFab,
     }
   }, [navigation, inline]);
 
+  // Each ball type is its own career from the server (only matches played with that
+  // ball, plus that ball's uploaded stats), so every Pavilion page fetches its own.
   const fetchStats = useCallback(() => Promise.all([
-    legendsApi.getUserStats(getSelectedSport().sport?.id),
+    legendsApi.getUserStats(getSelectedSport().sport?.id, activeBallType),
     // Kept a SEPARATE fetch from the career, exactly as the tapped-player
     // profile does: shot data covers only the deliveries somebody chose to
     // capture, so folding it into career figures would make those change
     // meaning depending on whether a scorer switched the feature on that day.
-    legendsApi.getMyShots(getSelectedSport().sport?.id),
+    legendsApi.getMyShots(getSelectedSport().sport?.id, activeBallType),
   ]).then(([res, sh]) => {
     // A failed load used to read as "No stats available yet". Stats already on
     // screen stay when a refresh fails.
     setLoadError(!res.success);
-    if (res.success) setStats(res.data);
-    if (sh.success) setShotData(sh.data);
-  }), []);
+    // A typed page only shows a career the server confirms is for that ball;
+    // an older API answers with the overall one, which would be wrong here.
+    const wanted = activeBallType || 'overall';
+    if (res.success) setStats(res.ballType === wanted || wanted === 'overall' ? res.data : {});
+    if (sh.success) setShotData((sh.data?.ballType || 'overall') === wanted ? sh.data : null);
+  }), [activeBallType]);
 
   const retry = () => { setLoading(true); fetchStats().finally(() => setLoading(false)); };
 
@@ -107,7 +115,9 @@ export default function MyPerformanceScreen({ navigation, inline, onRegisterFab,
     }
   }, [sportId, meUser]);
 
-  const statsToPass = activeBallType === 'overall' ? stats : (stats?.[activeBallType] || {});
+  // Used to pick stats[ballType] out of the overall response, which never had those
+  // keys, so Leather / Tennis / Box always showed an empty career.
+  const statsToPass = stats;
   const mine = hasCareer(statsToPass, sportId);
 
   useEffect(() => {
@@ -139,8 +149,11 @@ export default function MyPerformanceScreen({ navigation, inline, onRegisterFab,
             </View>
           </CareerBoard>
         ) : (
-          <EmptyState icon="chart-line" title="No stats yet"
-            subtitle="Play or score a match and your career stats show up here."
+          <EmptyState icon="chart-line"
+            title={BALL_LABEL[activeBallType] ? `No ${BALL_LABEL[activeBallType]} stats yet` : 'No stats yet'}
+            subtitle={BALL_LABEL[activeBallType]
+              ? `Play a ${BALL_LABEL[activeBallType]} match, or upload past ${BALL_LABEL[activeBallType]} stats, and they show up here.`
+              : 'Play or score a match and your career stats show up here.'}
             action={{ label: 'Start a match', icon: 'plus', onPress: () => navigation.navigate('StartMatch') }} />
         )}
 
@@ -161,7 +174,7 @@ export default function MyPerformanceScreen({ navigation, inline, onRegisterFab,
             hand={shotData.hand || 'right'}
             showHand
             title="SHOT PROFILE"
-            subtitle="Across every tracked innings"
+            subtitle={BALL_LABEL[activeBallType] ? `Across your tracked ${BALL_LABEL[activeBallType]} innings` : 'Across every tracked innings'}
             style={{ marginTop: space.lg }}
           />
         )}

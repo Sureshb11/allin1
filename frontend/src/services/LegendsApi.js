@@ -183,6 +183,14 @@ class LegendsApi {
   // Query-string helper for sport-scoped content lists.
   _sportQs(sport) { return sport ? `?sport=${encodeURIComponent(sport)}` : ''; }
 
+  // ?sport= plus My Stats' ball type (leather / tennis / indoor); 'overall' or none adds nothing.
+  _careerQs(sport, ballType) {
+    const q = [];
+    if (sport) q.push(`sport=${encodeURIComponent(sport)}`);
+    if (ballType && ballType !== 'overall') q.push(`ballType=${encodeURIComponent(ballType)}`);
+    return q.length ? `?${q.join('&')}` : '';
+  }
+
   // Live Scores API
   async getLiveScores(params = {}) {
     try {
@@ -681,9 +689,9 @@ class LegendsApi {
   // MY shot profile. Separate from getPlayerShots(id) because a user holds a
   // Player row per team and this spans all of them — the same set /me/stats
   // uses, so the two halves of My Stats describe the same player.
-  async getMyShots(sport) {
+  async getMyShots(sport, ballType) {
     try {
-      const json = await this.request('/users/me/shots' + this._sportQs(sport));
+      const json = await this.request('/users/me/shots' + this._careerQs(sport, ballType));
       return { success: true, data: json };
     } catch (error) {
       return { success: false, error: error.message };
@@ -1789,13 +1797,17 @@ class LegendsApi {
     }
   }
 
-  async getUserStats(sport) {
+  // `ballType` = 'leather' | 'tennis' | 'indoor' for that ball's career; 'overall' / none = all of it.
+  async getUserStats(sport, ballType) {
     try {
       if (!this.token) return { success: true, data: {} };
-      const json = await this.request('/users/me/stats' + this._sportQs(sport));
-      return { success: true, data: json.stats || json };
+      const json = await this.request('/users/me/stats' + this._careerQs(sport, ballType));
+      // `ballType` is the one the server used. An API from before the split ignores
+      // ?ballType= and answers with no echo, i.e. with the OVERALL career.
+      return { success: true, data: json.stats || json, ballType: json.ballType || 'overall' };
     } catch (error) {
-      return { success: true, data: { matches: 0, runs: 0, wickets: 0, average: 0, strikeRate: 0, centuries: 0, halfCenturies: 0 } };
+      // Was success with zeros, so a dropped connection read as an empty career.
+      return { success: false, error: error.message, data: {} };
     }
   }
 

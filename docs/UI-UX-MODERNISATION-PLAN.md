@@ -1627,6 +1627,24 @@ screen stays portrait.
   only compiled. A phone with system rotation lock on still turns with the rotate button. That's the intent, but
   check it on a real iPhone.
 
+### My Stats by ball type — 28 Nov 2026
+- **Bug:** Leather, Tennis and Box Cricket always showed an empty career. The screen picked `stats.leather` (etc.)
+  out of the overall response, and the server never computed those.
+- **Fix:**
+  - `playerCareer(player, ids, { ballType })` filters every query by `Match.ballType`: batting, bowling,
+    fielding, dismissals, partnerships, appearances, season matches, recent form and awards.
+  - `/users/me/stats` and `/users/me/shots` take `?ballType=leather|tennis|indoor` and echo the type they used.
+  - Each Pavilion page fetches its own ball type.
+- **Rule:**
+  - Overall = every match, plus the upload marked Overall.
+  - A ball type = only that ball's matches, plus that ball's own upload.
+  - Typed uploads are never added to Overall, so nothing counts twice.
+- **Checked on live data:** for players without uploads, Leather + Tennis + Box + untyped matches equals Overall.
+- **Before the deploy:** the live API ignores `?ballType=`. The app sees the missing echo and shows the typed pages
+  as empty rather than passing off the overall career as leather. Typed numbers appear once the backend is deployed.
+- `getUserStats` used to answer success with zeros on a failed request, so a dropped connection showed an empty
+  career. It now fails, and the screen shows "Couldn't load your stats" with Try again.
+
 ### App font: Archivo — 27 Nov 2026
 - **Archivo replaces Selawik.** Selawik is a stand-in for Windows' Segoe UI. Archivo is the font the original
   "Kinetic Athlete" design specified: athletic, readable at small sizes, with tabular figures for scores.

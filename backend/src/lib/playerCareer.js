@@ -20,7 +20,10 @@
 import { prisma } from './prisma.js';
 import { careerAwards } from './awards.js';
 import { isBowlerWicket, inningsPhase, isBallFaced, offTheBat } from './deliveries.js';
-import { REGULAR_BALL, REGULAR_OVER, REGULAR_INNINGS } from './superOver.js';
+import { REGULAR_INNINGS } from './superOver.js';
+
+/** Ball types My Stats splits a cricket career by (Match.ballType). */
+export const BALL_TYPES = ['leather', 'tennis', 'indoor'];
 
 const BASE = { matches: 0, runs: 0, wickets: 0, average: 0, strikeRate: 0, centuries: 0, halfCenturies: 0 };
 
@@ -32,8 +35,19 @@ export const emptyCareer = (sport = null) => ({ stats: { ...BASE }, sport, linke
  * Returns { stats, sport, role, team, linked } — the same envelope both routes
  * hand back, so My Stats and a tapped player render from identical data.
  */
-export async function playerCareer(player, alsoIds = []) {
+export async function playerCareer(player, alsoIds = [], { ballType = null } = {}) {
   if (!player) return emptyCareer();
+
+  // One ball type (My Stats → Leather / Tennis / Box Cricket), or the whole career.
+  // A typed career counts only matches played with that ball and the stats the
+  // player uploaded for it (HistoricalStatsUpload stores those under
+  // stats.leather / .tennis / .indoor). Overall counts every match and the
+  // upload marked "Overall", never the typed uploads, so nothing is counted twice.
+  const bt = BALL_TYPES.includes(ballType) ? ballType : null;
+  const M = bt ? { ballType: bt } : {};
+  const RI = bt ? { ...REGULAR_INNINGS, match: M } : REGULAR_INNINGS;
+  const RO = { inning: RI };
+  const RB = { over: RO };
 
   // A career can span several clubs. One person holds one Player row PER TEAM,
   // so "how has this person played" and "how has this person played for this
@@ -48,14 +62,17 @@ export async function playerCareer(player, alsoIds = []) {
   //     and which club, was arbitrary.
   const ids = [...new Set([player.id, ...alsoIds])].filter(Boolean);
 
-  const s = player.stats || {};
+  const rawStats = player.stats || {};
+  const s = bt
+    ? (rawStats[bt] && typeof rawStats[bt] === 'object' ? rawStats[bt] : {})
+    : Object.fromEntries(Object.entries(rawStats).filter(([k]) => !BALL_TYPES.includes(k)));
   // Real season match count = matches this player's team has played in their sport.
   // How many matches were there to play in — every club this career covers, so
   // a two-club player is not measured against one of them.
   const teamIds = [...new Set([player.teamId, ...(player.teamIds || [])].filter(Boolean))];
   const seasonMatches = teamIds.length
     ? await prisma.match.count({
-        where: { sport: player.sport, OR: teamIds.flatMap((id) => [{ team1Id: id }, { team2Id: id }]) },
+        where: { sport: player.sport, ...M, OR: teamIds.flatMap((id) => [{ team1Id: id }, { team2Id: id }]) },
       })
     : 0;
 
@@ -67,7 +84,7 @@ export async function playerCareer(player, alsoIds = []) {
   const [batBalls, outsByType, bowlBalls, xiMatches, awards, catches, runOuts, fieldBalls,
          dropRows, directHits, dismissalBalls, standBalls] = await Promise.all([
     prisma.ball.findMany({
-      where: { batterId: { in: ids }, ...REGULAR_BALL },
+      where: { batterId: { in: ids }, ...RB },
       // overNumber + the match's allowance are for the phase split: whether a
       // ball was faced in the powerplay depends on how long the match was.
       select: { runs: true, extraType: true,
@@ -79,11 +96,11 @@ export async function playerCareer(player, alsoIds = []) {
     // a third of the time", which a number on its own never could.
     prisma.ball.groupBy({
       by: ['wicketType'],
-      where: { dismissedPlayerId: { in: ids }, ...REGULAR_BALL },
+      where: { dismissedPlayerId: { in: ids }, ...RB },
       _count: { _all: true },
     }),
     prisma.ball.findMany({
-      where: { over: { bowlerId: { in: ids }, ...REGULAR_OVER } },
+      where: { over: { bowlerId: { in: ids }, ...RO } },
       // over.id and the two bowlerIds are for maidens: an over is only a maiden
       // if ONE bowler sent down all of it, so the balls have to be grouped by
       // over and checked for a shared spell.
@@ -92,15 +109,15 @@ export async function playerCareer(player, alsoIds = []) {
                 over: { select: { id: true, inningId: true, bowlerId: true, overNumber: true,
                                   inning: { select: { match: { select: { overs: true } } } } } } },
     }),
-    prisma.matchPlayer.count({ where: { playerId: { in: ids } } }),
+    prisma.matchPlayer.count({ where: { playerId: { in: ids }, ...(bt ? { match: M } : {}) } }),
     // The honours cabinet: Man of the Match, Fighter, Best Batter / Bowler /
     // Fielder, plus the series awards.
-    careerAwards(ids),
-    prisma.ball.count({ where: { isWicket: true, wicketType: 'caught', wicketAssists: fieldName, ...REGULAR_BALL } }),
-    prisma.ball.count({ where: { isWicket: true, wicketType: 'runout', wicketAssists: fieldName, ...REGULAR_BALL } }),
+    careerAwards(ids, { ballType: bt }),
+    prisma.ball.count({ where: { isWicket: true, wicketType: 'caught', wicketAssists: fieldName, ...RB } }),
+    prisma.ball.count({ where: { isWicket: true, wicketType: 'runout', wicketAssists: fieldName, ...RB } }),
     // Per-innings fielding, for the trend chart.
     prisma.ball.findMany({
-      where: { isWicket: true, wicketAssists: fieldName, wicketType: { in: ['caught', 'runout'] }, ...REGULAR_BALL },
+      where: { isWicket: true, wicketAssists: fieldName, wicketType: { in: ['caught', 'runout'] }, ...RB },
       select: { over: { select: { inningId: true } } },
     }),
     // Drops and direct hits: recorded on every ball since the columns were
@@ -108,21 +125,21 @@ export async function playerCareer(player, alsoIds = []) {
     // above and for the same reason.
     prisma.ball.groupBy({
       by: ['dropDifficulty'],
-      where: { droppedBy: fieldName, ...REGULAR_BALL },
+      where: { droppedBy: fieldName, ...RB },
       _count: { _all: true },
     }),
-    prisma.ball.count({ where: { directHit: true, wicketAssists: fieldName, ...REGULAR_BALL } }),
+    prisma.ball.count({ where: { directHit: true, wicketAssists: fieldName, ...RB } }),
     // Who keeps getting you out. Every dismissal already records the bowler;
     // nothing had ever grouped them by one.
     prisma.ball.findMany({
-      where: { isWicket: true, dismissedPlayerId: { in: ids }, ...REGULAR_BALL },
+      where: { isWicket: true, dismissedPlayerId: { in: ids }, ...RB },
       select: { wicketType: true, isWicket: true, bowlerId: true,
                 over: { select: { bowlerId: true, inningId: true } } },
     }),
     // Partnerships. Each ball names both ends, so a stand is every ball sharing
     // an innings and a pair — runs AND extras, which is what a partnership is.
     prisma.ball.findMany({
-      where: { OR: [{ batterId: { in: ids } }, { nonStrikerId: { in: ids } }], ...REGULAR_BALL },
+      where: { OR: [{ batterId: { in: ids } }, { nonStrikerId: { in: ids } }], ...RB },
       select: { runs: true, extras: true, batterId: true, nonStrikerId: true,
                 over: { select: { inningId: true } } },
     }),
@@ -417,7 +434,7 @@ export async function playerCareer(player, alsoIds = []) {
   // inventing a column. A tie (or an unparseable result) yields result: null,
   // which the client renders neutrally.
   const formRows = await prisma.matchPlayer.findMany({
-    where: { playerId: { in: ids }, match: { status: 'completed' } },
+    where: { playerId: { in: ids }, match: { status: 'completed', ...M } },
     orderBy: { match: { startTime: 'desc' } },
     include: {
       team:  { select: { name: true } },
@@ -434,11 +451,11 @@ export async function playerCareer(player, alsoIds = []) {
     const formMatchIds = formRows.map((r) => r.matchId);
     const [fBat, fBowl, moms] = await Promise.all([
       prisma.ball.findMany({
-        where: { batterId: { in: ids }, over: { inning: { matchId: { in: formMatchIds }, ...REGULAR_INNINGS } } },
+        where: { batterId: { in: ids }, over: { inning: { matchId: { in: formMatchIds }, ...RI } } },
         select: { runs: true, over: { select: { inning: { select: { matchId: true } } } } },
       }),
       prisma.ball.findMany({
-        where: { over: { bowlerId: { in: ids }, inning: { matchId: { in: formMatchIds }, ...REGULAR_INNINGS } } },
+        where: { over: { bowlerId: { in: ids }, inning: { matchId: { in: formMatchIds }, ...RI } } },
         select: { isWicket: true, wicketType: true, over: { select: { inning: { select: { matchId: true } } } } },
       }),
       // Awards won in these matches. Reads the award table, not the MVP points
